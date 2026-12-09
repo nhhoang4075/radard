@@ -62,7 +62,7 @@ export function EventDetailPanel({
               {d.docs.map((a, i) => {
                 const href = safeUrl(a.url);
                 return (
-                  // Two documents of one event can share a URL, so the URL alone is not a unique key.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: two documents of one event can share a URL, so the URL alone is not a unique key; the list is static per event (the panel remounts per event).
                   <li key={`${a.url}#${i}`}>
                     {/* The whole list shares one layout: the time column exists only if some article has a time. */}
                     {d.docs.some((x) => x.publishedAt) ? (
