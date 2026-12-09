@@ -548,7 +548,7 @@ describe("chọn Gumbel top-k trong luồng thật", () => {
     for (let i = 0; i < 12; i++) await addEvent(0.79, i % 2 ? (s2?.id ?? hn) : hn);
   };
 
-  test("T mặc định 0,03 trong runDigest; lưu hạt giống, p_i của cả bể, 21 cặp, logP, T, số lần", async () => {
+  test("T mặc định 0,03 trong runDigest; lưu hạt giống, p_i của cả bể, mọi cặp của danh sách, logP, T, số lần", async () => {
     await many();
     await runDigest(
       { db, profileId: 1, llm: null, notifier: fakeNotifier(), recipient: RECIPIENT },
@@ -561,12 +561,21 @@ describe("chọn Gumbel top-k trong luồng thật", () => {
     expect(l?.simSeed).toBe(deriveSimSeed(m.selectSeed ?? 0));
     expect(l?.temperature).toBe(0.03);
     expect(l?.runs).toBe(10_000);
+    expect(l?.version).toBe(2);
     expect(l?.pool.length).toBe(12);
+    // p is the probability of being in the snapshot (all 12 items); `sent` marks the 7 notified ones.
+    expect(l?.pool.filter((x) => x.inFeed).length).toBe(12);
     expect(l?.pool.filter((x) => x.sent).length).toBe(7);
     expect(l?.pool.every((x) => x.p >= 0 && x.p <= 1)).toBe(true);
-    // Sent items must have p > 0 (the real selection itself shows it can be chosen).
-    expect(l?.pool.filter((x) => x.sent).every((x) => x.p > 0)).toBe(true);
-    expect(l?.pairs.length).toBe(21);
+    // Snapshot items must have p > 0 (the real selection itself shows it can be chosen).
+    expect(l?.pool.filter((x) => x.inFeed).every((x) => x.p > 0)).toBe(true);
+    // p_ij for EVERY pair of the snapshot: 12 · 11 / 2 = 66, not only the notified 21.
+    expect(l?.pairs.length).toBe(66);
+    // A pair can never be more likely than either of its items.
+    const pOf = new Map((l?.pool ?? []).map((x) => [x.eventId, x.p]));
+    expect(
+      l?.pairs.every((x) => x.p <= Math.min(pOf.get(x.a) ?? 0, pOf.get(x.b) ?? 0) + 1e-9),
+    ).toBe(true);
     expect(l?.pairs.every((x) => x.a < x.b && x.p >= 0 && x.p <= 1)).toBe(true);
     expect(typeof l?.logP).toBe("number");
     expect(l?.logP ?? 0).toBeLessThan(0);

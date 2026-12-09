@@ -8,13 +8,15 @@
  * (already has `profile_id`, a rerun key, a shared lifecycle), and is only read in weekly batches, a few KB per day.
  * A separate table is only worth it when p has to be queried per item across many days; then migrating from JSON is easy.
  *
- * The pool = items SENT + items that passed the gate/floor but were not selected (`not_picked`, `source_cap`); items dropped by
- * the gate, floor or `not_new` have p = 0 so are not written. p_ij is written only for pairs within the sent items.
+ * The pool = the snapshot (feed) items + items that passed the gate/floor but were not selected (`not_picked`,
+ * `source_cap`); items dropped by the gate, floor or `not_new` have p = 0 so are not written.
  *
- * Since the feed existed (decision 10/11/2026): `select` picks K items from the snapshot, and "sent" is the notification
- * layer (the first ≤ 7 items of the snapshot by position, per-source cap 5, `pickNotify`; no floor of its own). The simulation runs BOTH steps (select then
- * pickNotify) so p_i, p_ij remain the probability of being SENT for exactly 7 items, as before. Snapshot items
- * that are not sent are in the pool with `sent = false`. Learning by feed position (θk) is for later.
+ * Version 2 (decision 09/12/2026, owner): p_i and p_ij are the probability of being IN THE FEED SNAPSHOT (the list the owner
+ * sees and rates on the web), and p_ij is written for every pair of snapshot items. Telegram is only a notification layer
+ * on top of the snapshot (`pickNotify`, a pure function of the snapshot), so it does not need its own probability; each pool
+ * entry keeps `sent` to say whether that item was notified. Version 1 (digests before this decision) measured the probability
+ * of being NOTIFIED, for the notified pairs only; it is not comparable with version 2.
+ * Learning by feed position (θk) is for later.
  */
 import {
   deriveSimSeed,
@@ -31,18 +33,21 @@ import type { RankResult } from "./rank.ts";
 export const SIMULATION_RUNS = 10_000;
 
 export interface SelectionLearning {
-  version: 1;
+  version: 2;
   /** Seed of the real selection; re-running with this seed gives exactly the chosen set. */
   selectSeed: number;
   /** Simulation seed = deriveSimSeed(selectSeed). */
   simSeed: number;
   temperature: number;
   runs: number;
-  /** ln P of the sent list under Plackett–Luce (approximation, see `orderedListLogProb`). */
+  /** ln P of the snapshot list under Plackett–Luce (approximation, see `orderedListLogProb`). */
   logP: number | null;
-  /** p̂_i of every item in the pool, S sorted descending. */
-  pool: { eventId: number; S: number; p: number; sent: boolean }[];
-  /** p̂_ij of the pairs in the sent items (n·(n−1)/2 pairs), a < b. */
+  /**
+   * p̂_i of every item in the pool, S sorted descending: the probability of being in the snapshot. `inFeed`: the item is in
+   * the real snapshot; `sent`: it was also notified (Telegram).
+   */
+  pool: { eventId: number; S: number; p: number; inFeed: boolean; sent: boolean }[];
+  /** p̂_ij of the pairs in the snapshot (n·(n−1)/2 pairs), a < b: both items in the snapshot together. */
   pairs: { a: number; b: number; p: number }[];
   ms: number;
 }
@@ -72,30 +77,31 @@ export function notifyRuleOf(rank: RankResult): NotifyRule {
   };
 }
 
-/** Null when the selection is deterministic (T = 0, no seed) or no item is sent. */
+/** Null when the selection is deterministic (T = 0, no seed) or the snapshot is empty. */
 export function computeSelectionLearning(rank: RankResult): SelectionLearning | null {
   const seed = rank.selectSeed;
   const cfg = rank.selectConfig;
-  const rule = notifyRuleOf(rank);
-  const sentIds = notifiedEventIds(rank, rule);
-  if (seed === null || !(cfg.temperature > 0) || sentIds.length === 0) return null;
+  if (seed === null || !(cfg.temperature > 0) || rank.picked.length === 0) return null;
   const started = Date.now();
   const simSeed = deriveSimSeed(seed);
-  const byId = new Map(rank.picked.map((p) => [p.event.eventId, p]));
-  const sentSet = new Set(sentIds);
-  const sent = sentIds.map((id) => ({ eventId: id, S: byId.get(id)?.S ?? 0, sent: true }));
-  const rest = [
-    ...rank.picked.filter((p) => !sentSet.has(p.event.eventId)),
-    ...rank.rejected.filter((r) => r.reason === "not_picked" || r.reason === "source_cap"),
-  ].map((r) => ({ eventId: r.event.eventId, S: r.S, sent: false }));
-  const members = [...sent, ...rest];
+  const sentSet = new Set(notifiedEventIds(rank, notifyRuleOf(rank)));
+  const inFeed = rank.picked.map((p) => ({
+    eventId: p.event.eventId,
+    S: p.S,
+    inFeed: true,
+    sent: sentSet.has(p.event.eventId),
+  }));
+  const rest = rank.rejected
+    .filter((r) => r.reason === "not_picked" || r.reason === "source_cap")
+    .map((r) => ({ eventId: r.event.eventId, S: r.S, inFeed: false, sent: false }));
+  const members = [...inFeed, ...rest];
+  // `chosen` is left at its default (every picked item): p is the probability of being in the snapshot.
   const sim = simulateInclusion(rank.scored, cfg, {
     runs: SIMULATION_RUNS,
     seed: simSeed,
     focusEventIds: members.map((m) => m.eventId),
-    chosen: (selection) => notifiedEventIds(selection, rule),
   });
-  const ids = sent.map((s) => s.eventId);
+  const ids = inFeed.map((s) => s.eventId);
   const pairs: SelectionLearning["pairs"] = [];
   for (const [x, a] of ids.entries()) {
     for (const b of ids.slice(x + 1)) {
@@ -103,14 +109,14 @@ export function computeSelectionLearning(rank: RankResult): SelectionLearning | 
     }
   }
   return {
-    version: 1,
+    version: 2,
     selectSeed: seed,
     simSeed,
     temperature: cfg.temperature,
     runs: sim.runs,
     logP: orderedListLogProb(
       members.map((m) => m.S),
-      sent.map((_, i) => i),
+      inFeed.map((_, i) => i),
       cfg.temperature,
     ),
     pool: members

@@ -18,8 +18,9 @@ export interface SimulateOptions {
   sim?: (a: RankEvent, b: RankEvent) => number;
   /**
    * From one `select` result, the events counted as "picked" (default: every `picked` item).
-   * The feed flow passes the notification layer (first ≤ 7 items of the snapshot) so that p_i, p_ij are the probability of being
-   * SENT, matching what was actually sent; the function must be pure (depend only on the selection result).
+   * The feed flow keeps the default (the whole snapshot) so that p_i, p_ij are the probability of being in the snapshot that
+   * the owner sees and rates (decision 09/12/2026); a caller may pass a narrower layer, e.g. the notified items. The
+   * function must be pure (depend only on the selection result).
    */
   chosen?: (selection: Selection) => readonly number[];
 }
