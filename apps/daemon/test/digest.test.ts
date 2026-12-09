@@ -37,8 +37,10 @@ import { ensureFeedSnapshot } from "../src/jobs/feed.ts";
 import type { SelectionLearning } from "../src/jobs/selection-learning.ts";
 import { generateIntro, parseIntro } from "../src/jobs/snapshot-intro.ts";
 import { parseSummaryBatch } from "../src/jobs/summaries.ts";
-
+import { useLegacyWeights } from "./legacy-weights.ts";
 import { addTopic } from "./topic-fixture.ts";
+
+useLegacyWeights();
 
 const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/radard_test";
 const db = createDatabase(TEST_URL, { max: 2 });

@@ -18,7 +18,10 @@ import {
 } from "@radard/db";
 import { sql } from "drizzle-orm";
 import { periodEndingAt, rankPeriod } from "../src/jobs/rank.ts";
+import { useLegacyWeights } from "./legacy-weights.ts";
 import { addTopic } from "./topic-fixture.ts";
+
+useLegacyWeights();
 
 const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/radard_test";
 const db = createDatabase(TEST_URL, { max: 2 });

@@ -191,9 +191,11 @@ const FEED_MAX_PER_SOURCE = 10;
 
 /** Starting constants (xep-hang.html), not yet validated: retune after the first week using 👍/👎. */
 export const DEFAULT_RANK_CONFIG: Omit<RankConfig, "priors"> = {
-  // Approved 10/11/2026: old weights (0.40/0.25/0.15/0.10/0.10) multiplied by 0.9, plus w_U = 0.10; sum = 1.
-  // Re-normalizing L1 after the weekly fit is a later task.
-  weights: { R: 0.36, P: 0.225, C: 0.135, A: 0.09, F: 0.09, U: 0.1 },
+  // Owner decision 09/12/2026: weights learned by `weights fit` (pairwise, IPW, anchor lambda = 2 chosen by
+  // leave-one-day-out CV, w >= 0.02, sum = 1) replace the 10/11/2026 starting values
+  // (0.36/0.225/0.135/0.09/0.09/0.10). The fit did not beat the old weights on held-out days (small data:
+  // 47 likes, ~14 dislikes); the owner chose to adopt it anyway. R is rounded up by 0.001 so the sum is exactly 1.
+  weights: { R: 0.354, P: 0.195, C: 0.154, A: 0.118, F: 0.02, U: 0.159 },
   interest: {
     distanceThreshold: 1.4,
     maxClusters: 6,
@@ -349,7 +351,7 @@ function noveltyOf(ev: RankEvent, sentUrls: ReadonlySet<string>): number {
   return fresh === 0 ? 0 : 0.5 + 0.5 * fresh;
 }
 
-/** S = N × (0.36·R + 0.225·P + 0.135·C + 0.09·A + 0.09·F + 0.10·U) (approved 10/11/2026). */
+/** S = N × (0.354·R + 0.195·P + 0.154·C + 0.118·A + 0.02·F + 0.159·U) (owner decision 09/12/2026). */
 export function scoreOf(c: Components, cfg: Pick<RankConfig, "weights">): number {
   const w = cfg.weights;
   return c.N * (w.R * c.R + w.P * c.P + w.C * c.C + w.A * c.A + w.F * c.F + w.U * c.U);

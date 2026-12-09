@@ -199,16 +199,17 @@ describe("components", () => {
     expect(components(e, base, cfg, start, new Set(["arxiv/x"])).N).toBe(0);
   });
 
-  test("hệ số mặc định đúng spec 10/11/2026 và tổng bằng 1", () => {
+  test("hệ số mặc định theo quyết định 09/12/2026 (học từ phản hồi), tổng bằng 1 và mỗi hệ số ≥ 0,02", () => {
     expect(DEFAULT_RANK_CONFIG.weights).toEqual({
-      R: 0.36,
-      P: 0.225,
-      C: 0.135,
-      A: 0.09,
-      F: 0.09,
-      U: 0.1,
+      R: 0.354,
+      P: 0.195,
+      C: 0.154,
+      A: 0.118,
+      F: 0.02,
+      U: 0.159,
     });
     const w = DEFAULT_RANK_CONFIG.weights;
+    for (const v of Object.values(w)) expect(v).toBeGreaterThanOrEqual(0.02);
     expect(w.R + w.P + w.C + w.A + w.F + w.U).toBeCloseTo(1, 12);
   });
 
@@ -223,16 +224,17 @@ describe("components", () => {
     });
   });
 
-  test("S với trọng số mặc định (U = 0: chỉ đổi do hệ số ×0,9)", () => {
+  test("S với trọng số mặc định (09/12/2026)", () => {
     const c = { R: 1, P: 0.5, C: 0, A: 0.6, F: 1, U: 0, N: 1, topicId: 1, sourceId: 1 };
-    const old = 0.4 * 1 + 0.25 * 0.5 + 0.15 * 0 + 0.1 * 0.6 + 0.1 * 1;
-    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(0.9 * old, 12);
-    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(0.36 + 0.1125 + 0.054 + 0.09, 12);
+    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(
+      0.354 + 0.0975 + 0.0708 + 0.02,
+      12,
+    );
   });
 
-  test("S cộng 0,10·U", () => {
+  test("S cộng 0,159·U", () => {
     const c = { R: 0, P: 0, C: 0, A: 0, F: 0, U: 0.8, N: 1, topicId: 1, sourceId: 1 };
-    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(0.08, 12);
+    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(0.1272, 12);
     expect(scoreOf({ ...c, N: 0, documentId: null }, cfg)).toBe(0);
   });
 

@@ -48,7 +48,10 @@ import { backfillLearning, type LearningReplay } from "../src/jobs/learning-back
 import { periodEndingAt, rankPeriod } from "../src/jobs/rank.ts";
 import type { SelectionLearning } from "../src/jobs/selection-learning.ts";
 import { fitReport, loadFitData } from "../src/jobs/weights-fit.ts";
+import { useLegacyWeights } from "./legacy-weights.ts";
 import { addTopic } from "./topic-fixture.ts";
+
+useLegacyWeights();
 
 const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/radard_test";
 const db = createDatabase(TEST_URL, { max: 2 });
