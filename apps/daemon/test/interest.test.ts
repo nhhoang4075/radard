@@ -16,6 +16,8 @@ import {
   eventDocuments,
   events,
   feedback,
+  feedItems,
+  feedSnapshots,
   interestClusters,
   profile,
   runMigrations,
@@ -124,6 +126,61 @@ async function react(deliveryId: number, kind: "like" | "dislike" | "clear", at 
     recipient: "r",
     kind,
     createdAt: new Date(at.getTime() + ++fbAt * 1000),
+  });
+}
+
+/** A feed item that exists only on the web (no delivery), on axis `ax`; returns the feed item id. */
+async function addWebItem(ax: number): Promise<number> {
+  const docId = await addDoc(axis(ax), false);
+  const n = ++msg;
+  const [snap] = await db
+    .insert(feedSnapshots)
+    .values({
+      profileId: 1,
+      periodStart: new Date(END.getTime() - n * 86_400_000 - 86_400_000),
+      periodEnd: new Date(END.getTime() - n * 86_400_000),
+      status: "ready",
+      selectSeed: 1,
+    })
+    .returning({ id: feedSnapshots.id });
+  const [fi] = await db
+    .insert(feedItems)
+    .values({
+      profileId: 1,
+      snapshotId: snap?.id ?? 0,
+      position: 1,
+      eventId: 800_000 + n,
+      documentIds: [docId],
+      sourceId: hn,
+      title: "web only",
+      score: 0.5,
+      penalty: 0,
+      r: 0.5,
+      p: 0.5,
+      c: 0.5,
+      a: 0.5,
+      f: 0.5,
+      u: 0,
+      n: 1,
+      reserved: false,
+    })
+    .returning({ id: feedItems.id });
+  return fi?.id ?? 0;
+}
+
+async function reactWeb(
+  feedItemId: number,
+  kind: "like" | "dislike" | "clear",
+  deliveryId?: number,
+) {
+  await db.insert(feedback).values({
+    profileId: 1,
+    feedItemId,
+    ...(deliveryId === undefined ? {} : { deliveryId }),
+    channel: "web",
+    recipient: "web",
+    kind,
+    createdAt: new Date(LIKE_AT.getTime() + ++fbAt * 1000),
   });
 }
 
@@ -250,6 +307,30 @@ describe("điểm gu U", () => {
     await react(ids[0] as number, "like");
     const back = await computeInterestClusters(db, 1, END, CFG, { persist: false });
     expect(back.filter((c) => c.status === "active")).toHaveLength(1);
+  });
+
+  test("tin chỉ có trên web (không có delivery) cũng được học; 'clear' sau 'like' thì bỏ; 👎 không tính", async () => {
+    const a = await addWebItem(0);
+    const b = await addWebItem(0);
+    await reactWeb(a, "like");
+    await reactWeb(b, "like");
+    await reactWeb(b, "clear");
+    await reactWeb(await addWebItem(1), "dislike");
+    const sent = await addDelivery(0);
+    await react(sent, "like");
+    const items = await loadLikedItems(db, 1, END);
+    expect(items.map((i) => i.id).sort()).toEqual([`d${sent}`, `i${a}`].sort());
+  });
+
+  test("tin vừa gửi Telegram vừa chấm trên web là MỘT tin: nhãn web mới nhất thay nhãn Telegram", async () => {
+    const w = await addWebItem(0);
+    const sent = await addDelivery(0);
+    await db.update(deliveries).set({ feedItemId: w }).where(sql`id = ${sent}`);
+    await react(sent, "like"); // Telegram 👍
+    expect(await loadLikedItems(db, 1, END)).toHaveLength(1);
+    await reactWeb(w, "like", sent); // web feedback carries the delivery_id of the sent item
+    await reactWeb(w, "clear", sent);
+    expect(await loadLikedItems(db, 1, END)).toHaveLength(0);
   });
 
   test("phản hồi sau mốc xếp hạng không tính; tuổi tính từ mốc", async () => {
