@@ -24,6 +24,8 @@ import {
   orderedListLogProb,
   pairKey,
   pickNotify,
+  type RankConfig,
+  type Scored,
   type Selection,
   simulateInclusion,
 } from "@radard/core";
@@ -77,26 +79,27 @@ export function notifyRuleOf(rank: RankResult): NotifyRule {
   };
 }
 
-/** Null when the selection is deterministic (T = 0, no seed) or the snapshot is empty. */
-export function computeSelectionLearning(rank: RankResult): SelectionLearning | null {
-  const seed = rank.selectSeed;
-  const cfg = rank.selectConfig;
-  if (seed === null || !(cfg.temperature > 0) || rank.picked.length === 0) return null;
+/** Everything the simulation needs, so the live snapshot and the backfill share ONE code path. */
+export interface LearningInput {
+  selectSeed: number;
+  cfg: RankConfig;
+  scored: readonly Scored[];
+  /** The snapshot items, in position order; `sent`: also notified. */
+  feed: { eventId: number; S: number; sent: boolean }[];
+  /** Pool members that passed the gate and floor but were not picked (`not_picked`, `source_cap`). */
+  rest: { eventId: number; S: number }[];
+}
+
+/** Runs the simulation and assembles the learning record (version 2). */
+export function learningOf(input: LearningInput): SelectionLearning {
   const started = Date.now();
+  const { selectSeed: seed, cfg } = input;
   const simSeed = deriveSimSeed(seed);
-  const sentSet = new Set(notifiedEventIds(rank, notifyRuleOf(rank)));
-  const inFeed = rank.picked.map((p) => ({
-    eventId: p.event.eventId,
-    S: p.S,
-    inFeed: true,
-    sent: sentSet.has(p.event.eventId),
-  }));
-  const rest = rank.rejected
-    .filter((r) => r.reason === "not_picked" || r.reason === "source_cap")
-    .map((r) => ({ eventId: r.event.eventId, S: r.S, inFeed: false, sent: false }));
+  const inFeed = input.feed.map((f) => ({ ...f, inFeed: true }));
+  const rest = input.rest.map((r) => ({ ...r, inFeed: false, sent: false }));
   const members = [...inFeed, ...rest];
   // `chosen` is left at its default (every picked item): p is the probability of being in the snapshot.
-  const sim = simulateInclusion(rank.scored, cfg, {
+  const sim = simulateInclusion(input.scored, cfg, {
     runs: SIMULATION_RUNS,
     seed: simSeed,
     focusEventIds: members.map((m) => m.eventId),
@@ -125,4 +128,25 @@ export function computeSelectionLearning(rank: RankResult): SelectionLearning | 
     pairs,
     ms: Date.now() - started,
   };
+}
+
+/** Null when the selection is deterministic (T = 0, no seed) or the snapshot is empty. */
+export function computeSelectionLearning(rank: RankResult): SelectionLearning | null {
+  const seed = rank.selectSeed;
+  const cfg = rank.selectConfig;
+  if (seed === null || !(cfg.temperature > 0) || rank.picked.length === 0) return null;
+  const sentSet = new Set(notifiedEventIds(rank, notifyRuleOf(rank)));
+  return learningOf({
+    selectSeed: seed,
+    cfg,
+    scored: rank.scored,
+    feed: rank.picked.map((p) => ({
+      eventId: p.event.eventId,
+      S: p.S,
+      sent: sentSet.has(p.event.eventId),
+    })),
+    rest: rank.rejected
+      .filter((r) => r.reason === "not_picked" || r.reason === "source_cap")
+      .map((r) => ({ eventId: r.event.eventId, S: r.S })),
+  });
 }

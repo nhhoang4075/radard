@@ -54,7 +54,7 @@ export const feedSnapshots = pgTable(
     notifyFloor: doublePrecision("notify_floor"),
     /** Config passed into `select` (K, source cap, T, MMR, floors…), so the selection can be reproduced. */
     config: jsonb<Record<string, unknown>>("config").notNull().default(sql`'{}'::jsonb`),
-    /** `floors`, `ranking` (counts, baselines, grey-zone gate), `learning` (p_i/p_ij of the notified items). */
+    /** `floors`, `ranking` (counts, baselines, grey-zone gate), `learning` (p_i/p_ij of the feed snapshot, version 2), `learningReplay` (the same estimated after the fact for older snapshots, `learning backfill`). */
     meta: jsonb<Record<string, unknown>>("meta").notNull().default(sql`'{}'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     builtAt: timestamp("built_at", { withTimezone: true }),

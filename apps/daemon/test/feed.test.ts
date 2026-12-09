@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fakeLlm } from "@radard/adapters/ai-fake";
 import { fakeNotifier } from "@radard/adapters/notify-fake";
-import { DEFAULT_RANK_CONFIG } from "@radard/core";
+import { DEFAULT_RANK_CONFIG, pairIpw } from "@radard/core";
 import {
   baselines,
   candidatePool,
@@ -21,6 +21,7 @@ import {
   docTopicScores,
   documents,
   eventDocuments,
+  eventSummaries,
   events,
   feedback,
   feedImpressions,
@@ -43,7 +44,10 @@ import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { runDigest, runDigestAll } from "../src/jobs/digest.ts";
 import { ensureFeedSnapshot } from "../src/jobs/feed.ts";
 import { recordFeedback } from "../src/jobs/feedback.ts";
+import { backfillLearning, type LearningReplay } from "../src/jobs/learning-backfill.ts";
 import { periodEndingAt, rankPeriod } from "../src/jobs/rank.ts";
+import type { SelectionLearning } from "../src/jobs/selection-learning.ts";
+import { fitReport, loadFitData } from "../src/jobs/weights-fit.ts";
 import { addTopic } from "./topic-fixture.ts";
 
 const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/radard_test";
@@ -304,6 +308,68 @@ describe("một bản chụp mỗi ngày", () => {
     expect((snapshot.meta.learning as { selectSeed?: number } | undefined)?.selectSeed).toBe(4242);
   });
 
+  test("backfill: bản chụp thiếu dữ liệu học được ước lượng lại đúng như lúc dựng (cùng đầu vào, cùng hạt)", async () => {
+    const hn = await addSource("HN");
+    for (let i = 0; i < 5; i++) await addEvent(hn);
+    const { snapshot } = await ensureFeedSnapshot({ db, profileId: 1 }, SLOT);
+    const live = snapshot.meta.learning as SelectionLearning;
+    expect(live.version).toBe(2);
+    // Exact data present: the backfill leaves the snapshot alone.
+    const first = await backfillLearning(db, { profileId: 1, apply: true });
+    expect(first[0]?.status).toBe("skipped");
+    // Pretend the snapshot was built before the data was recorded.
+    await db.execute(
+      sql`update feed_snapshots set meta = meta - 'learning' where id = ${snapshot.id}`,
+    );
+    const dry = await backfillLearning(db, { profileId: 1, apply: false });
+    expect(dry[0]?.status).toBe("estimated");
+    expect(dry[0]?.replayExact).toBe(true);
+    expect((await snapshotRows())[0]?.meta.learningReplay).toBeUndefined();
+    await backfillLearning(db, { profileId: 1, apply: true });
+    const replay = (await snapshotRows())[0]?.meta.learningReplay as LearningReplay;
+    expect(replay.estimated).toBe(true);
+    expect(replay.replayExact).toBe(true);
+    expect(replay.replayHits).toBe(replay.feedItems);
+    // Same seed, same inputs: the estimate is the recorded data itself.
+    expect(replay.pool.map((x) => x.p)).toEqual(live.pool.map((x) => x.p));
+    expect(replay.pairs).toEqual(live.pairs);
+    // Already estimated: skipped unless forced.
+    expect((await backfillLearning(db, { profileId: 1, apply: true }))[0]?.status).toBe("skipped");
+    expect(
+      (await backfillLearning(db, { profileId: 1, apply: true, force: true }))[0]?.status,
+    ).toBe("estimated");
+  });
+
+  test("weights fit: cặp theo 👍 > chưa bấm > 👎 với trọng số IPW lấy từ p_ij của bản chụp", async () => {
+    const hn = await addSource("HN");
+    for (let i = 0; i < 4; i++) await addEvent(hn);
+    const { snapshot, items } = await ensureFeedSnapshot({ db, profileId: 1 }, SLOT);
+    const [a, b] = items;
+    await db.insert(feedback).values([
+      { profileId: 1, channel: "web", recipient: "x", kind: "like", feedItemId: a?.id ?? 0 },
+      { profileId: 1, channel: "web", recipient: "x", kind: "dislike", feedItemId: b?.id ?? 0 },
+    ]);
+    const data = await loadFitData(db, 1);
+    expect(data.exactSnapshots).toBe(1);
+    expect(data.labels).toEqual({ like: 1, dislike: 1 });
+    // 4 items: like (1) > dislike (1) = 1 pair; like > 2 unrated = 2; 2 unrated > dislike = 2.
+    const kinds: string[] = data.pairs.map((p) => p.kind).sort();
+    expect(kinds).toEqual(
+      ["like>dislike", "like>none", "like>none", "none>dislike", "none>dislike"].sort(),
+    );
+    const live = snapshot.meta.learning as SelectionLearning;
+    const pij = live.pairs.find(
+      (p) =>
+        p.a === Math.min(a?.eventId ?? 0, b?.eventId ?? 0) &&
+        p.b === Math.max(a?.eventId ?? 0, b?.eventId ?? 0),
+    )?.p;
+    const clean = data.pairs.find((p) => p.kind === "like>dislike");
+    expect(clean?.ipw).toBe(pairIpw(pij));
+    const report = fitReport(data, DEFAULT_RANK_CONFIG.weights, [1]);
+    expect(report.weights.proposed.R).toBeGreaterThan(0);
+    expect(Object.values(report.weights.proposed).reduce((s, x) => s + x, 0)).toBeCloseTo(1, 9);
+  });
+
   test("ngày khác thì bản chụp khác; hồ sơ khác thì bản chụp riêng", async () => {
     const hn = await addSource("HN");
     await addEvent(hn);
@@ -372,8 +438,13 @@ describe("lời mở đầu của bản chụp", () => {
     // 3 events in the window all belong to the profile's topic.
     expect(first.snapshot.meta.eventCount).toBe(3);
     expect(intros).toHaveLength(1);
-    // The model sees the item titles in position order (shared summary titles when present).
-    expect(intros[0]).toBe("Story 1: Tiêu đề 1\nStory 2: Tiêu đề 2\nStory 3: Tiêu đề 3");
+    // The model sees the item titles in position order (shared summary titles when present). The 3 events score the same, so
+    // their order is decided by the Gumbel noise: the expected list comes from the real item order, not from 1, 2, 3.
+    const summaries = await db.select().from(eventSummaries);
+    const titleOf = new Map(summaries.map((x) => [x.id, x.title]));
+    expect(intros[0]).toBe(
+      first.items.map((it, i) => `Story ${i + 1}: ${titleOf.get(it.summaryId ?? 0)}`).join("\n"),
+    );
 
     const again = await ensureFeedSnapshot({ db, profileId: 1, llm }, SLOT);
     expect(again.built).toBe(false);

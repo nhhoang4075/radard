@@ -7,11 +7,13 @@
  */
 import { pushFsToR2 } from "@radard/adapters/object-store-r2";
 import {
+  DEFAULT_RANK_CONFIG,
   formatEvalReport,
   parseSnapshot,
   REFERENCE_VARIANTS,
   runEval,
   toSnapshot,
+  type Weights,
 } from "@radard/core";
 import {
   deliveries,
@@ -40,6 +42,7 @@ import { loadDays } from "./eval/load-days.ts";
 import { runBaselines } from "./jobs/baselines.ts";
 import { buildPlan, type DigestPlan, digestSlot, runDigestAll } from "./jobs/digest.ts";
 import { type FetchDeps, runFetch } from "./jobs/fetch.ts";
+import { backfillLearning } from "./jobs/learning-backfill.ts";
 import { fetchPages } from "./jobs/pages.ts";
 import { rebuildEvents, runProcess } from "./jobs/process.ts";
 import { periodEndingAt, rankPeriod } from "./jobs/rank.ts";
@@ -63,6 +66,7 @@ import {
   seedLibrary,
   setTopicActive,
 } from "./jobs/topics.ts";
+import { type FitReport, fitReport, loadFitData } from "./jobs/weights-fit.ts";
 import {
   cliDefaultProfileId,
   createDecider,
@@ -105,6 +109,15 @@ radard — CLI
                              chi phí) cho các khung 07:00 tới khung gần nhất; chỉ đọc DB
   store check                Ghi, đọc lại rồi kiểm một key thử trên kho bản thô (đĩa hoặc R2)
   store push [--limit=N]     Chép bản thô từ DATA_DIR lên R2 (cần biến R2_*); key đã có thì bỏ qua
+
+  learning backfill [--apply] [--force] [--snapshot=ID]
+                             Ước lượng p_i, p_ij của cả danh sách web cho các bản chụp cũ (chưa có dữ
+                             liệu version 2), dựng lại đầu vào từ candidate_pool và vector sự kiện
+                             hiện tại. Mặc định chỉ báo cáo; --apply mới ghi vào meta.learningReplay
+                             (không đè meta.learning)
+  weights fit [--lambdas=0.5,2,10] [--epsilon=0.02] [--json]
+                             Học thử trọng số điểm S từ nhãn 👍/👎, so với trọng số hiện tại trên các
+                             ngày bị bỏ ra; chỉ đọc, không đổi trọng số đang dùng
 
   channels                   Người nhận digest (kênh, người nhận, hồ sơ, bật/tắt)
   channels add <hồ sơ> <kênh> <người nhận>
@@ -485,6 +498,53 @@ const COMMANDS: Record<string, Command> = {
         n: r.n,
       })),
     );
+  },
+
+  "learning backfill": async ({ db }) => {
+    const rows = await backfillLearning(db, {
+      profileId: cliDefaultProfileId(),
+      apply: process.argv.includes("--apply"),
+      force: process.argv.includes("--force"),
+      ...(flag("snapshot", "") ? { snapshotId: Number(flag("snapshot", "")) } : {}),
+    });
+    console.table(
+      rows.map((r) => ({
+        bản_chụp: r.snapshotId,
+        ngày: r.day,
+        kết_quả: r.status === "estimated" ? "đã ước lượng" : "bỏ qua",
+        chạy_lại_đúng_danh_sách: r.replayExact === undefined ? "" : r.replayExact ? "có" : "không",
+        tin_thật_được_chọn_lại: r.replayHits === undefined ? "" : `${r.replayHits}/${r.feedItems}`,
+        tổng_p: r.sumP ?? "",
+        số_cặp: r.pairs ?? "",
+        ms: r.ms ?? "",
+        lý_do: r.reason ?? "",
+      })),
+    );
+    const est = rows.filter((r) => r.status === "estimated");
+    const exact = est.filter((r) => r.replayExact).length;
+    console.log(
+      `${est.length}/${rows.length} bản chụp ước lượng được; ${exact} bản chạy lại ra đúng danh sách thật. ` +
+        (process.argv.includes("--apply")
+          ? "Đã ghi vào meta.learningReplay."
+          : "Chưa ghi gì (thêm --apply để ghi)."),
+    );
+  },
+
+  "weights fit": async ({ db }) => {
+    const lambdas = flag("lambdas", "0.5,2,10")
+      .split(",")
+      .map((x) => Number(x));
+    if (lambdas.some((x) => !(x >= 0))) throw new Error("--lambdas phải là danh sách số ≥ 0");
+    const eps = flag("epsilon", "");
+    const data = await loadFitData(db, cliDefaultProfileId());
+    const report = fitReport(
+      data,
+      DEFAULT_RANK_CONFIG.weights,
+      lambdas,
+      eps ? Number(eps) : undefined,
+    );
+    if (process.argv.includes("--json")) return console.log(JSON.stringify(report, null, 2));
+    printFitReport(report);
   },
 
   channels: async ({ db }) => {
@@ -992,6 +1052,46 @@ function printSuggest(res: SuggestResult, ms: number): void {
     console.log(`  bỏ "${d.name}": ${RELATION_VI[r.relation]} "${r.label}" (${p(r.probability)})`);
   }
   console.log(`\n${ms} ms`);
+}
+
+function printFitReport(r: FitReport): void {
+  const d = r.data;
+  console.log(
+    `${d.pairs} cặp trong ${d.days} ngày (👍 ${d.labels.like}, 👎 ${d.labels.dislike}); ` +
+      `p_ij chính xác ${d.exactSnapshots} bản chụp, ước lượng ${d.estimatedSnapshots}, bỏ ${d.poorEstimateSnapshots} (ước lượng lệch quá, chọn lại < 80% tin thật) và ${d.skippedSnapshots} (chưa có dữ liệu version 2)`,
+  );
+  const pct = (a: { accuracy: number; pairs: number }) =>
+    Number.isNaN(a.accuracy) ? "-" : `${(a.accuracy * 100).toFixed(1)}% (${a.pairs})`;
+  const row = (
+    name: string,
+    plain: FitReport["baseline"]["plain"],
+    ipw: FitReport["baseline"]["ipw"],
+  ) => ({
+    cách: name,
+    "👍>👎": pct(plain["like>dislike"]),
+    "👍>chưa bấm": pct(plain["like>none"]),
+    "👍>👎 (IPW)": pct(ipw["like>dislike"]),
+    "👍>chưa bấm (IPW)": pct(ipw["like>none"]),
+  });
+  console.log("\nTỉ lệ cặp xếp đúng trên ngày bị bỏ ra (số cặp trong ngoặc):");
+  console.table([
+    row("trọng số hiện tại", r.baseline.plain, r.baseline.ipw),
+    ...r.lambdas.map((l) => row(`học, neo λ=${l.lambda}`, l.heldOut, l.heldOutIpw)),
+  ]);
+  const f = (x: number) => Number(x.toFixed(3));
+  console.log(`Đề xuất (λ=${r.bestLambda}, tổng = 1, mỗi trọng số ≥ ε):`);
+  console.table(
+    (Object.keys(r.weights.current) as (keyof Weights)[]).map((k) => ({
+      thành_phần: k,
+      hiện_tại: f(r.weights.current[k]),
+      đề_xuất: f(r.weights.proposed[k]),
+    })),
+  );
+  console.log(
+    r.beatsCurrent
+      ? "Kết luận: bản học HƠN trọng số hiện tại trên cả hai loại cặp (có và không IPW)."
+      : "Kết luận: bản học KHÔNG hơn trọng số hiện tại trên cả hai loại cặp; số mẫu còn ít nên chênh lệch nhỏ nằm trong sai số.",
+  );
 }
 
 async function embedTopicsNow(db: FetchDeps["db"]): Promise<void> {
