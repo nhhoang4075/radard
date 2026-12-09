@@ -397,7 +397,8 @@ export function gumbelNoise(u: number): number {
 /**
  * Selects items: gate R, floor S, drop already-sent items with nothing new; reserve one slot for each source that has
  * candidates above the floor; the rest are chosen one at a time by key minus the duplicate penalty against the already-chosen
- * items (MMR, Carbonell & Goldstein 1998), at most `maxPerSource` items per source. The result is sorted by S − penalty.
+ * items (MMR, Carbonell & Goldstein 1998), at most `maxPerSource` items per source. An item whose S minus its penalty is
+ * below the floor is not chosen, so duplicates never fill a thin list. The result is sorted by S − penalty.
  *
  * The selection key is S when `cfg.temperature` = 0 (deterministic, does not call `rng`); when T > 0 it is S + T·G with
  * G ~ Gumbel(0,1) drawn ONCE per pool candidate on each call, used for both the reservation step
@@ -494,6 +495,9 @@ function bestByPenalizedScore(
   for (const s of open) {
     const maxSim = Math.max(...picked.map((p) => sim(s.event, p.event)));
     const penalty = mmrPenalty(maxSim, cfg.mmr);
+    // A duplicate must still clear the floor AFTER its penalty (true S, not the noisy key), otherwise a thin pool gets
+    // filled with penalized copies of items already chosen (decision 09/12/2026).
+    if (s.S - penalty < cfg.floorS) continue;
     const value = keyOf(s) - penalty;
     if (!best || value > best.value) best = { s, penalty, value };
   }

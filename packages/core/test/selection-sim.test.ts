@@ -41,7 +41,7 @@ function cand(id: number, S: number, sourceId = 1, centroid: number[] = [1, 0]):
   };
 }
 
-/** Oracle: a VERBATIM copy of the old selection logic (T = 0), rewritten independently in the test. */
+/** Oracle: the selection logic at T = 0 written independently in the test (old logic plus the floor-after-penalty rule of 09/12/2026). */
 function oldSelect(
   scored: readonly Scored[],
   c: RankConfig,
@@ -64,14 +64,17 @@ function oldSelect(
     take(s, 0, true);
   }
   while (picked.length < c.maxItems) {
-    let best: { s: Scored; penalty: number; value: number } | null = null;
-    for (const s of pool) {
-      if (has(s) || (per.get(s.c.sourceId) ?? 0) >= c.maxPerSource) continue;
-      const maxSim = Math.max(...picked.map((p) => sim(s.event, p.s.event)));
-      const penalty = mmrPenalty(maxSim, c.mmr);
-      const value = s.S - penalty;
-      if (!best || value > best.value) best = { s, penalty, value };
-    }
+    const options = pool
+      .filter((s) => !has(s) && (per.get(s.c.sourceId) ?? 0) < c.maxPerSource)
+      .map((s) => {
+        const maxSim = Math.max(...picked.map((p) => sim(s.event, p.s.event)));
+        const penalty = mmrPenalty(maxSim, c.mmr);
+        return { s, penalty, value: s.S - penalty };
+      })
+      // A duplicate must still clear the floor after its penalty.
+      .filter((o) => o.value >= c.floorS);
+    // Stable sort: on ties the first (highest-S) option wins, like the strict `>` of the loop it replaces.
+    const best = options.sort((a, b) => b.value - a.value)[0];
     if (!best) break;
     take(best.s, best.penalty, false);
   }
@@ -127,6 +130,30 @@ describe("select với T = 0", () => {
     expect(withReserve).toBeGreaterThan(100);
     expect(withPenalty).toBeGreaterThan(20);
     expect(withCap).toBeGreaterThan(5);
+  });
+});
+
+describe("sàn điểm sau khi phạt trùng (quyết định 09/12/2026)", () => {
+  const floored = { ...cfg, floorS: 0.55, maxItems: 30, maxPerSource: 10 };
+  // Three genuine items on different axes, then clones of item 1 (same centroid, S just above the floor).
+  const genuine = [
+    cand(1, 0.9, 1, [1, 0, 0]),
+    cand(2, 0.8, 2, [0, 1, 0]),
+    cand(3, 0.7, 3, [0, 0, 1]),
+  ];
+  const clones = [4, 5, 6].map((id) => cand(id, 0.75, 1, [1, 0, 0]));
+
+  test("bản sao của tin đã chọn có S − phạt < sàn thì không được lấp danh sách mỏng", () => {
+    const got = select([...genuine, ...clones], floored);
+    // Clones have S = 0.75, penalty = max 0.3 → 0.45 < 0.55: all three are left out.
+    expect(got.picked.map((p) => p.event.eventId).sort()).toEqual([1, 2, 3]);
+    expect(got.rejected.filter((r) => r.reason === "not_picked")).toHaveLength(3);
+  });
+
+  test("bản sao vẫn vào nếu sau khi phạt vẫn đạt sàn", () => {
+    const high = [4, 5].map((id) => cand(id, 0.95, 1, [1, 0, 0])); // 0.95 − 0.3 = 0.65 ≥ 0.55
+    const got = select([...genuine, ...high], floored);
+    expect(got.picked.map((p) => p.event.eventId)).toContain(4);
   });
 });
 
