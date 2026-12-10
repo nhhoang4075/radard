@@ -57,11 +57,13 @@ function WhoSays({ events }: { events: readonly EntityEvent[] }) {
   const t = strings.knowledge;
   const { first, rest } = headlineMentions(events);
   const rows = (list: readonly Mention[]) => (
-    <ul className="kn-says">
-      {list.map((m) => (
-        <MentionRow key={m.documentId} m={m} />
-      ))}
-    </ul>
+    <div className="kn-scroll">
+      <ul className="kn-says">
+        {list.map((m) => (
+          <MentionRow key={m.documentId} m={m} />
+        ))}
+      </ul>
+    </div>
   );
   return (
     <section className="kn-card">
@@ -129,21 +131,23 @@ export function EntityPage({
               {attributes}
               <section className="kn-card">
                 <h2 className="rd-label">{t.timeline}</h2>
-                <ol className="kn-timeline">
-                  {sortTimeline(e.events).map((ev) => (
-                    <li key={ev.eventId}>
-                      <time dateTime={ev.occurredAt}>{formatDateTime(ev.occurredAt)}</time>{" "}
-                      {ev.kind ? <b>{t.kinds[ev.kind]}</b> : null} {ev.title}
-                      <span className="kn-roles">
-                        {rolesOf(ev.mentions).map(([key, m]) => (
-                          <span key={key} className="kn-rolepair">
-                            <Role m={m} />
-                          </span>
-                        ))}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <div className="kn-scroll">
+                  <ol className="kn-timeline">
+                    {sortTimeline(e.events).map((ev) => (
+                      <li key={ev.eventId}>
+                        <time dateTime={ev.occurredAt}>{formatDateTime(ev.occurredAt)}</time>{" "}
+                        {ev.kind ? <b>{t.kinds[ev.kind]}</b> : null} {ev.title}
+                        <span className="kn-roles">
+                          {rolesOf(ev.mentions).map(([key, m]) => (
+                            <span key={key} className="kn-rolepair">
+                              <Role m={m} />
+                            </span>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </section>
               <WhoSays events={e.events} />
             </div>
