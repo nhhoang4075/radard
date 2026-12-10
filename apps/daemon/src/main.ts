@@ -23,6 +23,7 @@ import {
   createDeps,
   createDigestDeps,
   createEmbedder,
+  createKnowledgeDeps,
   createLlm,
   createNotifier,
   createPagesDeps,
@@ -57,6 +58,7 @@ async function main(): Promise<void> {
       process: createProcessDeps(deps),
       digest: createDigestDeps(deps),
       pages: createPagesDeps(deps),
+      knowledge: env.knowledgeExtract ? createKnowledgeDeps(deps) : null,
     });
   }
   if (runsBot) {

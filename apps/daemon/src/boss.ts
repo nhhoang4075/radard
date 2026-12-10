@@ -13,6 +13,7 @@ export const QUEUE = {
   pages: "pages",
   repoStats: "repo_stats",
   chatPurge: "chat_purge",
+  knowledge: "knowledge_extract",
 } as const;
 
 /** The process job runs periodically and finds pending work by itself, so one fixed schedule is enough. */
@@ -96,6 +97,13 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryLimit: 2,
     retryDelay: 300,
     expireInSeconds: 600,
+  });
+  await boss.createQueue(QUEUE.knowledge, {
+    // One extraction at a time; extracted events are skipped, so a retry pays only for what is missing.
+    policy: "stately",
+    retryLimit: 1,
+    retryDelay: 300,
+    expireInSeconds: 1800,
   });
   await boss.createQueue(QUEUE.baselines, {
     policy: "stately",

@@ -9,6 +9,7 @@ import { env } from "../env.ts";
 import { runBaselines } from "../jobs/baselines.ts";
 import { type DigestJobDeps, runDigestAll } from "../jobs/digest.ts";
 import { type FetchDeps, rateLimitDelaySeconds, runFetch } from "../jobs/fetch.ts";
+import { type ExtractionDeps, runExtraction } from "../jobs/knowledge-extract.ts";
 import { fetchPages, type PagesDeps } from "../jobs/pages.ts";
 import { type ProcessDeps, runProcess } from "../jobs/process.ts";
 import { runRepoStats } from "../jobs/repo-stats.ts";
@@ -23,6 +24,8 @@ export async function startWorker(
     process: ProcessDeps | null;
     digest: DigestJobDeps | null;
     pages: PagesDeps;
+    /** Null unless KNOWLEDGE_EXTRACT=1. */
+    knowledge: ExtractionDeps | null;
   },
 ): Promise<void> {
   await boss.work<FetchJob>(QUEUE.fetch, { localConcurrency: opts.concurrency }, async (jobs) => {
@@ -81,10 +84,21 @@ export async function startWorker(
   });
   log.info("đang nhận job", { queue: QUEUE.pages });
 
+  const knowledge = opts.knowledge;
+  if (knowledge) {
+    await boss.work(QUEUE.knowledge, { localConcurrency: 1 }, async () => {
+      // Two days: events of a digest run that failed or was missed are still extracted.
+      await runExtraction(knowledge, { days: 2, apply: true });
+    });
+    log.info("đang nhận job", { queue: QUEUE.knowledge });
+  }
+
   const digestDeps = opts.digest;
   if (digestDeps) {
     await boss.work(QUEUE.digest, { localConcurrency: 1 }, async () => {
       await runDigestAll(digestDeps);
+      // After the ranking has written the candidate pool; a separate job so it can never delay or fail the digest.
+      if (knowledge) await boss.send(QUEUE.knowledge, {});
     });
     log.info("đang nhận job", { queue: QUEUE.digest, summaries: Boolean(digestDeps.llm) });
   } else log.warn("job digest tắt: chưa đặt TELEGRAM_BOT_TOKEN");

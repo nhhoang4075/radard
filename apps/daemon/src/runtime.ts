@@ -29,6 +29,7 @@ import { createDatabase, type Database, dbUsageSink, EMBED_DIMENSIONS } from "@r
 import { env } from "./env.ts";
 import type { DigestJobDeps } from "./jobs/digest.ts";
 import type { FetchDeps } from "./jobs/fetch.ts";
+import type { ExtractionDeps } from "./jobs/knowledge-extract.ts";
 import type { PagesDeps } from "./jobs/pages.ts";
 import type { ProcessDeps } from "./jobs/process.ts";
 import { HOST_INTERVALS_MS } from "./sources/index.ts";
@@ -89,6 +90,12 @@ export function createLlm(db: Database): LlmProvider | null {
 export function createTasteLlm(db: Database): LlmProvider | null {
   if (!process.env.AI_GATEWAY_API_KEY) return null;
   return gatewayLlm({ model: env.llmTasteModel, sink: dbUsageSink(db), priceBook });
+}
+
+/** A model for entity extraction, resolution and eval labelling; `null` when there is no key (the step is skipped). */
+export function createExtractLlm(db: Database, model = env.llmExtractModel): LlmProvider | null {
+  if (!process.env.AI_GATEWAY_API_KEY) return null;
+  return gatewayLlm({ model, sink: dbUsageSink(db), priceBook });
 }
 
 /** Streaming model of the Q&A chatbot; `null` when there is no key (POST /api/chat then returns 503). */
@@ -162,6 +169,10 @@ export function createDigestDeps(base: FetchDeps): DigestJobDeps | null {
         : undefined,
     notifier,
   };
+}
+
+export function createKnowledgeDeps(base: FetchDeps): ExtractionDeps {
+  return { db: base.db, llm: createExtractLlm(base.db), embedder: createEmbedder(base.db) };
 }
 
 export function createPagesDeps(base: FetchDeps): PagesDeps {

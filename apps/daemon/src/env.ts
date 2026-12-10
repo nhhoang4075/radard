@@ -86,6 +86,10 @@ export const env = {
   llmModel: process.env.LLM_MODEL ?? "anthropic/claude-haiku-5.5",
   /** Judge of the LLM taste score L (owner decision 10/12/2026; validated on Haiku 5.5 with thinking disabled). */
   llmTasteModel: process.env.LLM_TASTE_MODEL ?? "anthropic/claude-haiku-5.5",
+  /** Entity extraction and grey-zone resolution (docs/mo-hinh-tri-thuc.html), thinking disabled. */
+  llmExtractModel: process.env.LLM_EXTRACT_MODEL ?? "anthropic/claude-haiku-5.5",
+  /** `KNOWLEDGE_EXTRACT=1` runs extraction after the digest ranking. Off by default: deploying must not start spending. */
+  knowledgeExtract: process.env.KNOWLEDGE_EXTRACT === "1",
   /** Model of the Q&A chatbot (docs/chatbot-hoi-dap.html); runs with thinking disabled. */
   llmChatModel: process.env.LLM_CHAT_MODEL ?? "anthropic/claude-haiku-5.5",
   /** Daily chatbot cost cap per profile in USD, day boundary in Vietnam time. A bad value falls back to the default. */
