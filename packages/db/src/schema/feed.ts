@@ -96,6 +96,8 @@ export const feedItems = pgTable(
     a: doublePrecision("a").notNull(),
     f: doublePrecision("f").notNull(),
     u: doublePrecision("u").notNull(),
+    /** LLM taste score L = (score − 1) / 4 as used in S; NULL when missing (and on rows written before L existed). */
+    l: doublePrecision("l"),
     n: doublePrecision("n").notNull(),
     /** Item got in thanks to the source reservation. */
     reserved: boolean("reserved").notNull(),

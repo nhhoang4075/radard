@@ -42,6 +42,8 @@ export const candidatePool = pgTable(
     n: doublePrecision("n").notNull(),
     /** Taste score U (0 when there is no active cluster yet); NULL on rows written before U existed (S by the old formula). */
     u: doublePrecision("u"),
+    /** LLM taste score L = (score − 1) / 4 as used in S; NULL when missing (and on rows written before L existed). */
+    l: doublePrecision("l"),
     /** S, the score before the duplicate penalty. */
     score: doublePrecision("score").notNull(),
     /** MMR penalty; only set for picked items, NULL otherwise. */

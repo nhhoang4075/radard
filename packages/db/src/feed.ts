@@ -392,7 +392,17 @@ export interface FeedItemView {
   inDigest: boolean;
   notifyPosition: number | null;
   feedback: FeedbackState;
-  score: { s: number; r: number; p: number; c: number; a: number; f: number; u: number; n: number };
+  score: {
+    s: number;
+    r: number;
+    p: number;
+    c: number;
+    a: number;
+    f: number;
+    u: number;
+    l: number | null;
+    n: number;
+  };
 }
 
 /** Topic name and shared summary of feed rows (accepts only rows already filtered by profile). */
@@ -454,7 +464,7 @@ async function decorate(
       inDigest: r.notifyPosition !== null,
       notifyPosition: r.notifyPosition,
       feedback: states.get(r.id) ?? "none",
-      score: { s: r.score, r: r.r, p: r.p, c: r.c, a: r.a, f: r.f, u: r.u, n: r.n },
+      score: { s: r.score, r: r.r, p: r.p, c: r.c, a: r.a, f: r.f, u: r.u, l: r.l, n: r.n },
     };
   });
 }

@@ -36,6 +36,11 @@ export const profile = pgTable("profile", {
   promptContext: text("prompt_context").notNull(),
   /** What the user wrote about themselves; not used in the prompt. */
   description: text("description"),
+  /**
+   * The owner's taste text + rating scale for the LLM taste score L (owner decision 10/12/2026). NULL = no L for this
+   * profile (no LLM calls). The fixed JSON-output instruction is appended by code, not stored here.
+   */
+  tasteText: text("taste_text"),
   displayLang: text("display_lang").notNull().default("vi"),
   /**
    * Web login account of the profile (`user.id`). Unique: one user, one profile. Empty until

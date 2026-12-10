@@ -7,6 +7,7 @@ export * from "./feed.ts";
 export * from "./interest-clusters.ts";
 export * from "./invites.ts";
 export * from "./link-opens.ts";
+export * from "./llm-scores.ts";
 export * from "./ops.ts";
 export * from "./profile.ts";
 export * from "./profile-channels.ts";

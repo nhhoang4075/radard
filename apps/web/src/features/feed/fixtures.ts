@@ -119,7 +119,7 @@ function items(date: string): FeedItem[] {
     inDigest: i < 5,
     notifyPosition: i < 5 ? i + 1 : null,
     feedback: fb.get(snap * 100 + i + 1) ?? "none",
-    score: { s, r: 0.82, p: 0.64, c: 0.5, a: 0.9, f: 0.2, u: 0.7, n: 1 },
+    score: { s, r: 0.82, p: 0.64, c: 0.5, a: 0.9, f: 0.2, u: 0.7, l: null, n: 1 },
   }));
 }
 
