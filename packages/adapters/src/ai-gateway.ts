@@ -251,6 +251,8 @@ export function gatewayChat(opts: {
       maxSteps: number;
       maxOutputTokens: number;
       abortSignal?: AbortSignal;
+      /** Asked after each step (its `onCall` has finished): true ends the tool loop before another model call. */
+      shouldStop?: () => Promise<boolean>;
       /** Called after each model call has been recorded. */
       onCall: (usage: ChatCallUsage) => Promise<void> | void;
     }) {
@@ -260,7 +262,7 @@ export function gatewayChat(opts: {
         instructions: o.system,
         messages: o.messages,
         tools: o.tools,
-        stopWhen: isStepCount(o.maxSteps),
+        stopWhen: [isStepCount(o.maxSteps), async () => (await o.shouldStop?.()) ?? false],
         maxOutputTokens: o.maxOutputTokens,
         temperature: 0,
         providerOptions: { anthropic: { thinking: { type: "disabled" } } },

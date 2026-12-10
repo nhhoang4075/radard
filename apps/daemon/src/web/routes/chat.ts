@@ -2,7 +2,8 @@
  * Q&A chatbot API (docs/chatbot-api.md). Mounted AFTER `sessionMiddleware`; owners only in v1. `profileId` is taken only
  * from the session context.
  *
- *   POST   /api/chat             UI message stream (AI SDK 7) · 400 · 429 budget_exceeded · 503 llm_unavailable
+ *   POST   /api/chat             UI message stream (AI SDK 7) · 400 · 409 turn_in_progress · 429 budget_exceeded ·
+ *                                503 llm_unavailable
  *   GET    /api/chat/threads     { threads: [{ id, title, updatedAt }] }, newest first
  *   GET    /api/chat/threads/:id { id, title, messages } · 404
  *   DELETE /api/chat/threads/:id 204 · 404
@@ -234,6 +235,10 @@ interface AnswerInput {
   /** Sent as `data-thread` when the conversation is new. */
   newThread: { id: string; title: string } | null;
   messages: ChatMessage[];
+  /** True once the day's spend has reached the cap; ends the tool loop. */
+  overBudget: () => Promise<boolean>;
+  /** Frees the profile's in-flight slot; called when the turn is over. */
+  release: () => void;
 }
 
 /** The streamed answer: runs the tool loop, then stores the message parts the client received. */
@@ -264,6 +269,7 @@ async function answerResponse(a: AnswerInput): Promise<Response> {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           abortSignal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
           onCall: (u) => addUsage(a.db, { messageId: a.answerId, profileId: a.profileId, ...u }),
+          shouldStop: a.overBudget,
         });
         const chunks = toUIMessageStream({
           stream: result.stream,
@@ -282,15 +288,17 @@ async function answerResponse(a: AnswerInput): Promise<Response> {
         answer.endText();
         throw err;
       } finally {
-        await setAnswerParts(a.db, {
-          messageId: a.answerId,
-          profileId: a.profileId,
-          parts: await messageOf(answer.sent),
-        }).catch((err) =>
-          log.error("lưu câu trả lời lỗi", {
-            error: err instanceof Error ? err.name : "unknown",
-          }),
-        );
+        try {
+          await setAnswerParts(a.db, {
+            messageId: a.answerId,
+            profileId: a.profileId,
+            parts: await messageOf(answer.sent),
+          });
+        } catch (err) {
+          log.error("lưu câu trả lời lỗi", { error: err instanceof Error ? err.name : "unknown" });
+        } finally {
+          a.release();
+        }
       }
     },
   });
@@ -394,6 +402,49 @@ export function chatRoute(deps: ChatConfig & { db: Database; now?: () => Date })
   const limitUsd = deps.dailyBudgetUsd ?? DEFAULT_BUDGET_USD;
   const usageOf = (profileId: number) => dailyUsage(deps.db, { profileId, limitUsd, now: now() });
 
+  /**
+   * Profiles with a chat turn running: one at a time, so parallel POSTs cannot all pass the budget check before any
+   * cost is recorded. In memory only, which ASSUMES the web role is a single process. A client that disconnects does
+   * not stop the turn (it keeps spending), so the slot is freed when the turn ends (at most ANSWER_TIMEOUT_MS later).
+   */
+  const inFlight = new Set<number>();
+
+  /** Budget check and answer for a turn that holds the slot. */
+  async function runTurn(o: {
+    profileId: number;
+    threadId: string | null;
+    question: string;
+    release: () => void;
+  }): Promise<Response> {
+    const { profileId, threadId } = o;
+    const existing = threadId ? await findThread(deps.db, profileId, threadId) : null;
+    if (threadId && !existing) return Response.json({ error: "not_found" }, { status: 404 });
+
+    const usage = await usageOf(profileId);
+    if (usage.spentUsd >= usage.limitUsd) {
+      return Response.json({ error: "budget_exceeded", ...usage }, { status: 429 });
+    }
+    const model = deps.model;
+    if (!model) return Response.json({ error: "llm_unavailable" }, { status: 503 });
+
+    const turn = await startTurn(deps.db, {
+      profileId,
+      existing,
+      question: o.question,
+      now: now(),
+    });
+    return answerResponse({
+      db: deps.db,
+      model,
+      embedder: deps.embedder ?? null,
+      now,
+      profileId,
+      overBudget: async () => (await usageOf(profileId)).spentUsd >= limitUsd,
+      release: o.release,
+      ...turn,
+    });
+  }
+
   return new Hono<SessionEnv>()
     .use("*", ownerOnly())
     .get("/usage", async (c) => c.json(await usageOf(c.get("profileId"))))
@@ -422,26 +473,25 @@ export function chatRoute(deps: ChatConfig & { db: Database; now?: () => Date })
       if (deps.fake) return fakeResponse(question);
 
       const profileId = c.get("profileId");
-      // An empty id means a new conversation, the same as no id.
-      const threadId = parsed.data.id || null;
-      const existing = threadId ? await findThread(deps.db, profileId, threadId) : null;
-      if (threadId && !existing) return c.json({ error: "not_found" }, 404);
-
-      const usage = await usageOf(profileId);
-      if (usage.spentUsd >= usage.limitUsd) {
-        return c.json({ error: "budget_exceeded", ...usage }, 429);
+      // Taken before the budget check; freed here on every early exit or error, otherwise by the finished stream.
+      if (inFlight.has(profileId)) return c.json({ error: "turn_in_progress" }, 409);
+      inFlight.add(profileId);
+      const release = () => {
+        inFlight.delete(profileId);
+      };
+      let streaming = false;
+      try {
+        // An empty id means a new conversation, the same as no id.
+        const res = await runTurn({
+          profileId,
+          threadId: parsed.data.id || null,
+          question,
+          release,
+        });
+        streaming = res.ok;
+        return res;
+      } finally {
+        if (!streaming) release();
       }
-      const model = deps.model;
-      if (!model) return c.json({ error: "llm_unavailable" }, 503);
-
-      const turn = await startTurn(deps.db, { profileId, existing, question, now: now() });
-      return answerResponse({
-        db: deps.db,
-        model,
-        embedder: deps.embedder ?? null,
-        now,
-        profileId,
-        ...turn,
-      });
     });
 }

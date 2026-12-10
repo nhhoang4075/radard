@@ -449,6 +449,73 @@ describe("trần chi phí", () => {
   });
 });
 
+describe("một lượt mỗi hồ sơ", () => {
+  /** A model whose first call waits until `open()`, so a turn stays in flight. */
+  function gated() {
+    let open = () => {};
+    const gate = new Promise<void>((r) => {
+      open = r;
+    });
+    const inner = mockModel([{ text: ["ok"] }]);
+    const model = new MockLanguageModelV4({
+      provider: "gateway",
+      modelId: "m",
+      doStream: async (o) => {
+        await gate;
+        return inner.doStream(o);
+      },
+    });
+    return { open, app: appWith({ model: gatewayChat({ model, sink: dbUsageSink(db) }) }) };
+  }
+
+  test("hai POST đồng thời: cái thứ hai 409; hồ sơ khác không bị chặn; xong thì gửi tiếp được", async () => {
+    const { app, open } = gated();
+    const [a, b] = await Promise.all([
+      post(app, hOwner, ask("một")),
+      post(app, hOwner, ask("hai")),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    const [running, refused] = a.status === 200 ? [a, b] : [b, a];
+    expect(await refused.json()).toEqual({ error: "turn_in_progress" });
+    const other = await post(app, hOwner2, ask("ba"));
+    expect(other.status).toBe(200);
+    open();
+    await chunks(running);
+    await chunks(other);
+    await chunks(await post(app, hOwner, ask("bốn")));
+  });
+
+  test("lượt lỗi trước hoặc trong stream vẫn trả chỗ", async () => {
+    let fail = true;
+    const inner = mockModel([{ text: ["ok"] }]);
+    const model = new MockLanguageModelV4({
+      provider: "gateway",
+      modelId: "m",
+      doStream: async (o) => {
+        if (fail) throw new Error("hỏng");
+        return inner.doStream(o);
+      },
+    });
+    const app = appWith({ model: gatewayChat({ model, sink: dbUsageSink(db) }) });
+    // Early exit (404), then a failing stream: neither may leave the slot taken.
+    expect((await post(app, hOwner, ask("x", crypto.randomUUID()))).status).toBe(404);
+    const cs = await chunks(await post(app, hOwner, ask("một")));
+    expect(cs.some((c) => c.type === "error")).toBe(true);
+    fail = false;
+    expect(textOf(await chunks(await post(app, hOwner, ask("hai"))))).toBe("ok");
+  });
+
+  test("chạm trần giữa vòng lặp tool thì dừng, không gọi model thêm", async () => {
+    // Each call costs 0.001: the cap is reached after the second one.
+    const { app, model } = chatApp([{ tool: { name: "search", input: { query: "gguf" } } }], {
+      dailyBudgetUsd: 0.002,
+    });
+    await chunks(await post(app, hOwner, ask("gguf?")));
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect((await post(app, hOwner, ask("tiếp"))).status).toBe(429);
+  });
+});
+
 describe("hội thoại", () => {
   test("danh sách, cách ly hai hồ sơ (404), DELETE 204", async () => {
     const { app, model } = chatApp([{ text: ["ok"] }]);

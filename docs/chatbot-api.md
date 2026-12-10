@@ -25,6 +25,7 @@ Trích dẫn không có trong kết quả tool của lượt đó bị server g�
 
 ## Lỗi
 - Trước khi stream: HTTP `401` (chưa đăng nhập), `403` (không phải chủ), `429` với body `{ error: "budget_exceeded", spentUsd, limitUsd, resetsAt }` (hết trần chi phí ngày), `400` (body sai).
+- `409` với body `{ "error": "turn_in_progress" }`: mỗi hồ sơ chỉ chạy một lượt hỏi tại một thời điểm; đợi lượt đang chạy xong rồi gửi lại.
 - Giữa stream: part `error` chuẩn của AI SDK; giao diện hiện lỗi và cho gửi lại.
 
 ## Hội thoại
