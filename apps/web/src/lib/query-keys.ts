@@ -11,5 +11,6 @@ export const queryKeys = {
   entities: (q: string, type: string | null) => ["entities", q, type ?? "all"] as const,
   entity: (id: number) => ["entity", id] as const,
   entityMap: ["entity-map"] as const,
+  search: (params: string) => ["search", params] as const,
   stats: (range: string) => ["stats", range] as const,
 };

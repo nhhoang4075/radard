@@ -358,3 +358,104 @@
   font-size: 17px;
   color: var(--rd-color-text-muted);
 }
+
+/* ---- day picker ---- */
+.fd-cal {
+  width: 272px;
+  padding: 10px;
+}
+.fd-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.fd-cal-head .rd-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.fd-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.fd-cal-grid abbr {
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--rd-color-text-subtle);
+}
+.fd-cal-grid button {
+  position: relative;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--rd-color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fd-cal-grid button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--rd-color-surface-hover);
+}
+.fd-cal-grid button[data-digest] {
+  font-weight: 600;
+}
+.fd-cal-grid button[data-digest]::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rd-color-info);
+  transform: translateX(-50%);
+}
+.fd-cal-grid button[aria-current="date"] {
+  border: 2px solid var(--rd-color-info);
+}
+.fd-cal-grid button[aria-pressed="true"] {
+  background: var(--rd-color-action);
+  color: var(--rd-color-action-text);
+}
+.fd-cal-grid button[aria-pressed="true"]::after {
+  background: var(--rd-color-action-text);
+}
+.fd-cal-grid button:disabled {
+  color: var(--rd-color-text-subtle);
+  opacity: 0.45;
+  cursor: default;
+}
+.fd-cal-key {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--rd-color-hairline);
+  font-size: 11.5px;
+  color: var(--rd-color-text-muted);
+}
+.fd-cal-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fd-cal-mark::before {
+  content: "";
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rd-color-info);
+}
+.fd-cal-mark[data-key="today"]::before {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--rd-color-info);
+  border-radius: 3px;
+  background: none;
+}

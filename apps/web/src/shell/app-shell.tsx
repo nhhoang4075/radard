@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { PanelLeft, Search as SearchIcon, X } from "lucide-react";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { strings } from "../lib/strings.vi.ts";
 import { IconButton } from "../ui/icon-button/index.ts";
@@ -32,6 +32,29 @@ export const useShellPanel = () => {
   const { open, setOpen } = useContext(PanelCtx);
   return { open, setOpen };
 };
+
+/** ⌘K / Ctrl+K and the header box: focus the search field, going to the search page first if needed. */
+function useOpenSearch() {
+  const navigate = useNavigate();
+  const open = useCallback(() => {
+    const field = document.querySelector<HTMLInputElement>("[data-search-input]");
+    if (field) {
+      field.focus();
+      field.select();
+    } else void navigate({ to: "/search" });
+  }, [navigate]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  return open;
+}
 
 function NavList({ isOwner, onNavigate }: { isOwner: boolean; onNavigate?: () => void }) {
   const groups = [
@@ -95,6 +118,7 @@ export function AppShell({
   const s = useShellState();
   const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
   const toggleLabel = s.collapsed ? strings.shell.expand : strings.shell.collapse;
+  const openSearch = useOpenSearch();
   return (
     <PanelCtx.Provider value={{ el: panelEl, open: s.panelOpen, setOpen: s.setPanelOpen }}>
       <div className="rd-shell" data-collapsed={s.collapsed ? "" : undefined}>
@@ -143,7 +167,7 @@ export function AppShell({
               </IconButton>
             </span>
             <span className="rd-crumb">{crumb}</span>
-            <button type="button" className="rd-top-search" disabled title={strings.nav.soon}>
+            <button type="button" className="rd-top-search" onClick={openSearch}>
               <SearchIcon aria-hidden />
               <span>{strings.shell.search}</span>
               <kbd>⌘K</kbd>
