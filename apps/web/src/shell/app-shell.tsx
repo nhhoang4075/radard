@@ -33,7 +33,7 @@ export const useShellPanel = () => {
   return { open, setOpen };
 };
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavList({ isOwner, onNavigate }: { isOwner: boolean; onNavigate?: () => void }) {
   const groups = [
     { key: "main", head: null },
     { key: "owner", head: strings.nav.ownerGroup },
@@ -43,7 +43,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
       {groups.map((g) => (
         <div key={g.key}>
           {g.head ? <div className="rd-nav-head">{g.head}</div> : null}
-          {NAV_ITEMS.filter((i) => i.group === g.key).map((i) =>
+          {NAV_ITEMS.filter((i) => i.group === g.key && (isOwner || !i.ownerOnly)).map((i) =>
             i.to ? (
               <Link
                 key={i.id}
@@ -84,10 +84,12 @@ function Brand() {
 export function AppShell({
   crumb,
   sidebarFooter,
+  isOwner = false,
   children,
 }: {
   crumb: string;
   sidebarFooter?: ReactNode;
+  isOwner?: boolean;
   children: ReactNode;
 }) {
   const s = useShellState();
@@ -110,7 +112,7 @@ export function AppShell({
               </button>
             </Tooltip>
           </div>
-          <NavList />
+          <NavList isOwner={isOwner} />
           <div className="rd-side-foot">{sidebarFooter}</div>
         </aside>
 
@@ -127,7 +129,7 @@ export function AppShell({
                   </button>
                 </Dialog.Close>
               </div>
-              <NavList onNavigate={() => s.setDrawerOpen(false)} />
+              <NavList isOwner={isOwner} onNavigate={() => s.setDrawerOpen(false)} />
               <div className="rd-side-foot">{sidebarFooter}</div>
             </Dialog.Content>
           </Dialog.Portal>

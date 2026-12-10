@@ -1,11 +1,21 @@
-import { FileText, GitBranch, MessageCircle, Rss, Search, Shapes, UserRound } from "lucide-react";
+import {
+  ChartLine,
+  FileText,
+  GitBranch,
+  MessageCircle,
+  Rss,
+  Search,
+  Shapes,
+  UserRound,
+} from "lucide-react";
 import type { ComponentType } from "react";
 
 export type NavItem = {
-  id: "feed" | "chat" | "entities" | "search" | "profile" | "sources" | "engine";
-  to: "/" | "/chat" | "/entities" | null; // null = no page yet
+  id: "feed" | "chat" | "entities" | "search" | "profile" | "sources" | "dashboard" | "engine";
+  to: "/" | "/chat" | "/entities" | "/dashboard" | null; // null = no page yet
   Icon: ComponentType<{ "aria-hidden"?: boolean }>;
   group: "main" | "owner";
+  ownerOnly?: boolean; // hidden unless the server says this user is the project owner
 };
 
 // Pages with a route fill `to`; without one it is null (shown grey, label "Sắp có").
@@ -16,5 +26,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "search", to: null, Icon: Search, group: "main" },
   { id: "profile", to: null, Icon: UserRound, group: "main" },
   { id: "sources", to: null, Icon: Rss, group: "owner" },
+  { id: "dashboard", to: "/dashboard", Icon: ChartLine, group: "owner", ownerOnly: true },
   { id: "engine", to: null, Icon: GitBranch, group: "owner" },
 ];

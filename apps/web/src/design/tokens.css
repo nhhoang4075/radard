@@ -74,6 +74,19 @@
   --rd-color-type-technique: #008a17;
   --rd-color-type-dataset: #6a4ce2;
   --rd-color-type-benchmark: #ec4647;
+  /* Dashboard: categorical series (line chart) and one-hue ramp (heatmap), from the design mockup. */
+  --rd-color-series-1: #2a78d6;
+  --rd-color-series-2: #eb6834;
+  --rd-color-series-3: #1baf7a;
+  --rd-color-series-4: #eda100;
+  --rd-color-series-5: #e87ba4;
+  --rd-color-series-6: #008300;
+  --rd-color-seq-1: #cde2fb;
+  --rd-color-seq-2: #9ec5f4;
+  --rd-color-seq-3: #6da7ec;
+  --rd-color-seq-4: #3987e5;
+  --rd-color-seq-5: #256abf;
+  --rd-color-seq-6: #184f95;
   --rd-color-info: var(--rd-blue-700);
   --rd-color-info-soft: var(--rd-blue-100);
   --rd-color-about: var(--rd-violet-700);
