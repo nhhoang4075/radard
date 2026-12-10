@@ -1,0 +1,43 @@
+# Nhật ký quyết định của radard
+
+Đây là nơi duy nhất ghi các quyết định thiết kế đã được chủ dự án duyệt. Quy tắc:
+
+- Spec là nguồn sự thật. Code khác spec là lỗi của code. Spec chỉ đổi khi chủ dự án quyết định đổi, và quyết định đó được ghi ở đây kèm lý do.
+- Mỗi mục ghi: ngày, quyết định, lý do, bằng chứng, nơi áp dụng trong code, trạng thái.
+- Việc lặt vặt (tên trường, mã lỗi, câu chữ, số nhỏ nằm trong thiết kế đã duyệt) do người làm tự quyết, không cần hỏi lại, và ghi vào đây nếu đáng nhớ.
+- Việc cần hỏi chủ dự án: đổi thiết kế hoặc công thức, chi tiền ngoài ngân sách đã nói, push hoặc deploy, thao tác ghi lên dữ liệu production.
+
+Mới nhất ở trên cùng.
+
+## 10/12/2026 · Thêm thành phần L (điểm gu do LLM chấm)
+
+- **Quyết định.** Công thức thành `S = N × (0,280·R + 0,156·P + 0,123·C + 0,094·A + 0,020·F + 0,127·U + 0,200·L)`. Tổng bằng 1, mỗi hệ số ≥ 0,02. L = (điểm − 1) / 4, với điểm nguyên 1–5 do Haiku trả về.
+- **Thiếu L thì sao.** Tin nào không có L (hồ sơ chưa có gu, LLM lỗi, không có khóa) tính bằng sáu thành phần cũ, chia lại cho (1 − w_L). Không bao giờ bịa một L trung tính. Hồ sơ không có `taste_text` thì không gọi LLM.
+- **Gu dùng để chấm.** Bản v4, tiếng Việt, lưu ở `docs/taste-owner-v4.txt` và gán cho hồ sơ bằng lệnh `taste set`. Thang 5 mức (5 = chắc chắn thích, 1 = chắc chắn không thích).
+- **Quy tắc đã chốt về nội dung.** Tin rỗng (không nêu được ý tưởng cụ thể) bị chấm thấp. Tin ngắn, chưa chi tiết nhưng tiêu đề nêu ý tưởng cụ thể và độc đáo thì không bị phạt vì ngắn (tối đa 4 nếu nội dung quá mỏng). Nghiên cứu AI không về nền tảng vẫn chấm 4–5 nếu đột phá và độc đáo. Tin kinh doanh hoặc tranh chấp của các lab chấm 2–3 trừ khi có chi tiết kỹ thuật. Công cụ lấp khoảng trống mà agent chưa có (đồng bộ hoặc sao lưu session, nhiều tài khoản) không phải "harness cơ bản".
+- **Trọng số chọn thế nào.** Thử w_L ∈ {0; 0,05; …; 0,5} trên 60 tin bạn đã bấm, bằng bỏ-một-ngày. AUC từ 0,63 (không L) lên 0,72–0,75; từ khoảng 0,15–0,25 đường cong phẳng; chọn 0,20. Các trọng số còn lại: bộ học ngày 09/12 nhân 0,8, F kéo lại lên sàn 0,02, R trừ 0,004 cho đủ tổng 1.
+- **Bằng chứng và giới hạn.** Haiku 5.5, hai cách diễn đạt prompt, 3.349 sự kiện trong 28 ngày; AUC 0,81 (trung bình hai prompt) so với 0,63 của S. Mẫu nhỏ (46 👍, 14 👎): sai số khoảng ±0,07. Bản gu được viết sau khi đã chấm nên số trên 60 tin gốc có thể lạc quan. Trên 60 tin chưa bấm do chủ dự án duyệt thêm: 17/18 tin LLM chấm cao được 👍, 18/18 tin LLM chấm thấp bị 👎, nhóm hai prompt bất đồng không có tin nào bị 👎. Hai cách diễn đạt chỉ cùng kết luận ở 71% số tin nên điểm dùng là trung bình hai lần chấm khi đo.
+- **Kiểm chứng sau khi chạy.** Sau khoảng hai tuần, đo AUC của L trên các tin bạn chấm sau đó. Dưới 0,7 thì xem lại. Chưa dùng nhãn LLM làm dữ liệu cho `weights fit`; nếu dùng sau này thì trọng số thấp hơn nhãn của chủ dự án.
+- **Chi phí.** Khoảng 0,03 USD/ngày với một prompt (khoảng 135 ứng viên/ngày). Điểm, lý do, model, phiên bản prompt, chi phí lưu ở bảng `event_llm_scores`; giá trị L dùng tính S lưu ở cột `l` của `candidate_pool` và `feed_items`.
+- **Trạng thái.** Đang viết code (nhánh `feat/llm-taste-score`), chưa deploy.
+
+## 10/12/2026 · Cách dùng LLM trong thử nghiệm (quy trình)
+
+- Gọi Haiku qua API (Vercel AI Gateway, khóa của service radard) cho các lượt chấm hàng loạt; tổng khoảng 1,8 USD cho cả đợt thử. Chủ dự án nêu việc nên cân nhắc sub-agent và việc báo chi phí trước: từ nay báo chi phí ước tính trước khi gọi khóa production, và kiểm tra hạn mức gói trước khi giao sub-agent.
+
+## 09/12/2026 · Học trọng số từ phản hồi
+
+- **Sàn áp dụng sau phạt MMR.** Tin chỉ được chọn nếu `S − phạt ≥ sàn` (S thật, không phải khóa đã cộng nhiễu). Lý do: các bản sao của cùng một tin không được lấp danh sách thưa. Mã: `bestByPenalizedScore` trong `packages/core/src/ranking.ts` (commit a73caf2).
+- **p_i và p_ij cho cả danh sách web.** Bản ghi học phiên bản 2 tính xác suất mỗi tin (và mỗi cặp) nằm trong bản chụp feed. Telegram chỉ là kênh thông báo. Với ngày cũ ước lượng lại bằng phát lại (`meta.learningReplay`, đánh dấu `estimated`); lệnh `learning backfill`. Mã: `selection-learning.ts`, `learning-backfill.ts`.
+- **Ràng buộc trọng số.** Mỗi hệ số ≥ ε = 0,02 và tổng = 1 (giữ thang S để sàn, T và MMR còn đúng). Bật IPW với trần 1/p̂ = 20. Lệnh `weights fit` chọn λ (độ neo về bộ cũ) bằng bỏ-một-ngày.
+- **Dùng bộ đã học.** Trọng số mặc định đổi thành R 0,354 / P 0,195 / C 0,154 / A 0,118 / F 0,02 / U 0,159 (λ = 2), dù chưa hơn bộ cũ trên ngày bỏ ra; dữ liệu mới có 47 👍 và khoảng 14 👎. Chủ dự án chọn dùng. Commit 948a253, đã deploy. Bị thay bằng bộ ngày 10/12 ở trên khi L được deploy.
+
+## Các quyết định cũ (ghi lại từ comment trong code, chưa đối chiếu với tài liệu gốc)
+
+| Ngày | Quyết định | Nơi áp dụng |
+|---|---|---|
+| 11/10/2026 | Model LLM mặc định `anthropic/claude-haiku-5.5` | `apps/daemon/src/env.ts` |
+| 12/10/2026 | P trung tính 0,3 khi nguồn không có tín hiệu độ nổi | `ranking.ts` |
+| 09/11/2026 | N tính theo URL chuẩn hoá (bài HN đăng lại bài arXiv đã gửi không phải tin mới) | `noveltyOf` |
+| 10/11/2026 | Công thức S có thêm U, trọng số khởi đầu có tổng 1; K = 30 tin, tối đa 10 tin mỗi nguồn; chọn Gumbel top-k, T = 0,03 | `DEFAULT_RANK_CONFIG` |
+| 11/11/2026 | Nút "Với tôi?" trả lời theo hồ sơ cho từng sự kiện | `apps/daemon/src/web/routes/events.ts` |
