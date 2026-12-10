@@ -56,6 +56,7 @@ export function EntityListPage({
         </Chip>
         {ENTITY_TYPES.map((x) => (
           <Chip key={x} pressed={type === x} onClick={() => set({ type: x })}>
+            <i className="kn-dot" data-type={x} />
             {t.types[x]}
           </Chip>
         ))}
@@ -68,7 +69,10 @@ export function EntityListPage({
           <li key={e.id}>
             <AppLink href={getEntityLinks().entity(e)}>
               <span className="kn-name">{e.name}</span>
-              <span className="kn-pill">{t.types[e.type]}</span>
+              <span className="kn-type">
+                <i className="kn-dot" data-type={e.type} />
+                {t.types[e.type]}
+              </span>
               {e.status === "temp" ? <Badge status="off">{t.temp}</Badge> : null}
               <span className="kn-meta">
                 {t.counts(e.mentionCount, e.sourceCount)} ·{" "}

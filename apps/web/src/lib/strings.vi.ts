@@ -243,6 +243,7 @@ export const strings = {
       fit: "Vừa khung",
       close: "Đóng",
       open: "Mở trang",
+      lone: "Chỉ xuất hiện một mình:",
       mentions: (n: number) => `${n} bài nhắc đến trong 7 ngày qua`,
       together: (n: number, atLeast: boolean) =>
         `Cùng được nhắc trong ${atLeast ? "ít nhất " : ""}${n} tin`,
