@@ -498,6 +498,7 @@
 }
 .kn-detail {
   position: absolute;
+  background: var(--rd-color-surface-panel);
   top: 10px;
   right: 10px;
   width: 250px;

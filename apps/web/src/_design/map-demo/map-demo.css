@@ -1,0 +1,88 @@
+.md-page {
+  max-width: 1200px;
+  height: 100%;
+  container-type: inline-size;
+}
+.md-canvas {
+  background: var(--rd-color-surface-panel);
+}
+/* Type filter as a quiet legend: a dot and a word, no boxes. */
+.md-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.md-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--rd-color-text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.md-legend button[aria-pressed="false"] {
+  opacity: 0.4;
+}
+.md-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.md-legend i[data-type="organization"] {
+  background: var(--rd-color-map-organization);
+}
+.md-legend i[data-type="person"] {
+  background: var(--rd-color-map-person);
+}
+.md-legend i[data-type="model"] {
+  background: var(--rd-color-map-model);
+}
+.md-legend i[data-type="product"] {
+  background: var(--rd-color-map-product);
+}
+.md-legend i[data-type="library"] {
+  background: var(--rd-color-map-library);
+}
+.md-legend i[data-type="technique"] {
+  background: var(--rd-color-map-technique);
+}
+.md-legend i[data-type="dataset"] {
+  background: var(--rd-color-map-dataset);
+}
+.md-legend i[data-type="benchmark"] {
+  background: var(--rd-color-map-benchmark);
+}
+.md-near {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.md-near li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+}
+.md-near li span:last-child {
+  color: var(--rd-color-text-subtle);
+  white-space: nowrap;
+}
+.md-lone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--rd-color-text-subtle);
+}
+.md-lone span {
+  border: 1px solid var(--rd-color-border);
+  border-radius: 999px;
+  padding: 1px 9px;
+  color: var(--rd-color-text-muted);
+}

@@ -20,6 +20,7 @@ import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboard'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
 import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
+import { Route as DesignMapRouteImport } from './routes/[_]design/map'
 import { Route as AppEntitiesIndexRouteImport } from './routes/_app/entities.index'
 import { Route as AppEntitiesRefRouteImport } from './routes/_app/entities.$ref'
 
@@ -77,6 +78,11 @@ const DesignKnowledgeRoute = DesignKnowledgeRouteImport.update({
   path: '/knowledge',
   getParentRoute: () => DesignRoute,
 } as any)
+const DesignMapRoute = DesignMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => DesignRoute,
+} as any)
 const AppEntitiesIndexRoute = AppEntitiesIndexRouteImport.update({
   id: '/entities/',
   path: '/entities/',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
+  '/_design/map': typeof DesignMapRoute
   '/_design/': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
   '/entities/': typeof AppEntitiesIndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
+  '/_design/map': typeof DesignMapRoute
   '/': typeof AppIndexRoute
   '/_design': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
+  '/_design/map': typeof DesignMapRoute
   '/_app/': typeof AppIndexRoute
   '/_design/': typeof DesignIndexRoute
   '/_app/entities/$ref': typeof AppEntitiesRefRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/_design/dashboard'
     | '/_design/feed'
     | '/_design/knowledge'
+    | '/_design/map'
     | '/_design/'
     | '/entities/$ref'
     | '/entities/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/_design/dashboard'
     | '/_design/feed'
     | '/_design/knowledge'
+    | '/_design/map'
     | '/'
     | '/_design'
     | '/entities/$ref'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/_design/dashboard'
     | '/_design/feed'
     | '/_design/knowledge'
+    | '/_design/map'
     | '/_app/'
     | '/_design/'
     | '/_app/entities/$ref'
@@ -261,6 +273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignKnowledgeRouteImport
       parentRoute: typeof DesignRoute
     }
+    '/_design/map': {
+      id: '/_design/map'
+      path: '/map'
+      fullPath: '/_design/map'
+      preLoaderRoute: typeof DesignMapRouteImport
+      parentRoute: typeof DesignRoute
+    }
     '/_app/entities/': {
       id: '/_app/entities/'
       path: '/entities'
@@ -301,6 +320,7 @@ interface DesignRouteChildren {
   DesignDashboardRoute: typeof DesignDashboardRoute
   DesignFeedRoute: typeof DesignFeedRoute
   DesignKnowledgeRoute: typeof DesignKnowledgeRoute
+  DesignMapRoute: typeof DesignMapRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
@@ -309,6 +329,7 @@ const DesignRouteChildren: DesignRouteChildren = {
   DesignDashboardRoute: DesignDashboardRoute,
   DesignFeedRoute: DesignFeedRoute,
   DesignKnowledgeRoute: DesignKnowledgeRoute,
+  DesignMapRoute: DesignMapRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 
