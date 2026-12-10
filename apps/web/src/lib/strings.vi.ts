@@ -296,7 +296,7 @@ export const strings = {
       save: "Lưu và gợi ý chủ đề",
       saving: "Đang lưu…",
       saved: "Đã lưu mô tả.",
-      showEnglish: "Xem bản tiếng Anh radard dùng",
+      showEnglish: "Xem bản tiếng Anh",
       hideEnglish: "Ẩn bản tiếng Anh",
       notRewritten: {
         limit_reached: "Đã lưu. Hết lượt viết lại trong ngày nên bản tiếng Anh giữ nguyên.",
