@@ -32,7 +32,8 @@ const log = createLogger("knowledge-extract");
 
 /** Hard caps of model calls in one run. */
 export const EXTRACT_MAX_CALLS = 400;
-export const RESOLVE_MAX_CALLS = 200;
+/** Per run; about 1.5 ambiguous names per event, so this covers a full run of EXTRACT_MAX_CALLS events. */
+export const RESOLVE_MAX_CALLS = 800;
 const CONCURRENCY = 8;
 const MAX_OUTPUT_TOKENS = 2000;
 /** Design price list of Haiku 5.5 (USD per million tokens) and output size, for the dry-run estimate only. */
