@@ -39,7 +39,7 @@ function ChatBar({
           </IconButton>
         </span>
       ) : null}
-      <h1>{t.title}</h1>
+      <h1 className="rd-sr">{t.title}</h1>
     </div>
   );
 }
