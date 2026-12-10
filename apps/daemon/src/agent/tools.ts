@@ -245,7 +245,7 @@ const ref = (c: EventCard): EventRef => ({
 
 // --- search ---
 
-async function runSearch(deps: ChatToolDeps, raw: unknown): Promise<SearchOutput> {
+export async function runSearch(deps: ChatToolDeps, raw: unknown): Promise<SearchOutput> {
   const input = parseInput(searchInput, raw);
   checkRange(input.since, input.until);
   const filter = eventFilter(input);

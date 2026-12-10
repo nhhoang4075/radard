@@ -25,6 +25,7 @@ import { feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
 import { impressionsRoute } from "./routes/impressions.ts";
 import { meRoute } from "./routes/me.ts";
+import { searchRoute } from "./routes/search.ts";
 import { statsRoute } from "./routes/stats.ts";
 import { createStaticHandler, DEFAULT_WEB_DIST } from "./static.ts";
 import { verifyToken } from "./token.ts";
@@ -166,6 +167,14 @@ export function buildApi(deps: {
       )
       .route("/impressions", impressionsRoute({ db: deps.db }))
       .route("/entities", entitiesRoute({ db: deps.db }))
+      .route(
+        "/search",
+        searchRoute({
+          db: deps.db,
+          embedder: deps.chat?.embedder ?? null,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
       .route("/stats", statsRoute({ db: deps.db, ...(deps.now ? { now: deps.now } : {}) }))
       // Owners only in v1 (applied inside the route file).
       .route(
