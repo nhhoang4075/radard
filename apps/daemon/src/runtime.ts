@@ -76,6 +76,12 @@ export function createLlm(db: Database): LlmProvider | null {
   });
 }
 
+/** Judge model of the LLM taste score L; `null` when there is no key (L is then null for every event). */
+export function createTasteLlm(db: Database): LlmProvider | null {
+  if (!process.env.AI_GATEWAY_API_KEY) return null;
+  return gatewayLlm({ model: env.llmTasteModel, sink: dbUsageSink(db), priceBook });
+}
+
 /** Decision model via the AI Gateway; `null` when there is no key (callers must skip the question step themselves). */
 export function createDecider(db: Database): DecisionProvider | null {
   if (!process.env.AI_GATEWAY_API_KEY) return null;
@@ -125,6 +131,7 @@ export function createDigestDeps(base: FetchDeps): DigestJobDeps | null {
     db: base.db,
     http: base.http,
     llm: createLlm(base.db),
+    tasteLlm: createTasteLlm(base.db),
     decider: createDecider(base.db),
     // Enabled only when both variables are set; if one is missing, the message keeps the direct link as before.
     tracking:

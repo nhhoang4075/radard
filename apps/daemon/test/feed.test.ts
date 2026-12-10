@@ -352,7 +352,10 @@ describe("một bản chụp mỗi ngày", () => {
       { profileId: 1, channel: "web", recipient: "x", kind: "like", feedItemId: a?.id ?? 0 },
       { profileId: 1, channel: "web", recipient: "x", kind: "dislike", feedItemId: b?.id ?? 0 },
     ]);
+    // The fit needs all 7 features: give every item an L (pairs with a missing L are skipped, see the next test).
+    await db.execute(sql`update feed_items set l = 0.5`);
     const data = await loadFitData(db, 1);
+    expect(data.skippedNoL).toBe(0);
     expect(data.exactSnapshots).toBe(1);
     expect(data.labels).toEqual({ like: 1, dislike: 1 });
     // 4 items: like (1) > dislike (1) = 1 pair; like > 2 unrated = 2; 2 unrated > dislike = 2.
@@ -371,6 +374,24 @@ describe("một bản chụp mỗi ngày", () => {
     const report = fitReport(data, DEFAULT_RANK_CONFIG.weights, [1]);
     expect(report.weights.proposed.R).toBeGreaterThan(0);
     expect(Object.values(report.weights.proposed).reduce((s, x) => s + x, 0)).toBeCloseTo(1, 9);
+  });
+
+  test("weights fit: cặp có một tin thiếu L (NULL) bị bỏ và được đếm", async () => {
+    const hn = await addSource("HN");
+    for (let i = 0; i < 4; i++) await addEvent(hn);
+    const { items } = await ensureFeedSnapshot({ db, profileId: 1 }, SLOT);
+    const [a, b] = items;
+    await db.insert(feedback).values([
+      { profileId: 1, channel: "web", recipient: "x", kind: "like", feedItemId: a?.id ?? 0 },
+      { profileId: 1, channel: "web", recipient: "x", kind: "dislike", feedItemId: b?.id ?? 0 },
+    ]);
+    // Every item has L except the disliked one: every pair that contains it is skipped.
+    await db.execute(sql`update feed_items set l = 0.5 where id <> ${b?.id ?? 0}`);
+    const data = await loadFitData(db, 1);
+    // like>dislike (1) and none>dislike (2) involve the item without L; like>none (2) remain.
+    expect(data.skippedNoL).toBe(3);
+    expect(data.pairs.map((p) => p.kind)).toEqual(["like>none", "like>none"]);
+    expect(data.pairs[0]?.better).toHaveLength(7);
   });
 
   test("ngày khác thì bản chụp khác; hồ sơ khác thì bản chụp riêng", async () => {

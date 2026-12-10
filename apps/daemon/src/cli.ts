@@ -49,6 +49,7 @@ import { periodEndingAt, rankPeriod } from "./jobs/rank.ts";
 import { listRepos, runRepoStats } from "./jobs/repo-stats.ts";
 import { buildReport, formatReport, reportWindow } from "./jobs/report.ts";
 import { refreshSince } from "./jobs/signals.ts";
+import { backfillTaste, loadTaste, setTasteText } from "./jobs/taste-score.ts";
 import { type CloseRelation, checkTopicOverlap, type OverlapCheck } from "./jobs/topic-overlap.ts";
 import {
   MAYBE_MIN,
@@ -77,6 +78,7 @@ import {
   createNotifier,
   createPagesDeps,
   createProcessDeps,
+  createTasteLlm,
 } from "./runtime.ts";
 import { DEFAULT_PROFILE, DEFAULT_SOURCES } from "./sources/index.ts";
 import { addInvite, listInvites, parseRole, revokeInvite } from "./web/invites.ts";
@@ -118,6 +120,15 @@ radard — CLI
   weights fit [--lambdas=0.5,2,10] [--epsilon=0.02] [--json]
                              Học thử trọng số điểm S từ nhãn 👍/👎, so với trọng số hiện tại trên các
                              ngày bị bỏ ra; chỉ đọc, không đổi trọng số đang dùng
+
+  taste set --profile=ID --file=PATH
+                             Đặt văn bản gu (taste_text) của hồ sơ từ file; in phiên bản prompt mới;
+                             từ chối file rỗng. Hồ sơ không có taste_text thì không gọi LLM chấm gu L
+  taste show --profile=ID    Xem phiên bản prompt và 200 ký tự đầu của taste_text
+  taste score --profile=ID --days=N [--apply]
+                             Chấm gu L cho mọi sự kiện trong candidate_pool N ngày gần nhất. Mặc định
+                             chỉ báo số sự kiện chưa chấm và số lời gọi (không gọi model, không ghi);
+                             --apply mới chấm, lưu event_llm_scores và điền candidate_pool.l, feed_items.l
 
   channels                   Người nhận digest (kênh, người nhận, hồ sơ, bật/tắt)
   channels add <hồ sơ> <kênh> <người nhận>
@@ -186,6 +197,13 @@ radard — CLI
 function flag(name: string, fallback: string): string {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : fallback;
+}
+
+/** `--profile=ID` of the `taste` commands (required: no silent default, taste text is per profile). */
+function tasteProfileId(): number {
+  const id = Number(flag("profile", ""));
+  if (!Number.isInteger(id) || id <= 0) throw new Error("thiếu --profile=ID");
+  return id;
 }
 
 /** `24h` → 24, `7d` → 168. */
@@ -527,6 +545,41 @@ const COMMANDS: Record<string, Command> = {
         (process.argv.includes("--apply")
           ? "Đã ghi vào meta.learningReplay."
           : "Chưa ghi gì (thêm --apply để ghi)."),
+    );
+  },
+
+  "taste set": async ({ db }) => {
+    const file = flag("file", "");
+    if (!file) throw new Error("cách dùng: taste set --profile=ID --file=PATH");
+    const version = await setTasteText(db, tasteProfileId(), await Bun.file(file).text());
+    console.log(`đã lưu taste_text của hồ sơ ${tasteProfileId()}, phiên bản prompt ${version}`);
+  },
+
+  "taste show": async ({ db }) => {
+    const taste = await loadTaste(db, tasteProfileId());
+    if (!taste) return console.log(`hồ sơ ${tasteProfileId()} chưa có taste_text`);
+    console.log(`phiên bản prompt ${taste.version}\n${taste.text.slice(0, 200)}`);
+  },
+
+  "taste score": async ({ db }) => {
+    const days = Number(flag("days", ""));
+    if (!(days > 0)) throw new Error("cách dùng: taste score --profile=ID --days=N [--apply]");
+    const apply = process.argv.includes("--apply");
+    const r = await backfillTaste(
+      db,
+      apply ? createTasteLlm(db) : null,
+      tasteProfileId(),
+      days,
+      apply,
+    );
+    if (r.version === null) return console.log("hồ sơ chưa có taste_text, không có gì để chấm");
+    console.log(
+      `phiên bản ${r.version}: ${r.events} sự kiện, đã có điểm ${r.cached}, chưa chấm ${r.uncached}, ${r.calls} lời gọi model`,
+    );
+    console.log(
+      apply
+        ? `đã chấm ${r.scored} sự kiện mới; điền l cho ${r.updatedPool} dòng candidate_pool và ${r.updatedFeed} dòng feed_items`
+        : "chưa gọi model, chưa ghi gì (thêm --apply để chấm)",
     );
   },
 
@@ -1058,7 +1111,7 @@ function printFitReport(r: FitReport): void {
   const d = r.data;
   console.log(
     `${d.pairs} cặp trong ${d.days} ngày (👍 ${d.labels.like}, 👎 ${d.labels.dislike}); ` +
-      `p_ij chính xác ${d.exactSnapshots} bản chụp, ước lượng ${d.estimatedSnapshots}, bỏ ${d.poorEstimateSnapshots} (ước lượng lệch quá, chọn lại < 80% tin thật) và ${d.skippedSnapshots} (chưa có dữ liệu version 2)`,
+      `p_ij chính xác ${d.exactSnapshots} bản chụp, ước lượng ${d.estimatedSnapshots}, bỏ ${d.poorEstimateSnapshots} (ước lượng lệch quá, chọn lại < 80% tin thật) và ${d.skippedSnapshots} (chưa có dữ liệu version 2); bỏ ${d.skippedNoL} cặp vì thiếu L`,
   );
   const pct = (a: { accuracy: number; pairs: number }) =>
     Number.isNaN(a.accuracy) ? "-" : `${(a.accuracy * 100).toFixed(1)}% (${a.pairs})`;

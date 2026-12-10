@@ -110,6 +110,8 @@ export interface PlanItem {
     F: number;
     /** Taste score; absent in plans before U existed (S by the old formula). */
     U?: number;
+    /** LLM taste score; absent in plans before L existed, null when it was unavailable for the item. */
+    L?: number | null;
     N: number;
   };
   /** Label shown in the item: the topic the LLM picked when reading the item, or the best-matching embedding topic. */
@@ -187,6 +189,8 @@ export interface DigestDeps {
   llm: LlmProvider | null;
   /** Decision model for the topic gate's grey zone; without it the rule R ≥ gateR is used. */
   decider?: DecisionProvider | null;
+  /** Model of the LLM taste score L; without it L is null. */
+  tasteLlm?: LlmProvider | null;
 }
 
 /** One item of the notification: a saved feed item (has `id`) or a preview item (not saved). */
@@ -203,6 +207,7 @@ function scoreOfItem(it: NotifySource): PlanItem["score"] {
     A: r(it.a),
     F: r(it.f),
     U: r(it.u ?? 0),
+    L: it.l == null ? null : r(it.l),
     N: r(it.n),
   };
 }
@@ -224,6 +229,7 @@ export async function buildPlan(
     profileId: deps.profileId,
     http: deps.http,
     decider: deps.decider,
+    tasteLlm: deps.tasteLlm,
     ...(selectSeed === undefined ? {} : { selectSeed }),
   });
   const rankMs = Date.now() - rankStarted;

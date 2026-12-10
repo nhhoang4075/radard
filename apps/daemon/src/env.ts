@@ -79,6 +79,8 @@ export const env = {
    * tiered price table read from Gateway (`gateway-pricing.ts`).
    */
   llmModel: process.env.LLM_MODEL ?? "anthropic/claude-haiku-5.5",
+  /** Judge of the LLM taste score L (owner decision 10/12/2026; validated on Haiku 5.5 with thinking disabled). */
+  llmTasteModel: process.env.LLM_TASTE_MODEL ?? "anthropic/claude-haiku-5.5",
   /**
    * Decision model (picks the answer with a probability, does not write text), via AI Gateway. Measured
    * 13/10/2026 (docs/mo-hinh-quyet-dinh.html tab 05): typesafe-ai/jev correct on 7/7 topic-relation cases,

@@ -289,7 +289,7 @@ describe("GET /api/feed", () => {
       inDigest: false,
       notifyPosition: null,
       feedback: "none",
-      score: { s: 0.89, r: 0.8, p: 0.5, c: 0.3, a: 0.2, f: 0.1, u: 0.05, n: 1 },
+      score: { s: 0.89, r: 0.8, p: 0.5, c: 0.3, a: 0.2, f: 0.1, u: 0.05, l: null, n: 1 },
     });
     expect(j.items[1]).toMatchObject({
       eventId: 102,
@@ -428,7 +428,7 @@ describe("GET /api/events/:id", () => {
           publishedAt: "2026-11-09T22:00:00.000Z",
         },
       ],
-      score: { s: 0.88, r: 0.8, p: 0.5, c: 0.3, a: 0.2, f: 0.1, u: 0.05, n: 0.4 },
+      score: { s: 0.88, r: 0.8, p: 0.5, c: 0.3, a: 0.2, f: 0.1, u: 0.05, l: null, n: 0.4 },
       why: "Cập nhật · Chủ đề: Agent AI · 2 bài từ HN, arXiv",
       feedItemId: A.items[1],
       feedback: "dislike",

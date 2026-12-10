@@ -18,6 +18,7 @@ import {
   type FloorResult,
   type HttpClient,
   type InterestCluster,
+  type LlmProvider,
   mulberry32,
   needsDecision,
   passesGate,
@@ -29,6 +30,7 @@ import {
   type Selection,
   scoreOf,
   select,
+  tasteL,
 } from "@radard/core";
 import {
   baselines,
@@ -54,6 +56,7 @@ import {
 } from "./gate-decision.ts";
 import { computeInterestClusters } from "./interest.ts";
 import { refreshSignals } from "./signals.ts";
+import { scoreEvents } from "./taste-score.ts";
 
 const log = createLogger("rank");
 
@@ -138,6 +141,11 @@ export async function rankPeriod(
     config?: Partial<RankConfig>;
     /** Decision model for the gate's grey zone; without it the rule R ≥ `gateR` is used (tests, CLI). */
     decider?: DecisionProvider | null;
+    /**
+     * Model of the LLM taste score L (owner decision 10/12/2026). Without it (tests, CLI preview) no call is made and
+     * L is null for every event, so S uses the six old weights renormalised.
+     */
+    tasteLlm?: LlmProvider | null;
     /**
      * Saves the run's taste clusters as "yesterday's clusters" (default on). The CLI preview (`rank --at …`) sets
      * `false` so it does not overwrite the clusters in use.
@@ -324,9 +332,11 @@ export async function rankPeriod(
   // by the gate is not used by anyone: they do not enter the pool or the plan).
   const vectors = hasTaste ? await loadDocVectors(db, passingDocIds) : undefined;
   const full = await build(signals, vectors);
+  // L: only for events that passed the gate (gate decisions never depend on L); null for the rest.
+  const taste = await tasteMap(db, opts.tasteLlm, opts.profileId, passing);
   // Events that do not pass the gate are still scored (so the CLI can explain why they were dropped), without signals.
   const scored: Scored[] = full.map((e) => {
-    const c = components(e, base, config, period.start, sent, interests);
+    const c = components(e, base, config, period.start, sent, interests, taste);
     const gate = gateOf(e.eventId);
     return gate === undefined
       ? { event: e, c, S: scoreOf(c, config) }
@@ -390,6 +400,35 @@ export async function rankPeriod(
 }
 
 const DAY_MS = 86_400_000;
+
+/**
+ * L in [0, 1] of the events (owner decision 10/12/2026), looked up or asked from the model. Empty when there is no
+ * model, no taste text, or the model failed for an event: those events get L = null in `components`.
+ */
+async function tasteMap(
+  db: Database,
+  llm: LlmProvider | null | undefined,
+  profileId: number,
+  events: readonly RankEvent[],
+): Promise<Map<number, number>> {
+  if (!llm || events.length === 0) return new Map();
+  try {
+    const scores = await scoreEvents(
+      db,
+      llm,
+      profileId,
+      events.map((e) => e.eventId),
+    );
+    return new Map([...scores].map(([id, s]) => [id, tasteL(s)]));
+  } catch (err) {
+    // L is an extra signal: if the whole step fails, rank without it instead of blocking the feed.
+    log.warn("chấm gu bằng LLM lỗi, bỏ L cho lần xếp hạng này", {
+      profileId,
+      error: (err instanceof Error ? err.message : String(err)).slice(0, 300),
+    });
+    return new Map();
+  }
+}
 
 /** Document vector (`coalesce(content_embedding, embedding)`), L2-normalized, for scoring U. */
 async function loadDocVectors(

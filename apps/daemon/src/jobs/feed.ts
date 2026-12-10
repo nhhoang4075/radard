@@ -132,6 +132,7 @@ export function feedItemsOf(rank: RankResult, profileId: number): FeedItemDraft[
       a: p.c.A,
       f: p.c.F,
       u: p.c.U,
+      l: p.c.L,
       n: p.c.N,
       reserved: p.reserved,
       notifyPosition: null,
@@ -159,6 +160,8 @@ export interface FeedDeps {
   profileId: number;
   http?: HttpClient;
   decider?: DecisionProvider | null;
+  /** Model of the LLM taste score L; without it L is null (see `rankPeriod`). */
+  tasteLlm?: LlmProvider | null;
   /**
    * Shared summary model (`event_summaries`) for ALL items of the snapshot. If absent (or on error), the
    * item has no `summary_id` and shows the original title; it does not block the snapshot.
@@ -287,6 +290,7 @@ export async function ensureFeedSnapshot(deps: FeedDeps, slot: Date): Promise<Fe
     profileId,
     http: deps.http,
     decider: deps.decider,
+    tasteLlm: deps.tasteLlm,
     selectSeed: row.selectSeed,
   });
   const rankMs = Date.now() - started;

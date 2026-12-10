@@ -65,6 +65,8 @@ export interface FitData {
   /** Estimated snapshots left out because the replay was too far from the real list (`MIN_REPLAY_HIT_RATIO`). */
   poorEstimateSnapshots: number;
   skippedSnapshots: number;
+  /** Pairs left out because one of the two items has no L (owner decision 10/12/2026: the fit needs all 7 features). */
+  skippedNoL: number;
   labels: { like: number; dislike: number };
 }
 
@@ -75,25 +77,64 @@ const KIND: Record<string, PairKind> = {
   "1,0": "none>dislike",
 };
 
+type FitRow = {
+  snapshot_id: number;
+  event_id: number;
+  kind: string | null;
+  r: number;
+  p: number;
+  c: number;
+  a: number;
+  f: number;
+  u: number;
+  l: number | null;
+  n: number;
+};
+
+/** Features x = N·(R, P, C, A, F, U, L) of one item, in `WEIGHT_KEYS` order (the caller checked L is not null). */
+const featuresOf = (it: FitRow) =>
+  [it.r, it.p, it.c, it.a, it.f, it.u, it.l ?? 0].map((x) => Number(x) * Number(it.n));
+
+/** Ordered pairs of one snapshot; a pair with an item that has no L is skipped and counted. */
+function pairsOfSnapshot(
+  items: readonly FitRow[],
+  day: string,
+  pij: ReadonlyMap<string, number>,
+): { pairs: FitPair[]; skippedNoL: number } {
+  const pairs: FitPair[] = [];
+  let skippedNoL = 0;
+  for (const i of items) {
+    for (const j of items) {
+      const li = LEVEL[i.kind ?? "none"] ?? 1;
+      const lj = LEVEL[j.kind ?? "none"] ?? 1;
+      const kind = li > lj ? KIND[`${li},${lj}`] : undefined;
+      if (!kind) continue;
+      if (i.l === null || j.l === null) {
+        skippedNoL++;
+        continue;
+      }
+      const a = Math.min(Number(i.event_id), Number(j.event_id));
+      const b = Math.max(Number(i.event_id), Number(j.event_id));
+      pairs.push({
+        day,
+        kind,
+        better: featuresOf(i),
+        worse: featuresOf(j),
+        ipw: pairIpw(pij.get(`${a}:${b}`)),
+      });
+    }
+  }
+  return { pairs, skippedNoL };
+}
+
 export async function loadFitData(db: Database, profileId: number): Promise<FitData> {
   const snaps = await db
     .select()
     .from(feedSnapshots)
     .where(and(eq(feedSnapshots.profileId, profileId), eq(feedSnapshots.status, "ready")))
     .orderBy(asc(feedSnapshots.periodEnd));
-  const rows = await db.execute<{
-    snapshot_id: number;
-    event_id: number;
-    kind: string | null;
-    r: number;
-    p: number;
-    c: number;
-    a: number;
-    f: number;
-    u: number;
-    n: number;
-  }>(sql`
-    select fi.snapshot_id, fi.event_id, l.kind, fi.r, fi.p, fi.c, fi.a, fi.f, fi.u, fi.n
+  const rows = await db.execute<FitRow>(sql`
+    select fi.snapshot_id, fi.event_id, l.kind, fi.r, fi.p, fi.c, fi.a, fi.f, fi.u, fi.l, fi.n
     from feed_items fi
     left join (
       select distinct on (fi2.id) fi2.id as item_id, f.kind
@@ -104,8 +145,8 @@ export async function loadFitData(db: Database, profileId: number): Promise<FitD
       order by fi2.id, f.created_at desc, f.id desc
     ) l on l.item_id = fi.id
     where fi.profile_id = ${profileId}`);
-  const bySnap = new Map<number, typeof rows>();
-  for (const r of rows) {
+  const bySnap = new Map<number, FitRow[]>();
+  for (const r of rows as unknown as FitRow[]) {
     const k = Number(r.snapshot_id);
     bySnap.set(k, [...(bySnap.get(k) ?? []), r]);
   }
@@ -115,14 +156,13 @@ export async function loadFitData(db: Database, profileId: number): Promise<FitD
   let estimated = 0;
   let skipped = 0;
   let poor = 0;
+  let skippedNoL = 0;
   const labels = { like: 0, dislike: 0 };
   for (const s of snaps) {
     const src = pairSourceOf(s.meta);
     const items = bySnap.get(s.id) ?? [];
-    for (const it of items) {
-      if (it.kind === "like") labels.like++;
-      if (it.kind === "dislike") labels.dislike++;
-    }
+    labels.like += items.filter((it) => it.kind === "like").length;
+    labels.dislike += items.filter((it) => it.kind === "dislike").length;
     if (!src) {
       skipped++;
       continue;
@@ -134,26 +174,10 @@ export async function loadFitData(db: Database, profileId: number): Promise<FitD
     if (src.estimated) estimated++;
     else exact++;
     const day = snapshotDay(s.periodStart);
-    const feat = (it: (typeof items)[number]) =>
-      [it.r, it.p, it.c, it.a, it.f, it.u].map((x) => Number(x) * Number(it.n));
-    for (const i of items) {
-      for (const j of items) {
-        const li = LEVEL[i.kind ?? "none"] ?? 1;
-        const lj = LEVEL[j.kind ?? "none"] ?? 1;
-        const kind = li > lj ? KIND[`${li},${lj}`] : undefined;
-        if (!kind) continue;
-        const a = Math.min(Number(i.event_id), Number(j.event_id));
-        const b = Math.max(Number(i.event_id), Number(j.event_id));
-        pairs.push({
-          day,
-          kind,
-          better: feat(i),
-          worse: feat(j),
-          ipw: pairIpw(src.pij.get(`${a}:${b}`)),
-        });
-        dayset.add(day);
-      }
-    }
+    const made = pairsOfSnapshot(items, day, src.pij);
+    pairs.push(...made.pairs);
+    skippedNoL += made.skippedNoL;
+    if (made.pairs.length > 0) dayset.add(day);
   }
   return {
     pairs,
@@ -162,6 +186,7 @@ export async function loadFitData(db: Database, profileId: number): Promise<FitD
     estimatedSnapshots: estimated,
     poorEstimateSnapshots: poor,
     skippedSnapshots: skipped,
+    skippedNoL,
     labels,
   };
 }

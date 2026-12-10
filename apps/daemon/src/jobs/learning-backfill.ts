@@ -133,6 +133,7 @@ export async function estimateSnapshotLearning(
         A: r.a,
         F: r.f,
         U: r.u ?? 0,
+        L: r.l ?? null,
         N: r.n,
         topicId: null,
         sourceId: r.sourceId,

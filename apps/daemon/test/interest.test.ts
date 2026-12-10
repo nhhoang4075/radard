@@ -258,7 +258,9 @@ describe("điểm gu U", () => {
     const w = DEFAULT_RANK_CONFIG.weights;
     const c = p?.c;
     if (!c) throw new Error("không có tin");
-    expect(p?.S).toBeCloseTo(c.N * (w.R * c.R + w.P * c.P + w.C * c.C + w.A * c.A + w.F * c.F), 12);
+    // L is null here (no model), so the six weights are renormalised by 1 − w_L.
+    const six = w.R * c.R + w.P * c.P + w.C * c.C + w.A * c.A + w.F * c.F;
+    expect(p?.S).toBeCloseTo((c.N * six) / (1 - w.L), 12);
     await recordCandidatePool(db, 1, r);
     const [row] = await db.select().from(candidatePool);
     expect(row?.u).toBe(0);
@@ -285,7 +287,10 @@ describe("điểm gu U", () => {
     expect(a?.c.U).toBeCloseTo(1, 6);
     expect(b?.c.U).toBeCloseTo(0, 6);
     // Two identical items with different components; S differs by exactly w_U · ΔU.
-    expect((a?.S ?? 0) - (b?.S ?? 0)).toBeCloseTo(DEFAULT_RANK_CONFIG.weights.U * 1, 6);
+    expect((a?.S ?? 0) - (b?.S ?? 0)).toBeCloseTo(
+      DEFAULT_RANK_CONFIG.weights.U / (1 - DEFAULT_RANK_CONFIG.weights.L),
+      6,
+    );
     await recordCandidatePool(db, 1, r);
     const rows = await db.select().from(candidatePool);
     expect(rows.find((x) => x.eventId === same)?.u).toBeCloseTo(1, 6);
