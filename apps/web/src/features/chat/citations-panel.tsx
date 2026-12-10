@@ -8,7 +8,7 @@ import { hostOf, safeUrl } from "../../lib/url.ts";
 import { IconButton, Skeleton, State } from "../../ui/index.ts";
 import type { Citation } from "./types.ts";
 
-function EventView({ eventId, onBack }: { eventId: number; onBack: () => void }) {
+export function EventView({ eventId, onBack }: { eventId: number; onBack?: () => void }) {
   const t = strings.chat;
   const q = useQuery({
     queryKey: queryKeys.event(eventId),
@@ -18,10 +18,12 @@ function EventView({ eventId, onBack }: { eventId: number; onBack: () => void })
   const d = q.data;
   return (
     <div className="ch-ev">
-      <button type="button" className="ch-back" onClick={onBack}>
-        <ArrowLeft aria-hidden />
-        {t.citations.back}
-      </button>
+      {onBack ? (
+        <button type="button" className="ch-back" onClick={onBack}>
+          <ArrowLeft aria-hidden />
+          {t.citations.back}
+        </button>
+      ) : null}
       {q.isPending ? (
         <>
           <Skeleton width="80%" style={{ marginBottom: 10 }} />
