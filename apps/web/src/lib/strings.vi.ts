@@ -101,6 +101,13 @@ export const strings = {
       },
     },
     filters: {
+      prevMonth: "Tháng trước",
+      hasDigest: "Có điểm tin",
+      noDigest: "Không có điểm tin",
+      today: "Hôm nay",
+      nextMonth: "Tháng sau",
+      month: (m: number, y: number) => `Tháng ${m}, ${y}`,
+      weekdaysShort: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
       label: "Bộ lọc",
       day: "Ngày của bản chụp",
       scope: "Phạm vi",

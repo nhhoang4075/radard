@@ -1,6 +1,6 @@
-import { dayLabel, todayVN } from "../../lib/format.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Chip, MultiSelect, Select } from "../../ui/index.ts";
+import { DatePicker } from "./date-picker.tsx";
 
 export type FeedScope = "digest" | "all";
 const INLINE_TOPICS = 4;
@@ -26,11 +26,6 @@ export function FeedFilters({
   onSelected(next: Set<string>): void;
 }) {
   const f = strings.feed.filters;
-  const today = todayVN();
-  const dateOptions = (dates.includes(date) ? dates : [date, ...dates]).map((d) => ({
-    value: d,
-    label: dayLabel(d, today),
-  }));
   const inline = topics.slice(0, INLINE_TOPICS);
   const rest = topics.slice(INLINE_TOPICS);
   const toggle = (id: string) => {
@@ -41,7 +36,7 @@ export function FeedFilters({
   };
   return (
     <div className="fd-filters" role="toolbar" aria-label={f.label}>
-      <Select value={date} options={dateOptions} onChange={onDate} label={f.day} />
+      <DatePicker dates={dates} value={date} onChange={onDate} />
       <Select
         value={scope}
         options={[
