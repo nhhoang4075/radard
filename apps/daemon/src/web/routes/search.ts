@@ -36,6 +36,7 @@ export function searchRoute(deps: {
           profileId: c.get("profileId"),
           now: deps.now ?? (() => new Date()),
           // The query embedding is a paid call with no daily cap: owners only, others get keyword ranking.
+          // TODO(multi-user): add a per-profile cap or rate limit, then embed for everyone (docs/quyet-dinh.md).
           embedder: c.get("isOwner") === true ? (deps.embedder ?? null) : null,
         },
         {

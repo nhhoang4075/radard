@@ -9,6 +9,14 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Để lại cho lúc mở nhiều người dùng
+
+Người quyết: chủ dự án ("lúc nào làm nhiều người thì xử lý").
+
+- **Trang tìm kiếm:** chỉ chủ dự án được xếp hạng theo ngữ nghĩa, tài khoản khác chỉ tìm theo từ khoá. Lý do: mỗi lượt embed là một lời gọi trả phí và chưa có trần.
+- Khi mở nhiều người: thêm trần chi phí hoặc giới hạn số lần gọi theo hồ sơ, rồi bật tìm ngữ nghĩa cho mọi người (`TODO(multi-user)` trong `apps/daemon/src/web/routes/search.ts`).
+- Cùng lúc đó xem lại: chat đang chỉ cho chủ dự án (trần ngày theo hồ sơ đã có).
+
 ## 10/12/2026 · Duyệt mô hình tri thức (K1–K5)
 
 Người quyết: chủ dự án.
