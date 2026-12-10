@@ -9,6 +9,14 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Xem và sửa gu chấm điểm trên trang Hồ sơ
+
+Người quyết: chủ dự án (đồng ý trong session giao diện). Thiết kế cũ: trang Hồ sơ không có gu, chỉ đặt bằng lệnh `taste set`.
+
+- Trang Hồ sơ cho **chủ dự án** xem và sửa văn bản gu (`taste_text`), tối đa 8000 ký tự; phần hướng dẫn định dạng ghép sau chỉ cho xem.
+- Lưu không gọi model; lượt xếp hạng kế tiếp chấm bằng gu mới.
+- Lưu ý: trọng số của L được chọn với bản gu v4, sửa gu thì chất lượng chưa được đo lại.
+
 ## 10/12/2026 · Để lại cho lúc mở nhiều người dùng
 
 Người quyết: chủ dự án ("lúc nào làm nhiều người thì xử lý").

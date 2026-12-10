@@ -40,10 +40,11 @@ const route = () => profileRoute({ db, llm, decider, embedder: null, now: () => 
 let shared = route();
 
 /** The same route instance behind a session of `profileId`. */
-function as(profileId: number) {
+function as(profileId: number, isOwner = false) {
   const app = new Hono<SessionEnv>()
     .use("*", async (c, next) => {
       c.set("profileId", profileId);
+      c.set("isOwner", isOwner);
       await next();
     })
     .route("/p", shared);
@@ -179,5 +180,25 @@ describe("suggestions and Save", () => {
     expect((await me("PUT", "/topics", { drafts: [dup.json.draftId] })).json.error).toBe(
       "duplicate_topic",
     );
+  });
+});
+
+describe("taste text", () => {
+  test("only the owner reads and writes it, within the length limit", async () => {
+    expect((await as(1)("GET", "/")).json).not.toHaveProperty("taste");
+    expect((await as(1)("PUT", "/taste", { text: "x" })).status).toBe(403);
+    const owner = as(1, true);
+    expect((await owner("GET", "/")).json.taste).toMatchObject({
+      text: "",
+      textChars: 1800,
+      maxChars: 8000,
+    });
+    expect((await owner("PUT", "/taste", { text: "  " })).status).toBe(400);
+    expect((await owner("PUT", "/taste", { text: "ư".repeat(8001) })).status).toBe(413);
+    const saved = await owner("PUT", "/taste", { text: ` ${"ư".repeat(8000)} ` });
+    expect(saved.status).toBe(200);
+    expect((await owner("GET", "/")).json.taste.text).toBe("ư".repeat(8000));
+    expect((await as(2, true)("GET", "/")).json.taste.text).toBe("");
+    expect(llmCalls).toBe(0);
   });
 });

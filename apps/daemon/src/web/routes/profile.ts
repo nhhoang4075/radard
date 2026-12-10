@@ -7,17 +7,20 @@ import {
   DEFAULT_RANK_CONFIG,
   type DecisionProvider,
   type EmbeddingProvider,
+  FIXED_JSON_INSTRUCTION,
   type LlmProvider,
   type ProposedTopicItem,
+  TASTE_TEXT_CHARS,
   type TopicHandlers,
   type TopicItem,
 } from "@radard/core";
-import { type Database, profileChannels } from "@radard/db";
+import { type Database, profile, profileChannels } from "@radard/db";
 import { eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { DIGEST_HOUR_VN } from "../../jobs/digest.ts";
 import { profileHandlers, refresher, topicHandlers } from "../../jobs/profile-service.ts";
+import { setTasteText } from "../../jobs/taste-score.ts";
 import { readJsonBody } from "../lib/body.ts";
 import type { SessionEnv } from "../middleware/session.ts";
 
@@ -30,6 +33,11 @@ type Paid = keyof typeof PROFILE_DAILY_LIMITS;
 /** Same lifetime as a suggestion message on Telegram (`SUGGEST_TTL_MS`). */
 const TTL_MS = 24 * 60 * 60_000;
 const VN_OFFSET_MS = 7 * 3_600_000;
+
+/** Longest taste text; the request body limit leaves room for 3-byte Vietnamese characters. */
+export const TASTE_MAX_CHARS = 8000;
+const TASTE_BODY_BYTES = 48 * 1024;
+const tasteBody = z.object({ text: z.string() });
 
 const descriptionBody = z.object({ description: z.string().trim().min(1).max(4000) });
 const draftBody = z.object({
@@ -159,8 +167,24 @@ export function profileRoute(deps: {
           .where(eq(profileChannels.profileId, profileId)),
       ]);
       const telegram = channels.filter((x) => x.channel === "telegram");
+      let taste: Record<string, unknown> = {};
+      if (c.get("isOwner") === true) {
+        const [row] = await deps.db
+          .select({ text: profile.tasteText })
+          .from(profile)
+          .where(eq(profile.id, profileId));
+        taste = {
+          taste: {
+            text: row?.text ?? "",
+            instruction: FIXED_JSON_INSTRUCTION,
+            textChars: TASTE_TEXT_CHARS,
+            maxChars: TASTE_MAX_CHARS,
+          },
+        };
+      }
       return c.json({
         ...view,
+        ...taste,
         topics,
         channels: [
           {
@@ -171,6 +195,20 @@ export function profileRoute(deps: {
         ],
         digest: { hourVn: DIGEST_HOUR_VN, maxItems: DEFAULT_RANK_CONFIG.notify.maxItems },
       });
+    })
+    .put("/taste", async (c) => {
+      // The text becomes the system prompt of the paid daily scoring: owners only. Saving calls no model.
+      if (c.get("isOwner") !== true) return c.json({ error: "forbidden" }, 403);
+      const read = await readJsonBody(c, TASTE_BODY_BYTES);
+      if (!read.ok) {
+        return c.json({ error: read.status === 413 ? "too_large" : "bad_request" }, read.status);
+      }
+      const parsed = tasteBody.safeParse(read.value);
+      const text = parsed.success ? parsed.data.text.trim() : "";
+      if (!text) return c.json({ error: "bad_request" }, 400);
+      if (text.length > TASTE_MAX_CHARS) return c.json({ error: "too_large" }, 413);
+      await setTasteText(deps.db, c.get("profileId"), text);
+      return c.json({ text });
     })
     .put("/description", async (c) => {
       const b = await body(c, descriptionBody);

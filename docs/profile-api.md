@@ -52,3 +52,9 @@ Telegram không có trần; web có trần theo hồ sơ, mỗi ngày (giờ Vi�
 ## Chưa có
 
 Nút nối Telegram (mã một lần, `/start <mã>`, bảng `channel_link_codes`) chưa được làm; trang chỉ xem trạng thái kênh.
+
+## Gu chấm điểm (chỉ chủ dự án)
+
+- `GET /api/profile` thêm `taste` khi phiên là chủ dự án: `{ "text": string ("" nếu chưa có), "instruction": string (phần cố định ghép sau gu), "textChars": 1800 (số ký tự nội dung mỗi tin được chấm), "maxChars": 8000 }`. Phiên khác không có trường này.
+- `PUT /api/profile/taste { "text" }`: `200 { "text" }` (đã cắt khoảng trắng); `400 bad_request` khi rỗng; `413 too_large` khi quá 8000 ký tự; `403 forbidden` khi không phải chủ dự án. Không gọi model; lượt xếp hạng kế tiếp chấm bằng gu mới.
+
