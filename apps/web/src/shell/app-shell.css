@@ -258,6 +258,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  --rd-scroll-inset: 16px;
 }
 
 /* ---- right panel: column at ≥1100px, slide-in sheet below that; hidden when empty ---- */
@@ -275,6 +276,7 @@
     border-radius: 20px;
     background: var(--rd-color-surface-panel);
     overflow: auto;
+    --rd-scroll-inset: 18px;
     min-height: 0;
   }
   .rd-panel-scrim {
