@@ -1,7 +1,7 @@
 # Knowledge API (proposal, phase A)
 
 Status: proposed by the web UI; the backend does not exist yet. Source design: `docs/mo-hinh-tri-thuc.html`
-(decisions K1-K6 are not approved yet). All routes need a session. Entities are shared by all profiles.
+(K1-K5 approved on 10/12; K6 is not decided). All routes need a session. Entities are shared by all profiles.
 
 ## Types
 
@@ -42,4 +42,5 @@ The web app shows nothing when the field is missing.
 - Page size of `events` for entities with a very long history.
 - Language of `title` and `quote`: the design stores derived data in English and displays in the profile language.
 - Variants ("merge variants" switch) need `variant_of` relations, so they belong to phase B.
-- Assumed from the unapproved decisions: K5 (phase A before B). K1 only appears in the phase B sketch.
+- Phase split (K5): these routes cover phase A only. Relations (phase B, 20 types in v1 including the K1
+  additions `quantized_from` and `distilled_from`) have no route yet.
