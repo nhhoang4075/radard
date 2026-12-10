@@ -5,7 +5,7 @@ import { useSession } from "../features/auth/use-session.ts";
 import { authClient } from "../lib/api.ts";
 import { strings } from "../lib/strings.vi.ts";
 import { AppShell } from "../shell/app-shell.tsx";
-import { Button } from "../ui/index.ts";
+import { UserFooter } from "../shell/user-footer.tsx";
 
 // Signed-in frame: app shell + sidebar footer (name, sign out). Child pages render inside <Outlet/>.
 function Layout() {
@@ -21,14 +21,7 @@ function Layout() {
   return (
     <AppShell
       crumb={onChat ? strings.nav.items.chat : strings.nav.items.feed}
-      sidebarFooter={
-        <>
-          <div>{data?.name ?? ""}</div>
-          <Button variant="ghost" size="sm" onClick={() => void onSignOut()}>
-            {strings.home.signOut}
-          </Button>
-        </>
-      }
+      sidebarFooter={<UserFooter name={data?.name ?? ""} onSignOut={() => void onSignOut()} />}
     >
       <Outlet />
     </AppShell>

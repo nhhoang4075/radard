@@ -7,6 +7,7 @@ import { fixtureClient } from "../features/feed/fixtures.ts";
 import { fetchClient, setFeedClient } from "../lib/feed-client.ts";
 import { strings } from "../lib/strings.vi.ts";
 import { AppShell } from "../shell/app-shell.tsx";
+import { UserFooter } from "../shell/user-footer.tsx";
 
 export function ChatPreview() {
   const [search, setSearch] = useState<ChatSearch>({});
@@ -25,7 +26,10 @@ export function ChatPreview() {
     };
   });
   return (
-    <AppShell crumb={strings.nav.items.chat}>
+    <AppShell
+      crumb={strings.nav.items.chat}
+      sidebarFooter={<UserFooter name="Dev User" onSignOut={() => {}} />}
+    >
       <ChatPage search={search} onSearch={setSearch} />
     </AppShell>
   );
