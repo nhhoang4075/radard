@@ -88,8 +88,9 @@
 }
 .ch-thread-del {
   position: absolute;
-  top: 0;
-  right: 2px;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
   opacity: 0;
 }
 .ch-thread-scroll li:hover .ch-thread-del,
@@ -113,6 +114,7 @@
   color: var(--rd-color-text-muted);
 }
 .ch-usage-row {
+  white-space: nowrap;
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -647,4 +649,34 @@
   .ch-sources-btn {
     right: 14px;
   }
+}
+
+/* Three columns plus the app sidebar: below 1440px give the conversation its room back. */
+@media (min-width: 1100px) and (max-width: 1439px) {
+  .rd-views:has(.ch-panel) {
+    --rd-shell-panel-width: 300px;
+  }
+  .ch-page {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+}
+
+.ch-thread-scroll li + li {
+  margin-top: 4px;
+}
+/* A quiet icon inside the row, not a second box the height of the row. */
+.ch-thread-del .rd-icon-btn {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+.ch-thread-del .rd-icon-btn:hover {
+  background: var(--rd-color-surface-panel);
+  color: var(--rd-color-danger);
+}
+.ch-thread-del .rd-icon-btn svg {
+  width: 14px;
+  height: 14px;
 }
