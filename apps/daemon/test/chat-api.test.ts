@@ -22,6 +22,7 @@ import {
 import { MockLanguageModelV4 } from "ai/test";
 import { testUtils } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
+import { addMessage, createThread, purgeOldThreads } from "../src/agent/threads.ts";
 import { createWebApp } from "../src/web/app.ts";
 import { createAuth } from "../src/web/auth.ts";
 import type { ChatConfig } from "../src/web/routes/chat.ts";
@@ -473,6 +474,24 @@ describe("hội thoại", () => {
     expect((await post(app, hOwner, ask("tiếp", id))).status).toBe(404);
     expect(await list(hOwner)).toEqual([]);
     expect((await db.select().from(chatMessages)).every((m) => m.parts.length === 0)).toBe(true);
+  });
+});
+
+describe("giữ 90 ngày", () => {
+  test("xoá hội thoại (kèm tin nhắn) không cập nhật quá 90 ngày; trẻ hơn thì giữ nguyên", async () => {
+    const make = async (title: string, ageMs: number) => {
+      const at = new Date(NOW.getTime() - ageMs);
+      const t = await createThread(db, { profileId: 1, firstText: title, now: at });
+      const m = { id: title, role: "user" as const, parts: [{ type: "text", text: title }] };
+      await addMessage(db, { ...m, threadId: t.id, profileId: 1, now: at });
+    };
+    const days90 = 90 * 86_400_000;
+    await make("quá hạn", days90 + 1000);
+    await make("đúng 90 ngày", days90);
+    await make("còn mới", days90 - 1000);
+    expect(await purgeOldThreads(db, NOW)).toBe(1);
+    const left = await db.select().from(chatMessages).orderBy(chatMessages.seq);
+    expect(left.map((m) => m.id)).toEqual(["đúng 90 ngày", "còn mới"]);
   });
 });
 

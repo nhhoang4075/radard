@@ -12,6 +12,7 @@ export const QUEUE = {
   digest: "digest",
   pages: "pages",
   repoStats: "repo_stats",
+  chatPurge: "chat_purge",
 } as const;
 
 /** The process job runs periodically and finds pending work by itself, so one fixed schedule is enough. */
@@ -29,6 +30,9 @@ export const REPO_STATS_CRON = "20 6 * * *";
 export const BASELINES_CRON = "30 6 * * *";
 /** Vietnam time for the hourly schedules (baselines, digest). */
 export const VN_TZ = "Asia/Ho_Chi_Minh";
+
+/** Chat retention purge at 03:40 Vietnam time, away from the morning jobs. */
+export const CHAT_PURGE_CRON = "40 3 * * *";
 
 /** Digest at 07:00 Vietnam time (matches `DIGEST_HOUR_VN` in jobs/digest.ts). */
 export const DIGEST_CRON = "0 7 * * *";
@@ -85,6 +89,13 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryDelay: 300,
     retryBackoff: true,
     expireInSeconds: 900,
+  });
+  await boss.createQueue(QUEUE.chatPurge, {
+    // Idempotent delete: a retry or a second run removes nothing extra.
+    policy: "stately",
+    retryLimit: 2,
+    retryDelay: 300,
+    expireInSeconds: 600,
   });
   await boss.createQueue(QUEUE.baselines, {
     policy: "stately",

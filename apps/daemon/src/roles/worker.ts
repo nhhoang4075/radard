@@ -3,6 +3,7 @@
  */
 import { createLogger } from "@radard/core";
 import type { PgBoss } from "pg-boss";
+import { purgeOldThreads } from "../agent/threads.ts";
 import { type FetchJob, QUEUE } from "../boss.ts";
 import { env } from "../env.ts";
 import { runBaselines } from "../jobs/baselines.ts";
@@ -66,6 +67,12 @@ export async function startWorker(
     await runRepoStats({ db: deps.db, http: deps.http });
   });
   log.info("đang nhận job", { queue: QUEUE.repoStats, token: Boolean(process.env.GITHUB_TOKEN) });
+
+  await boss.work(QUEUE.chatPurge, { localConcurrency: 1 }, async () => {
+    const threads = await purgeOldThreads(deps.db, new Date());
+    if (threads > 0) log.info("đã xoá hội thoại quá hạn", { threads });
+  });
+  log.info("đang nhận job", { queue: QUEUE.chatPurge });
 
   const pagesDeps = opts.pages;
   await boss.work(QUEUE.pages, { localConcurrency: 1 }, async () => {
