@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { MessageSquare, Sparkles } from "lucide-react";
 import { getFeedClient } from "../../lib/feed-client.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
@@ -8,10 +9,12 @@ import { ForMeError } from "./types.ts";
 
 /**
  * "Với tôi?" (decision 11/11/2026): calls the model on tap, the result is clearly labelled as inference, with cache on the server
- * (`cached`) and on the client (reopening shows it at once). "Tìm hiểu thêm" is greyed out, not clickable in stage 1.
+ * (`cached`) and on the client (reopening shows it at once). "Tìm hiểu thêm" opens Hỏi Sonar with a drafted question
+ * about this event; nothing is sent until the owner presses send.
  */
-export function ForMeZone({ eventId }: { eventId: number }) {
+export function ForMeZone({ eventId, title }: { eventId: number; title: string }) {
   const t = strings.feed.forMe;
+  const navigate = useNavigate();
   const q = useQuery({
     queryKey: queryKeys.forMe(eventId),
     queryFn: async () => getFeedClient().forMe(eventId),
@@ -33,10 +36,15 @@ export function ForMeZone({ eventId }: { eventId: number }) {
         >
           {loading ? t.loading : t.button}
         </Button>
-        <Button variant="secondary" icon={<MessageSquare aria-hidden />} disabled title={t.soon}>
+        <Button
+          variant="secondary"
+          icon={<MessageSquare aria-hidden />}
+          onClick={() =>
+            void navigate({ to: "/chat", search: { ask: t.question(title, eventId) } })
+          }
+        >
           {t.learnMore}
         </Button>
-        <span className="fd-tag">{t.soonTag}</span>
       </div>
       {loading ? (
         <div className="fd-forme-res" role="status">

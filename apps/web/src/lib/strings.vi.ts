@@ -161,8 +161,8 @@ export const strings = {
       button: "Với tôi?",
       loading: "Đang suy luận…",
       learnMore: "Tìm hiểu thêm",
-      soon: "Sắp có ở giai đoạn 2",
-      soonTag: "GĐ2",
+      question: (title: string, id: number) =>
+        `Cho tôi biết thêm về sự kiện "${title.slice(0, 200)}" (mã sự kiện ${id}): chuyện gì đã xảy ra, vì sao đáng chú ý và nguồn nào đưa tin?`,
       note: "Nội dung được tạo bởi AI",
       errors: {
         limit: "Hôm nay bạn đã dùng hết lượt hỏi.",

@@ -70,11 +70,14 @@ function ErrorBar({
 export function ChatSession({
   initial,
   threadId,
+  draft,
   usage,
   onThread,
 }: {
   initial: ChatMessage[];
   threadId: string | null;
+  /** Text to put in the composer without sending it. */
+  draft?: string;
   usage: Usage | undefined;
   onThread: (t: { id: string; title: string }) => void;
 }) {
@@ -187,6 +190,7 @@ export function ChatSession({
             />
           ) : null}
           <Composer
+            initialText={draft}
             busy={busy}
             disabled={blocked}
             onSend={(text) => void chat.sendMessage({ text })}

@@ -5,18 +5,20 @@ import { strings } from "../../lib/strings.vi.ts";
 const MAX_LENGTH = 4000;
 
 export function Composer({
+  initialText = "",
   busy,
   disabled,
   onSend,
   onStop,
 }: {
+  initialText?: string;
   busy: boolean;
   disabled: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
 }) {
   const t = strings.chat.composer;
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     const v = text.trim();

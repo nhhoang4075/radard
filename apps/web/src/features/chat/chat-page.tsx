@@ -11,7 +11,7 @@ import { ThreadList } from "./thread-list.tsx";
 import { useStoredFlag } from "./use-stored-flag.ts";
 import "./chat.css";
 
-export type ChatSearch = { thread?: string };
+export type ChatSearch = { thread?: string; ask?: string };
 
 /** Title row; it holds the buttons that bring the thread list back (hidden column, or drawer on phones). */
 function ChatBar({
@@ -154,6 +154,7 @@ export function ChatPage({
             key={session.key}
             initial={thread.data?.messages ?? []}
             threadId={session.threadId}
+            draft={search.ask}
             usage={usage.data}
             onThread={(th) => {
               setSession((s) => ({ ...s, threadId: th.id }));

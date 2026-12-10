@@ -47,7 +47,7 @@ export function EventDetailPanel({
       <div className="fd-db">
         {item.summary ? <p className="fd-lead">{item.summary}</p> : null}
         {d ? <EntityChips entities={entitiesOf(d)} /> : null}
-        <ForMeZone eventId={item.eventId} />
+        <ForMeZone eventId={item.eventId} title={item.title} />
 
         {q.isPending ? (
           <div className="fd-sec">
