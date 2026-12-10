@@ -8,4 +8,6 @@ export const queryKeys = {
   chatThreads: ["chat-threads"] as const,
   chatThread: (id: string) => ["chat-thread", id] as const,
   chatUsage: ["chat-usage"] as const,
+  entities: (q: string, type: string | null) => ["entities", q, type ?? "all"] as const,
+  entity: (id: number) => ["entity", id] as const,
 };

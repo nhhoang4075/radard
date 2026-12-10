@@ -12,7 +12,14 @@ function Layout() {
   const { data } = useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const onChat = useRouterState({ select: (s) => s.location.pathname.startsWith("/chat") });
+  const section = useRouterState({
+    select: (s) =>
+      s.location.pathname.startsWith("/chat")
+        ? "chat"
+        : s.location.pathname.startsWith("/entities")
+          ? "entities"
+          : "feed",
+  });
   const onSignOut = async () => {
     await authClient.signOut();
     queryClient.clear(); // drop cached data of the user who just signed out
@@ -20,7 +27,7 @@ function Layout() {
   };
   return (
     <AppShell
-      crumb={onChat ? strings.nav.items.chat : strings.nav.items.feed}
+      crumb={strings.nav.items[section]}
       sidebarFooter={
         <>
           <div>{data?.name ?? ""}</div>

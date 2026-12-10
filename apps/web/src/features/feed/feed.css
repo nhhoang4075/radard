@@ -85,6 +85,10 @@
   border-radius: var(--rd-radius-lg);
   transition: border-color var(--rd-duration-fast);
 }
+.fd-item > .kn-chips {
+  grid-column: 1;
+  padding-left: 40px;
+}
 .fd-item:hover {
   border-color: var(--rd-color-border-strong);
 }

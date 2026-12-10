@@ -17,6 +17,9 @@ import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as DesignIndexRouteImport } from './routes/[_]design/index'
 import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
+import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
+import { Route as AppEntitiesIndexRouteImport } from './routes/_app/entities.index'
+import { Route as AppEntitiesRefRouteImport } from './routes/_app/entities.$ref'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -57,6 +60,21 @@ const DesignFeedRoute = DesignFeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => DesignRoute,
 } as any)
+const DesignKnowledgeRoute = DesignKnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => DesignRoute,
+} as any)
+const AppEntitiesIndexRoute = AppEntitiesIndexRouteImport.update({
+  id: '/entities/',
+  path: '/entities/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEntitiesRefRoute = AppEntitiesRefRouteImport.update({
+  id: '/entities/$ref',
+  path: '/entities/$ref',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -65,15 +83,21 @@ export interface FileRoutesByFullPath {
   '/chat': typeof AppChatRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/feed': typeof DesignFeedRoute
+  '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/': typeof DesignIndexRoute
+  '/entities/$ref': typeof AppEntitiesRefRoute
+  '/entities/': typeof AppEntitiesIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/feed': typeof DesignFeedRoute
+  '/_design/knowledge': typeof DesignKnowledgeRoute
   '/': typeof AppIndexRoute
   '/_design': typeof DesignIndexRoute
+  '/entities/$ref': typeof AppEntitiesRefRoute
+  '/entities': typeof AppEntitiesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -83,8 +107,11 @@ export interface FileRoutesById {
   '/_app/chat': typeof AppChatRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/feed': typeof DesignFeedRoute
+  '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_app/': typeof AppIndexRoute
   '/_design/': typeof DesignIndexRoute
+  '/_app/entities/$ref': typeof AppEntitiesRefRoute
+  '/_app/entities/': typeof AppEntitiesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -95,9 +122,21 @@ export interface FileRouteTypes {
     | '/chat'
     | '/_design/chat'
     | '/_design/feed'
+    | '/_design/knowledge'
     | '/_design/'
+    | '/entities/$ref'
+    | '/entities/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/chat' | '/_design/chat' | '/_design/feed' | '/' | '/_design'
+  to:
+    | '/login'
+    | '/chat'
+    | '/_design/chat'
+    | '/_design/feed'
+    | '/_design/knowledge'
+    | '/'
+    | '/_design'
+    | '/entities/$ref'
+    | '/entities'
   id:
     | '__root__'
     | '/_app'
@@ -106,8 +145,11 @@ export interface FileRouteTypes {
     | '/_app/chat'
     | '/_design/chat'
     | '/_design/feed'
+    | '/_design/knowledge'
     | '/_app/'
     | '/_design/'
+    | '/_app/entities/$ref'
+    | '/_app/entities/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -174,17 +216,42 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignFeedRouteImport
       parentRoute: typeof DesignRoute
     }
+    '/_design/knowledge': {
+      id: '/_design/knowledge'
+      path: '/knowledge'
+      fullPath: '/_design/knowledge'
+      preLoaderRoute: typeof DesignKnowledgeRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_app/entities/': {
+      id: '/_app/entities/'
+      path: '/entities'
+      fullPath: '/entities/'
+      preLoaderRoute: typeof AppEntitiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/entities/$ref': {
+      id: '/_app/entities/$ref'
+      path: '/entities/$ref'
+      fullPath: '/entities/$ref'
+      preLoaderRoute: typeof AppEntitiesRefRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppEntitiesRefRoute: typeof AppEntitiesRefRoute
+  AppEntitiesIndexRoute: typeof AppEntitiesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRoute,
   AppIndexRoute: AppIndexRoute,
+  AppEntitiesRefRoute: AppEntitiesRefRoute,
+  AppEntitiesIndexRoute: AppEntitiesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -192,12 +259,14 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface DesignRouteChildren {
   DesignChatRoute: typeof DesignChatRoute
   DesignFeedRoute: typeof DesignFeedRoute
+  DesignKnowledgeRoute: typeof DesignKnowledgeRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
 const DesignRouteChildren: DesignRouteChildren = {
   DesignChatRoute: DesignChatRoute,
   DesignFeedRoute: DesignFeedRoute,
+  DesignKnowledgeRoute: DesignKnowledgeRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 

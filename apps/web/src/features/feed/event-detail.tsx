@@ -6,6 +6,7 @@ import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { hostOf, safeUrl } from "../../lib/url.ts";
 import { IconButton, Skeleton, State } from "../../ui/index.ts";
+import { EntityChips, entitiesOf } from "../knowledge/entity-chips.tsx";
 import { ForMeZone } from "./for-me.tsx";
 import type { FeedItem } from "./types.ts";
 
@@ -45,6 +46,7 @@ export function EventDetailPanel({
       </header>
       <div className="fd-db">
         {item.summary ? <p className="fd-lead">{item.summary}</p> : null}
+        {d ? <EntityChips entities={entitiesOf(d)} /> : null}
         <ForMeZone eventId={item.eventId} />
 
         {q.isPending ? (

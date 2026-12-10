@@ -1,6 +1,9 @@
 /** Fake data for the dev preview page `/_design/feed` (no sign-in needed). Typed like the real API. */
+
 import type { FeedClient } from "../../lib/feed-client.ts";
 import { todayVN } from "../../lib/format.ts";
+import { fakeEntitiesFor } from "../knowledge/fixtures.ts";
+import type { EntityRef } from "../knowledge/types.ts";
 import type { EventDetail, FeedbackState, FeedItem, FeedPage } from "./types.ts";
 
 const T = [
@@ -119,6 +122,7 @@ function items(date: string): FeedItem[] {
     inDigest: i < 5,
     notifyPosition: i < 5 ? i + 1 : null,
     feedback: fb.get(snap * 100 + i + 1) ?? "none",
+    entities: fakeEntitiesFor(1000 + snap * 100 + i + 1),
     score: { s, r: 0.82, p: 0.64, c: 0.5, a: 0.9, f: 0.2, u: 0.7, l: null, n: 1 },
   }));
 }
@@ -151,13 +155,13 @@ export const fixtureClient: FeedClient = {
         .sort((a, b) => b.date.localeCompare(a.date)),
     };
   },
-  async getEvent(eventId): Promise<EventDetail> {
+  async getEvent(eventId): Promise<EventDetail & { entities: EntityRef[] }> {
     await wait();
     const it = Object.keys(SNAPS)
       .flatMap(items)
       .find((x) => x.eventId === eventId);
     if (!it) throw new Error("not found");
-    return {
+    const detail: EventDetail = {
       eventId,
       title: it.title,
       summary: it.summary,
@@ -173,6 +177,7 @@ export const fixtureClient: FeedClient = {
       feedItemId: it.feedItemId,
       feedback: it.feedback,
     };
+    return { ...detail, entities: fakeEntitiesFor(eventId) };
   },
   async putFeedback({ feedItemId, kind }) {
     await wait(150);

@@ -2,6 +2,7 @@ import type { Ref } from "react";
 import { formatScore } from "../../lib/format.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Badge } from "../../ui/index.ts";
+import { EntityChips, entitiesOf } from "../knowledge/entity-chips.tsx";
 import { FeedbackButtons } from "./feedback-buttons.tsx";
 import type { FeedItem } from "./types.ts";
 
@@ -42,6 +43,7 @@ export function EventCard({
         </span>
         <FeedbackButtons feedItemId={item.feedItemId} value={item.feedback} />
       </div>
+      <EntityChips entities={entitiesOf(item)} max={4} />
     </div>
   );
 }

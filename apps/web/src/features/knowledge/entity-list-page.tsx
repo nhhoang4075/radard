@@ -1,0 +1,87 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useDeferredValue } from "react";
+import { formatDateTime } from "../../lib/format.ts";
+import { queryKeys } from "../../lib/query-keys.ts";
+import { strings } from "../../lib/strings.vi.ts";
+import { Badge, Button, Chip, Skeleton, State } from "../../ui/index.ts";
+import { AppLink } from "./app-link.tsx";
+import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
+import { ENTITY_TYPES, type EntityType } from "./types.ts";
+import "./knowledge.css";
+
+export type EntitySearch = { q?: string; type?: EntityType };
+
+export function EntityListPage({
+  search,
+  onSearch,
+}: {
+  search: EntitySearch;
+  onSearch: (next: EntitySearch) => void;
+}) {
+  const t = strings.knowledge;
+  const q = useDeferredValue(search.q?.trim() ?? "");
+  const type = search.type ?? null;
+  const list = useInfiniteQuery({
+    queryKey: queryKeys.entities(q, type),
+    queryFn: ({ pageParam }) => getKnowledge().listEntities({ q, type, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (p) => p.nextCursor,
+  });
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const set = (patch: { q?: string; type?: EntityType | null }) => {
+    const nextQ = patch.q ?? search.q;
+    const nextType = patch.type === undefined ? search.type : patch.type;
+    onSearch({ ...(nextQ ? { q: nextQ } : {}), ...(nextType ? { type: nextType } : {}) });
+  };
+
+  return (
+    <div className="kn-page">
+      <h1>{t.title}</h1>
+      <input
+        className="kn-search"
+        type="search"
+        value={search.q ?? ""}
+        placeholder={t.searchPlaceholder}
+        aria-label={t.searchPlaceholder}
+        onChange={(e) => set({ q: e.target.value })}
+      />
+      <div className="kn-filters">
+        <Chip pressed={type === null} onClick={() => set({ type: null })}>
+          {t.allTypes}
+        </Chip>
+        {ENTITY_TYPES.map((x) => (
+          <Chip key={x} pressed={type === x} onClick={() => set({ type: x })}>
+            {t.types[x]}
+          </Chip>
+        ))}
+      </div>
+      {list.isPending ? <Skeleton width="70%" /> : null}
+      {list.isError ? <State>{t.loadError}</State> : null}
+      {list.isSuccess && items.length === 0 ? <State>{t.empty}</State> : null}
+      <ul className="kn-list">
+        {items.map((e) => (
+          <li key={e.id}>
+            <AppLink href={getEntityLinks().entity(e)}>
+              <span className="kn-name">{e.name}</span>
+              <span className="kn-pill">{t.types[e.type]}</span>
+              {e.status === "temp" ? <Badge status="off">{t.temp}</Badge> : null}
+              <span className="kn-meta">
+                {t.counts(e.mentionCount, e.sourceCount)} ·{" "}
+                {t.firstSeen(formatDateTime(e.firstSeenAt))}
+              </span>
+            </AppLink>
+          </li>
+        ))}
+      </ul>
+      {list.hasNextPage ? (
+        <Button
+          variant="secondary"
+          onClick={() => void list.fetchNextPage()}
+          disabled={list.isFetchingNextPage}
+        >
+          {t.loadMore}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
