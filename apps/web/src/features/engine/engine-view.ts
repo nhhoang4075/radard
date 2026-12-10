@@ -18,6 +18,10 @@ export type Block = {
   sub: string;
   about: string;
   model: boolean;
+  /** The model is asked only for the hard cases. */
+  grey?: boolean;
+  /** Runs on its own schedule beside the other blocks, not after them. */
+  side?: boolean;
   sections: Section[];
 };
 export type Layer = {
@@ -30,6 +34,8 @@ export type Layer = {
   status: Status;
   statusText: string;
   blocks: Block[];
+  /** A branch of its own, not a step of the digest. */
+  branch?: boolean;
 };
 
 const t = strings.engine;
@@ -110,14 +116,17 @@ function collectLayer(d: EngineData): Layer {
       block("store", "output", t.blocks.store, t.fresh(num(fresh)), [
         ...section(t.sections.run, [[t.rows.fresh, fresh]]),
       ]),
-      block("pages", "input", t.blocks.pages, t.pages(num(p.ok)), [
-        ...section(t.sections.run, [
-          [t.rows.pagesOk, p.ok],
-          [t.rows.pagesBlocked, p.blocked],
-          [t.rows.pagesSkipped, p.skipped],
-          [t.rows.pagesFailed, p.failed],
+      {
+        ...block("pages", "input", t.blocks.pages, t.pages(num(p.ok)), [
+          ...section(t.sections.run, [
+            [t.rows.pagesOk, p.ok],
+            [t.rows.pagesBlocked, p.blocked],
+            [t.rows.pagesSkipped, p.skipped],
+            [t.rows.pagesFailed, p.failed],
+          ]),
         ]),
-      ]),
+        side: true,
+      },
     ],
   };
 }
@@ -135,22 +144,25 @@ function processLayer(d: EngineData): Layer {
       block("extract", "compute", t.blocks.extract, t.docs(num(documents)), [
         ...section(t.sections.run, [[t.rows.documents, documents]]),
       ]),
-      block(
-        "merge",
-        "compute",
-        t.blocks.merge,
-        t.events(num(events)),
-        [
-          ...section(t.sections.run, [
-            [t.rows.events, events],
-            [t.rows.mergedUrl, merged.url],
-            [t.rows.mergedVector, merged.vector],
-            [t.rows.mergedDecision, merged.decision],
-          ]),
-          ...modelSection(d.llm, ["decide_same_story"]),
-        ],
-        true,
-      ),
+      {
+        ...block(
+          "merge",
+          "compute",
+          t.blocks.merge,
+          t.events(num(events)),
+          [
+            ...section(t.sections.run, [
+              [t.rows.events, events],
+              [t.rows.mergedUrl, merged.url],
+              [t.rows.mergedVector, merged.vector],
+              [t.rows.mergedDecision, merged.decision],
+            ]),
+            ...modelSection(d.llm, ["decide_same_story"]),
+          ],
+          true,
+        ),
+        grey: true,
+      },
     ],
   };
 }
@@ -165,27 +177,30 @@ function gateLayer(d: EngineData): Layer {
     status: r.passedGate === null ? "off" : "ok",
     statusText: r.passedGate === null ? t.status.unknown : t.status.done,
     blocks: [
-      block(
-        "gate",
-        "filter",
-        t.blocks.gate,
-        count(r.passedGate, t.kept),
-        [
-          ...section(t.sections.run, [
-            [t.rows.in, r.candidates],
-            [t.rows.kept, r.passedGate],
-          ]),
-          ...section(t.sections.grey, [
-            [t.rows.inBand, r.gate?.inBand],
-            [t.rows.asked, r.gate?.asked],
-            [t.rows.passed, r.gate?.passed],
-            [t.rows.rejected, r.gate?.rejected],
-            [t.rows.fallback, r.gate?.fallback],
-          ]),
-          ...modelSection(d.llm, ["decide_topic_gate"]),
-        ],
-        true,
-      ),
+      {
+        ...block(
+          "gate",
+          "filter",
+          t.blocks.gate,
+          count(r.passedGate, t.kept),
+          [
+            ...section(t.sections.run, [
+              [t.rows.in, r.candidates],
+              [t.rows.kept, r.passedGate],
+            ]),
+            ...section(t.sections.grey, [
+              [t.rows.inBand, r.gate?.inBand],
+              [t.rows.asked, r.gate?.asked],
+              [t.rows.passed, r.gate?.passed],
+              [t.rows.rejected, r.gate?.rejected],
+              [t.rows.fallback, r.gate?.fallback],
+            ]),
+            ...modelSection(d.llm, ["decide_topic_gate"]),
+          ],
+          true,
+        ),
+        grey: true,
+      },
     ],
   };
 }
@@ -204,14 +219,31 @@ function rankLayer(d: EngineData): Layer {
     statusText: r.selected === null ? t.status.unknown : t.status.done,
     blocks: [
       block(
+        "signals",
+        "input",
+        t.blocks.signals,
+        count(r.signals?.refreshed ?? null, t.items),
+        section(t.sections.run, [[t.rows.refreshed, r.signals?.refreshed]]),
+      ),
+      block(
+        "taste",
+        "compute",
+        t.blocks.taste,
+        count(r.taste?.scored ?? null, t.scored),
+        [
+          ...section(t.sections.run, [[t.rows.scored, r.taste?.scored]]),
+          ...modelSection(d.llm, ["taste_score"]),
+        ],
+        true,
+      ),
+      block(
         "score",
         "compute",
         t.blocks.score,
         r.ms === null
           ? ""
           : t.seconds((r.ms / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })),
-        modelSection(d.llm, ["taste_score"]),
-        true,
+        [],
       ),
       block("select", "filter", t.blocks.select, count(r.selected, t.items), [
         ...section(t.sections.run, [
@@ -233,6 +265,31 @@ function digestState(g: EngineData["digest"]): [Status, string] {
   return missing > 0 ? ["warn", t.status.missing(missing)] : ["ok", t.status.sent];
 }
 
+function feedLayer(d: EngineData): Layer {
+  const n = d.rank.selected;
+  return {
+    id: "feed",
+    name: t.layers.feed,
+    io: count(n, t.items),
+    out: count(d.digest?.planned ?? null, t.top),
+    status: n === null ? "off" : "ok",
+    statusText: n === null ? t.status.unknown : t.status.done,
+    blocks: [
+      block(
+        "summarise",
+        "compute",
+        t.blocks.summarise,
+        count(n, t.items),
+        modelSection(d.llm, ["digest", "digest_labels"]),
+        true,
+      ),
+      block("snapshot", "output", t.blocks.snapshot, count(n, t.items), [
+        ...section(t.sections.run, [[t.rows.items, n]]),
+      ]),
+    ],
+  };
+}
+
 function digestLayer(d: EngineData): Layer {
   const g = d.digest;
   const [status, statusText] = digestState(g);
@@ -244,14 +301,6 @@ function digestLayer(d: EngineData): Layer {
     status,
     statusText,
     blocks: [
-      block(
-        "summarise",
-        "compute",
-        t.blocks.summarise,
-        count(g?.planned ?? null, t.items),
-        modelSection(d.llm, ["digest", "digest_labels"]),
-        true,
-      ),
       block("send", "output", t.blocks.send, g === null ? "" : t.sentOf(g.sent, g.planned), [
         ...section(t.sections.run, [
           [t.rows.planned, g?.planned],
@@ -270,8 +319,45 @@ function digestLayer(d: EngineData): Layer {
   };
 }
 
+function knowledgeState(k: EngineData["knowledge"]): [Status, string] {
+  if (!k) return ["off", t.status.unknown];
+  return k.enabled ? ["ok", t.status.on] : ["off", t.status.disabled];
+}
+
+function knowledgeLayer(d: EngineData): Layer {
+  const k = d.knowledge;
+  const [status, statusText] = knowledgeState(k);
+  return {
+    id: "knowledge",
+    name: t.layers.knowledge,
+    io: "",
+    out: "",
+    status,
+    statusText,
+    branch: true,
+    blocks: [
+      block(
+        "entities",
+        "compute",
+        t.blocks.entities,
+        count(k?.entities ?? null, t.entities),
+        [
+          ...section(t.sections.run, [
+            [t.rows.mentions, k?.mentions],
+            [t.rows.entities, k?.entities],
+          ]),
+          ...modelSection(d.llm, ["entity_extract", "entity_resolve"]),
+        ],
+        true,
+      ),
+    ],
+  };
+}
+
 export const engineLayers = (d: EngineData): Layer[] =>
-  [collectLayer, processLayer, gateLayer, rankLayer, digestLayer].map((f) => f(d));
+  [collectLayer, processLayer, gateLayer, rankLayer, feedLayer, digestLayer, knowledgeLayer].map(
+    (f) => f(d),
+  );
 
 /** All model calls of the window, for the total above the canvas. */
 export const llmTotal = (llm: readonly LlmRow[]): { cost: number; calls: number } =>

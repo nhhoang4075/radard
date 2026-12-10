@@ -54,3 +54,31 @@ select {
   text-transform: uppercase;
   color: var(--rd-color-text-subtle);
 }
+
+/* Scrollbars: a slim thumb with no track, kept inside rounded containers (set --rd-scroll-inset to their corner). */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-track {
+  margin-block: var(--rd-scroll-inset, 4px);
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--rd-color-border-strong);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--rd-color-text-subtle);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rd-color-border-strong) transparent;
+  }
+}
