@@ -239,6 +239,13 @@
       "when": 1796878382653,
       "tag": "0033_knowledge_stage_a",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796879820914,
+      "tag": "0034_stats_views",
+      "breakpoints": true
     }
   ]
 }

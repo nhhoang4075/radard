@@ -16,6 +16,7 @@ import {
   PROCESS_CRON,
   QUEUE,
   REPO_STATS_CRON,
+  STATS_REFRESH_CRON,
   VN_TZ,
 } from "../boss.ts";
 
@@ -105,6 +106,12 @@ export async function startScheduler(boss: PgBoss, db: Database): Promise<() => 
     CHAT_PURGE_CRON,
     {},
     { key: "chat_purge", singletonKey: "chat_purge", tz: VN_TZ },
+  );
+  await boss.schedule(
+    QUEUE.statsRefresh,
+    STATS_REFRESH_CRON,
+    {},
+    { key: "stats_refresh", singletonKey: "stats_refresh", tz: "UTC" },
   );
   await syncSchedules(boss, db);
   const timer = setInterval(() => {

@@ -14,8 +14,11 @@ export const QUEUE = {
   repoStats: "repo_stats",
   chatPurge: "chat_purge",
   knowledge: "knowledge_extract",
+  statsRefresh: "stats_refresh",
 } as const;
 
+/** Dashboard materialized views are refreshed every 15 minutes (screen 6). */
+export const STATS_REFRESH_CRON = "*/15 * * * *";
 /** The process job runs periodically and finds pending work by itself, so one fixed schedule is enough. */
 export const PROCESS_CRON = "*/5 * * * *";
 /** Fetches the linked pages, on the same rhythm as process (process waits for pages up to 30 minutes). */
@@ -104,6 +107,13 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryLimit: 1,
     retryDelay: 300,
     expireInSeconds: 1800,
+  });
+  await boss.createQueue(QUEUE.statsRefresh, {
+    // `stately`: refreshes never stack; rerunning one is harmless.
+    policy: "stately",
+    retryLimit: 1,
+    retryDelay: 60,
+    expireInSeconds: 600,
   });
   await boss.createQueue(QUEUE.baselines, {
     policy: "stately",

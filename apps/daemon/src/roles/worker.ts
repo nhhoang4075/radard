@@ -13,6 +13,7 @@ import { type ExtractionDeps, runExtraction } from "../jobs/knowledge-extract.ts
 import { fetchPages, type PagesDeps } from "../jobs/pages.ts";
 import { type ProcessDeps, runProcess } from "../jobs/process.ts";
 import { runRepoStats } from "../jobs/repo-stats.ts";
+import { refreshStats } from "../jobs/stats.ts";
 
 const log = createLogger("worker");
 
@@ -76,6 +77,11 @@ export async function startWorker(
     if (threads > 0) log.info("đã xoá hội thoại quá hạn", { threads });
   });
   log.info("đang nhận job", { queue: QUEUE.chatPurge });
+
+  await boss.work(QUEUE.statsRefresh, { localConcurrency: 1 }, async () => {
+    await refreshStats(deps.db);
+  });
+  log.info("đang nhận job", { queue: QUEUE.statsRefresh });
 
   const pagesDeps = opts.pages;
   await boss.work(QUEUE.pages, { localConcurrency: 1 }, async () => {
