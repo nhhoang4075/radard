@@ -18,10 +18,6 @@
 .pf-wide {
   grid-column: 1 / -1;
 }
-.pf-card textarea {
-  width: 100%;
-  min-height: 110px;
-}
 .pf-actions {
   display: flex;
   flex-wrap: wrap;
@@ -76,10 +72,10 @@
   margin-top: 6px;
 }
 .pf-own textarea {
-  min-height: 70px;
+  height: 80px;
 }
-.pf-card textarea.pf-taste {
-  min-height: 320px;
+.rd-textarea.pf-taste {
+  height: 320px;
 }
 .pf-fixed {
   white-space: pre-wrap;
