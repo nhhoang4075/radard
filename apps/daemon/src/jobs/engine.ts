@@ -23,7 +23,7 @@ const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOS
 
 export async function readEngine(
   db: Database,
-  q: { profileId: number; date?: string | undefined; now: Date },
+  q: { profileId: number; date?: string | undefined; now: Date; knowledgeEnabled?: boolean },
 ) {
   const ready = await db
     .select({ periodEnd: feedSnapshots.periodEnd })
@@ -140,6 +140,26 @@ export async function readEngine(
     }
   }
 
+  // Events of this digest's candidate pool that have an L score; without a snapshot nothing was ranked.
+  let taste: { scored: number } | null = null;
+  if (snapshot) {
+    const [row] = await db.execute<{ n: number }>(sql`
+      select count(distinct s.event_id)::int as n from candidate_pool p
+      join event_llm_scores s on s.profile_id = p.profile_id and s.event_id = p.event_id
+      where p.profile_id = ${q.profileId} and p.period_end = ${to}`);
+    taste = { scored: row?.n ?? 0 };
+  }
+
+  // Extraction runs after the digest, so its writes for this date fall in the 24 hours AFTER the window.
+  const [knowledgeRow] = await db.execute<{ mentions: number; entities: number }>(sql`
+    with done as (
+      select event_id, n_mentions from knowledge_extractions
+      where at >= ${to} and at < ${new Date(end.getTime() + DAY_MS).toISOString()}
+    )
+    select coalesce(sum(n_mentions), 0)::int as mentions,
+      (select count(distinct m.entity_id)::int from mentions m where m.event_id in (select event_id from done)) as entities
+    from done`);
+
   // The window, plus the time spent building the snapshot and sending the digest.
   const llmTo = digest?.sentAt && digest.sentAt > end ? digest.sentAt.toISOString() : null;
   const llmRows = await db.execute<{
@@ -200,6 +220,14 @@ export async function readEngine(
       selected: snapshot?.itemCount ?? null,
       feedFloor: snapshot?.feedFloor ?? null,
       ms: ranking?.ms ?? null,
+      taste,
+      // Signal refreshes are not recorded anywhere.
+      signals: null,
+    },
+    knowledge: {
+      enabled: q.knowledgeEnabled ?? false,
+      mentions: knowledgeRow?.mentions ?? 0,
+      entities: knowledgeRow?.entities ?? 0,
     },
     digest: digest
       ? {

@@ -84,6 +84,7 @@ async function main(): Promise<void> {
       embedder: createEmbedder(deps.db),
       decider: createDecider(deps.db),
       forMeDailyLimit: env.forMeDailyLimit,
+      knowledgeEnabled: env.knowledgeExtract,
       notifier: createNotifier(),
       chat: {
         model: createChatModel(deps.db),

@@ -62,6 +62,8 @@ export interface WebOptions {
   now?: () => Date;
   /** Delivery channel (Telegram); if missing, web feedback does not refresh buttons of sent messages. */
   notifier?: Notifier | null;
+  /** `KNOWLEDGE_EXTRACT=1`: the pipeline page shows whether daily extraction is on. */
+  knowledgeEnabled?: boolean;
   /** Q&A chatbot (model, embedder, daily budget, fake mode); without a model POST /api/chat returns 503. */
   chat?: ChatConfig;
 }
@@ -160,6 +162,7 @@ export function buildApi(deps: {
   embedder?: EmbeddingProvider | null;
   decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
+  knowledgeEnabled?: boolean;
   now?: () => Date;
   onFeedbackRecorded?: (e: { profileId: number; feedItemId: number; state: FeedbackState }) => void;
   chat?: ChatConfig;
@@ -200,7 +203,14 @@ export function buildApi(deps: {
         }),
       )
       .route("/stats", statsRoute({ db: deps.db, ...(deps.now ? { now: deps.now } : {}) }))
-      .route("/engine", engineRoute({ db: deps.db, ...(deps.now ? { now: deps.now } : {}) }))
+      .route(
+        "/engine",
+        engineRoute({
+          db: deps.db,
+          knowledgeEnabled: deps.knowledgeEnabled ?? false,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
       // Owners only in v1 (applied inside the route file).
       .route(
         "/chat",

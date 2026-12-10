@@ -71,3 +71,6 @@ All optional; the page leaves a value out when the field is missing or null.
 - `rank.signals: { refreshed: number } | null`: events past the topic gate whose signals were refreshed before ranking.
 - `knowledge: { enabled: boolean, mentions: number, entities: number } | null`: `enabled` = `KNOWLEDGE_EXTRACT=1`; counts of
   what extraction wrote in the window.
+
+Backend notes: `rank.signals` is always `null` (refreshes are not recorded). `rank.taste.scored` counts the scored events of the digest's candidate pool. `knowledge` counts what was extracted in the 24 hours after the window, because extraction runs after the digest.
+

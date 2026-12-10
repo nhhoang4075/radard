@@ -312,6 +312,8 @@ describe("GET /api/engine", () => {
         selected: 2,
         feedFloor: 0.5,
         ms: 2400,
+        taste: { scored: 0 },
+        signals: null,
       },
       digest: {
         status: "sent",
@@ -321,6 +323,7 @@ describe("GET /api/engine", () => {
         error: null,
       },
       feedback: { up: 1, down: 1 },
+      knowledge: { enabled: false, mentions: 0, entities: 0 },
       llm: [
         {
           task: "digest",
@@ -343,9 +346,11 @@ describe("GET /api/engine", () => {
       selected: null,
       feedFloor: null,
       ms: null,
+      taste: null,
+      signals: null,
     };
     const old = await engine("?date=2026-03-09");
-    expect([old.rank, old.digest]).toEqual([none, null]);
+    expect([old.rank, old.digest]).toEqual([{ ...none, taste: { scored: 0 } }, null]);
     const empty = await engine("?date=2026-01-01");
     expect([empty.rank, empty.digest, empty.llm, empty.feedback]).toEqual([
       none,

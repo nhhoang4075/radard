@@ -26,6 +26,8 @@ export function startWeb(opts: {
   embedder?: EmbeddingProvider | null;
   decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
+  /** `KNOWLEDGE_EXTRACT=1`, shown on the pipeline page. */
+  knowledgeEnabled?: boolean;
   /** Telegram notifier used to refresh the buttons of sent messages after web feedback; absent without a bot token. */
   notifier?: Notifier | null;
   /** Q&A chatbot wiring; absent means POST /api/chat returns 503. */
@@ -49,6 +51,7 @@ export function startWeb(opts: {
     embedder: opts.embedder ?? null,
     decider: opts.decider ?? null,
     notifier: opts.notifier ?? null,
+    knowledgeEnabled: opts.knowledgeEnabled ?? false,
     ...(opts.chat ? { chat: opts.chat } : {}),
     ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
   });

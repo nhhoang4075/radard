@@ -12,13 +12,18 @@ import type { SessionEnv } from "../middleware/session.ts";
 
 const query = z.object({ date: z.iso.date().optional() });
 
-export function engineRoute(deps: { db: Database; now?: () => Date }) {
+export function engineRoute(deps: { db: Database; now?: () => Date; knowledgeEnabled?: boolean }) {
   const now = deps.now ?? (() => new Date());
   return new Hono<SessionEnv>().use("*", ownerOnly()).get("/", async (c) => {
     const p = query.safeParse(c.req.query());
     if (!p.success) return c.json({ error: "bad_request" }, 400);
     return c.json(
-      await readEngine(deps.db, { profileId: c.get("profileId"), date: p.data.date, now: now() }),
+      await readEngine(deps.db, {
+        profileId: c.get("profileId"),
+        date: p.data.date,
+        now: now(),
+        knowledgeEnabled: deps.knowledgeEnabled ?? false,
+      }),
     );
   });
 }
