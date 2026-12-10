@@ -131,7 +131,12 @@ function Details({ picked }: { picked: Picked }) {
       <p className="kn-note">
         {t.types[n.type]} · {t.map.mentions(n.mentions)}
       </p>
-      <p>{near.join(", ")}</p>
+      <p className="kn-note">{t.map.near(near.length)}</p>
+      <ul>
+        {near.map((name) => (
+          <li key={name}>{name}</li>
+        ))}
+      </ul>
       <AppLink className="rd-btn" href={getEntityLinks().entity(n)}>
         {t.map.open}
       </AppLink>

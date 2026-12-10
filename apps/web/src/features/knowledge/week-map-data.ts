@@ -10,7 +10,7 @@ const CLUSTERS: { story: string; rows: Row[] }[] = [
   {
     story: "Lab Alpha phát hành Nova-7B",
     rows: [
-      ["Nova-7B", "model", 41],
+      ["Nova-7B", "model", 20],
       ["Lab Alpha", "organization", 28],
       ["Nova-3B", "model", 9],
       ["Base-8B", "model", 7],
