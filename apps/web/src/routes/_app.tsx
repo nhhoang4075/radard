@@ -9,7 +9,15 @@ import { strings } from "../lib/strings.vi.ts";
 import { AppShell } from "../shell/app-shell.tsx";
 import { UserFooter } from "../shell/user-footer.tsx";
 
-const SECTIONS = ["chat", "entities", "search", "profile", "engine", "dashboard"] as const;
+const SECTIONS = [
+  "chat",
+  "entities",
+  "search",
+  "profile",
+  "sources",
+  "engine",
+  "dashboard",
+] as const;
 
 // Signed-in frame: app shell + sidebar footer (name, sign out). Child pages render inside <Outlet/>.
 function Layout() {
