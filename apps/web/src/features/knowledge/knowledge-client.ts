@@ -1,11 +1,11 @@
 /**
- * Knowledge client. The real one calls the proposed routes of docs/knowledge-api.md (not built yet); the dev
+ * Knowledge client. The real one calls the routes of docs/knowledge-api.md; the dev
  * preview `/_design/knowledge` swaps in fake data and its own links.
- * TODO(knowledge-api): switch to the typed `api` client when the backend routes exist.
+ * TODO(knowledge-api): switch to the typed `api` client once the backend routes are merged.
  */
 import { HttpError } from "../../lib/api.ts";
 import { entitySegment } from "./entity-view.ts";
-import type { EntityDetail, EntityPage, EntityRef, EntityType } from "./types.ts";
+import type { EntityDetail, EntityMap, EntityPage, EntityRef, EntityType } from "./types.ts";
 
 export interface KnowledgeClient {
   listEntities(q: {
@@ -14,6 +14,7 @@ export interface KnowledgeClient {
     cursor: string | null;
   }): Promise<EntityPage>;
   getEntity(id: number): Promise<EntityDetail>;
+  getMap(): Promise<EntityMap>;
 }
 
 async function get<T>(path: string): Promise<T> {
@@ -32,6 +33,7 @@ export const fetchKnowledge: KnowledgeClient = {
     return get(`/api/entities${query ? `?${query}` : ""}`);
   },
   getEntity: (id) => get(`/api/entities/${id}`),
+  getMap: () => get("/api/entities/map"),
 };
 
 type Links = { entity: (e: Pick<EntityRef, "id" | "name">) => string; list: () => string };

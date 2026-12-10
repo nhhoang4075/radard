@@ -63,3 +63,8 @@ export type EntityEvent = {
 export type EntityDetail = EntitySummary & { aliases: string[]; events: EntityEvent[] };
 
 export type EntityPage = { items: EntitySummary[]; nextCursor: string | null };
+
+/** GET /api/entities/map: the last 7 days. An edge means "mentioned in the same event", not a typed relation. */
+export type MapNode = { id: number; name: string; type: EntityType; mentions: number };
+export type MapEdge = { a: number; b: number; stories: string[] };
+export type EntityMap = { nodes: MapNode[]; edges: MapEdge[] };

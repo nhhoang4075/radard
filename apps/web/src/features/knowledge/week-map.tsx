@@ -1,25 +1,37 @@
 /**
- * "This week" map (prototype, preview only): size = mentions, colour = entity type, a line = both appear in the same
- * story. It is NOT a relation graph. Library: Cytoscape.js, as the design suggests for graphs.
+ * Map of the last 7 days: size = mentions, colour = entity type, a line = both mentioned in the same event. It is
+ * NOT a relation graph. Library: Cytoscape.js, as the design suggests for graphs.
  */
+import { useQuery } from "@tanstack/react-query";
 import cytoscape, { type Core } from "cytoscape";
 import { Maximize, Minus, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
-import { Chip, IconButton } from "../../ui/index.ts";
+import { Button, Chip, IconButton, State } from "../../ui/index.ts";
 import { AppLink } from "./app-link.tsx";
-import { getEntityLinks } from "./knowledge-client.ts";
-import { ENTITY_TYPES, type EntityType } from "./types.ts";
-import { type MapEdge, type MapNode, weekMap } from "./week-map-data.ts";
+import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
+import {
+  ENTITY_TYPES,
+  type EntityMap,
+  type EntityType,
+  type MapEdge,
+  type MapNode,
+} from "./types.ts";
 import "./knowledge.css";
 
-const DATA = weekMap();
+/** The API returns at most this many titles per line, so reaching it means "at least". */
+const MAX_STORIES = 20;
 type Picked = { kind: "node"; node: MapNode } | { kind: "edge"; edge: MapEdge } | null;
 
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function createMap(container: HTMLElement, onPick: (p: Picked) => void): Core {
+function createMap(container: HTMLElement, data: EntityMap, onPick: (p: Picked) => void): Core {
+  // A line to an entity outside the node list would make the library throw.
+  const known = new Set(data.nodes.map((n) => n.id));
+  const edges = data.edges.filter((e) => known.has(e.a) && known.has(e.b));
+  const most = Math.max(1, ...data.nodes.map((n) => n.mentions));
   const text = token("--rd-color-text");
   const line = token("--rd-color-border-strong");
   const panel = token("--rd-color-surface-panel");
@@ -28,10 +40,15 @@ function createMap(container: HTMLElement, onPick: (p: Picked) => void): Core {
     minZoom: 0.3,
     maxZoom: 3,
     elements: [
-      ...DATA.nodes.map((n) => ({
-        data: { id: String(n.id), name: n.name, type: n.type, size: 16 + n.mentions },
+      ...data.nodes.map((n) => ({
+        data: {
+          id: String(n.id),
+          name: n.name,
+          type: n.type,
+          size: 16 + 36 * Math.sqrt(n.mentions / most),
+        },
       })),
-      ...DATA.edges.map((e, i) => ({
+      ...edges.map((e, i) => ({
         data: {
           id: `e${i}`,
           index: i,
@@ -83,14 +100,14 @@ function createMap(container: HTMLElement, onPick: (p: Picked) => void): Core {
     focus(el.closedNeighborhood());
     el.addClass("hot");
     el.connectedEdges().addClass("hot");
-    const node = DATA.nodes.find((n) => String(n.id) === el.id());
+    const node = data.nodes.find((n) => String(n.id) === el.id());
     if (node) onPick({ kind: "node", node });
   });
   cy.on("tap", "edge", (ev) => {
     const el = ev.target as cytoscape.EdgeSingular;
     focus(el.union(el.connectedNodes()));
     el.addClass("hot");
-    const edge = DATA.edges[el.data("index") as number];
+    const edge = edges[el.data("index") as number];
     if (edge) onPick({ kind: "edge", edge });
   });
   cy.on("tap", (ev) => {
@@ -101,42 +118,47 @@ function createMap(container: HTMLElement, onPick: (p: Picked) => void): Core {
   return cy;
 }
 
-const nodeName = (id: number) => DATA.nodes.find((n) => n.id === id)?.name ?? "";
-
-function Details({ picked }: { picked: Picked }) {
+function Details({ picked, data }: { picked: NonNullable<Picked>; data: EntityMap }) {
   const t = strings.knowledge;
-  if (!picked) return null;
+  const nodeName = (id: number) => data.nodes.find((n) => n.id === id)?.name ?? "";
   if (picked.kind === "edge") {
     return (
       <>
         <b>
           {nodeName(picked.edge.a)} · {nodeName(picked.edge.b)}
         </b>
-        <p className="kn-note">{t.map.together(picked.edge.stories.length)}</p>
+        <p className="kn-note">
+          {t.map.together(picked.edge.stories.length, picked.edge.stories.length >= MAX_STORIES)}
+        </p>
         <ul>
-          {picked.edge.stories.map((s) => (
-            <li key={s}>{s}</li>
+          {[...new Set(picked.edge.stories)].map((story) => (
+            <li key={story}>{story}</li>
           ))}
         </ul>
       </>
     );
   }
   const n = picked.node;
-  const near = DATA.edges
+  const near = data.edges
     .filter((e) => e.a === n.id || e.b === n.id)
-    .map((e) => nodeName(e.a === n.id ? e.b : e.a));
+    .map((e) => (e.a === n.id ? e.b : e.a))
+    .filter((id) => data.nodes.some((x) => x.id === id));
   return (
     <>
       <b>{n.name}</b>
       <p className="kn-note">
         {t.types[n.type]} · {t.map.mentions(n.mentions)}
       </p>
-      <p className="kn-note">{t.map.near(near.length)}</p>
-      <ul>
-        {near.map((name) => (
-          <li key={name}>{name}</li>
-        ))}
-      </ul>
+      {near.length > 0 ? (
+        <>
+          <p className="kn-note">{t.map.near(near.length)}</p>
+          <ul>
+            {near.map((id) => (
+              <li key={id}>{nodeName(id)}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <AppLink className="rd-btn" href={getEntityLinks().entity(n)}>
         {t.map.open}
       </AppLink>
@@ -144,7 +166,7 @@ function Details({ picked }: { picked: Picked }) {
   );
 }
 
-export function WeekMap({ tabs }: { tabs?: ReactNode }) {
+function MapView({ data }: { data: EntityMap }) {
   const t = strings.knowledge;
   const box = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
@@ -153,19 +175,21 @@ export function WeekMap({ tabs }: { tabs?: ReactNode }) {
 
   useEffect(() => {
     if (!box.current) return;
-    const map = createMap(box.current, setPicked);
+    setPicked(null);
+    const map = createMap(box.current, data, setPicked);
     cy.current = map;
     return () => {
       cy.current = null;
       map.destroy();
     };
-  }, []);
+  }, [data]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `data` rebuilds the graph, so the filter is applied again.
   useEffect(() => {
     cy.current?.nodes().forEach((n) => {
       n.style("display", hidden.includes(n.data("type") as EntityType) ? "none" : "element");
     });
-  }, [hidden]);
+  }, [hidden, data]);
 
   const toggle = (x: EntityType) =>
     setHidden((h) => (h.includes(x) ? h.filter((y) => y !== x) : [...h, x]));
@@ -182,8 +206,7 @@ export function WeekMap({ tabs }: { tabs?: ReactNode }) {
   };
 
   return (
-    <div className="kn-page kn-map">
-      {tabs}
+    <>
       <div className="kn-filters">
         {ENTITY_TYPES.map((x) => (
           <Chip key={x} pressed={!hidden.includes(x)} onClick={() => toggle(x)}>
@@ -212,13 +235,40 @@ export function WeekMap({ tabs }: { tabs?: ReactNode }) {
         </div>
         {picked ? (
           <aside className="kn-card kn-detail">
-            <IconButton className="kn-close" label={t.map.close} onClick={close}>
+            <IconButton quiet className="kn-close" label={t.map.close} onClick={close}>
               <X aria-hidden />
             </IconButton>
-            <Details picked={picked} />
+            <Details picked={picked} data={data} />
           </aside>
         ) : null}
       </div>
+    </>
+  );
+}
+
+export function WeekMap({ tabs }: { tabs?: ReactNode }) {
+  const t = strings.knowledge;
+  const map = useQuery({
+    queryKey: queryKeys.entityMap,
+    queryFn: () => getKnowledge().getMap(),
+    retry: false,
+  });
+  return (
+    <div className="kn-page kn-map">
+      {tabs}
+      {map.isPending ? <div className="kn-stage kn-canvas-wait">{t.loading}</div> : null}
+      {map.isError ? (
+        <State>
+          {t.map.loadError}
+          <div>
+            <Button variant="secondary" size="sm" onClick={() => void map.refetch()}>
+              {t.map.retry}
+            </Button>
+          </div>
+        </State>
+      ) : null}
+      {map.isSuccess && map.data.nodes.length === 0 ? <State>{t.map.empty}</State> : null}
+      {map.isSuccess && map.data.nodes.length > 0 ? <MapView data={map.data} /> : null}
     </div>
   );
 }
