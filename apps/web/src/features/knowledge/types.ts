@@ -62,6 +62,20 @@ export type EntityEvent = {
 
 export type EntityDetail = EntitySummary & { aliases: string[]; events: EntityEvent[] };
 
+/** GET /api/entities/summary. A type with no entity is absent from `byType`. */
+export type EntityOverview = {
+  total: number;
+  official: number;
+  temp: number;
+  byType: Partial<Record<EntityType, number>>;
+  mentions: number;
+  mentions7d: number;
+  new7d: number;
+  rising: (EntityRef & { mentions7d: number; mentionsPrev7d: number })[];
+  extractedEvents: number;
+  lastExtractedAt: string | null;
+};
+
 export type EntityPage = { items: EntitySummary[]; nextCursor: string | null };
 
 /** GET /api/entities/map: the last 7 days. An edge means "mentioned in the same event", not a typed relation. */
