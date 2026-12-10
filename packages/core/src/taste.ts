@@ -41,8 +41,9 @@ export interface TasteInput {
 
 /** User prompt of one event (content only). */
 export function tasteUserPrompt(x: TasteInput): string {
-  // The closing tag is removed from fetched text so an item cannot end the data block early.
-  const clean = (t: string) => t.replaceAll(/<\/?tin>/gi, "");
+  // Angle brackets in fetched text are swapped for look-alikes, so no input (including split or nested tags such as
+  // "<t<tin>in>") can form a <tin> or </tin> tag.
+  const clean = (t: string) => t.replaceAll("<", "‹").replaceAll(">", "›");
   return `<tin>
 Nguồn: ${clean(x.sourceName)}
 Tiêu đề: ${clean(x.title)}
