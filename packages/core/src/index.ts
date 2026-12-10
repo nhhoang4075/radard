@@ -1,4 +1,6 @@
 export * from "./ai.ts";
+export * from "./chat.ts";
+export * from "./chat-text.ts";
 export * from "./copy.ts";
 export * from "./eval/index.ts";
 export * from "./feed.ts";

@@ -39,11 +39,22 @@ export interface TasteInput {
   docText: string;
 }
 
+/**
+ * Angle brackets in fetched text are swapped for look-alikes, so no input (including split or nested tags such as
+ * "<t<tin>in>") can form a <tin> or </tin> tag.
+ */
+export function cleanAngleBrackets(t: string): string {
+  return t.replaceAll("<", "‹").replaceAll(">", "›");
+}
+
+/** Decodes the HTML entities left in stored text (`&#x2F;`, `&amp;`). */
+export function decodeStoredEntities(s: string): string {
+  return decodeEntities(s);
+}
+
 /** User prompt of one event (content only). */
 export function tasteUserPrompt(x: TasteInput): string {
-  // Angle brackets in fetched text are swapped for look-alikes, so no input (including split or nested tags such as
-  // "<t<tin>in>") can form a <tin> or </tin> tag.
-  const clean = (t: string) => t.replaceAll("<", "‹").replaceAll(">", "›");
+  const clean = cleanAngleBrackets;
   return `<tin>
 Nguồn: ${clean(x.sourceName)}
 Tiêu đề: ${clean(x.title)}
