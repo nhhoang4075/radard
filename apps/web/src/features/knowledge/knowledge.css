@@ -465,6 +465,46 @@
 .kn-dot[data-type="benchmark"] {
   background: var(--rd-color-type-benchmark);
 }
+/* Type filter of the map as a quiet legend: a dot and a word, no boxes. */
+.kn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.kn-legend button {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--rd-color-text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.kn-legend button[aria-pressed="false"] {
+  opacity: 0.4;
+}
+.kn-lone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--rd-color-text-subtle);
+}
+.kn-lone button {
+  padding: 1px 9px;
+  border: 1px solid var(--rd-color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--rd-color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.kn-lone button:hover {
+  background: var(--rd-color-surface-sunken);
+}
 .kn-stage {
   position: relative;
   flex: 1;
@@ -494,6 +534,7 @@
 }
 .kn-detail {
   position: absolute;
+  background: var(--rd-color-surface-panel);
   top: 10px;
   right: 10px;
   width: 250px;
