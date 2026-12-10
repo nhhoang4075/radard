@@ -319,7 +319,7 @@ export const strings = {
       suggesting: "Đang gợi ý chủ đề…",
       save: (n: number) => `Lưu ${n} chủ đề`,
       saved: (n: number) => `Đã lưu. Bạn đang theo dõi ${n} chủ đề.`,
-      ownOpen: "Thêm chủ đề bằng lời của bạn",
+      ownOpen: "Thêm chủ đề riêng",
       ownName: "Tên chủ đề",
       ownAbout: "Chủ đề này gồm những gì?",
       ownAdd: "Tạo bản nháp",
