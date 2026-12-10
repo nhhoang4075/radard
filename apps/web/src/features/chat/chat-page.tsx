@@ -34,7 +34,7 @@ function ChatBar({
       </span>
       {listHidden ? (
         <span className="ch-side-show">
-          <IconButton label={t.showThreads} onClick={onShowList}>
+          <IconButton quiet label={t.showThreads} onClick={onShowList}>
             <PanelLeftOpen aria-hidden />
           </IconButton>
         </span>
@@ -111,7 +111,7 @@ export function ChatPage({
     <div className="ch-page" data-list-hidden={listHidden ? "" : undefined}>
       <aside className="ch-side" data-open={listOpen ? "" : undefined}>
         <span className="ch-side-hide">
-          <IconButton label={t.hideThreads} onClick={() => setListHidden(true)}>
+          <IconButton quiet label={t.hideThreads} onClick={() => setListHidden(true)}>
             <PanelLeftClose aria-hidden />
           </IconButton>
         </span>

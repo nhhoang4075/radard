@@ -12,7 +12,7 @@ export function UserFooter({ name, onSignOut }: { name: string; onSignOut: () =>
       <span className="rd-user-name" title={name}>
         {name}
       </span>
-      <IconButton label={strings.home.signOut} onClick={onSignOut}>
+      <IconButton quiet label={strings.home.signOut} onClick={onSignOut}>
         <LogOut aria-hidden />
       </IconButton>
     </div>
