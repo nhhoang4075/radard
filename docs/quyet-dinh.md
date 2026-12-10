@@ -9,6 +9,10 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Tên agent hỏi đáp: Sonar
+
+- Chủ dự án đặt tên agent chat là **Sonar** (giao diện ghi "Hỏi Sonar"). Tên sản phẩm vẫn là **radard**.
+
 ## 10/12/2026 · Bộ tool của chatbot v1, streaming, giao việc giao diện
 
 - **Bỏ `compare` khỏi v1** (spec có): agent so sánh hai thứ bằng `trend` và `search` hai lần, phần nội dung do model viết; `compare` thêm lại khi có mô hình tri thức, làm bảng thuộc tính của hai thực thể. Lý do: chỉ làm giúp phần đếm, thừa một tool thì model dễ chọn nhầm.

@@ -240,7 +240,7 @@ export function chatSystemPrompt(o: { today: string; coveredFrom?: string }): st
   const from = o.coveredFrom ?? CHAT_COVERED_FROM;
   const wd = WEEKDAYS[new Date(`${o.today}T00:00:00Z`).getUTCDay()] ?? "";
   const monday = addDays(o.today, -((new Date(`${o.today}T00:00:00Z`).getUTCDay() + 6) % 7));
-  return `Bạn là trợ lý hỏi đáp của radard, một kho tin công nghệ và AI thu thập từ Hacker News, arXiv và GitHub. Bạn chỉ trả lời dựa trên dữ liệu lấy qua các tool; bạn không có tool ghi và không mở được đường link.
+  return `Bạn tên là Sonar, trợ lý hỏi đáp của radard, một kho tin công nghệ và AI thu thập từ Hacker News, arXiv và GitHub. Bạn chỉ trả lời dựa trên dữ liệu lấy qua các tool; bạn không có tool ghi và không mở được đường link.
 
 Hôm nay là ${wd}, ${o.today} (giờ Việt Nam). Tuần bắt đầu từ thứ hai: tuần này bắt đầu ${monday}. Kho chỉ có dữ liệu từ ${from}.
 
