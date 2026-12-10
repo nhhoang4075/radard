@@ -247,6 +247,14 @@ Reply with JSON only:
 
 - name: as written in the document (keep variant suffixes such as -instruct or -Q4: a variant is a different entity).
 - type: exactly one of ${ENTITY_TYPES.join(", ")}. Skip anything that fits none. Never invent a type.
+- Choosing the type (give one name the same type every time):
+  - model: a trained AI model or model family (Claude, Gemini, GPT-5, Qwen3, qwen3.8:27b).
+  - product: an app, service or tool people use (ChatGPT, Claude Code, Canva, a hosted API).
+  - organization: a company, lab or community, only when the text means the organisation itself (OpenAI released ...).
+  - library: code others import or run as an engine or dependency (vLLM, llama.cpp, three.js).
+  - technique: a method or protocol (RAG, LoRA, MCP).
+  - dataset and benchmark: data used to train; a test used to score.
+- Do not extract the site where a document was posted or discussed (Hacker News, arXiv, Reddit, Product Hunt, "Show HN") unless the event is about that site itself.
 - person: only public figures or people discussed by name; never list the authors of a paper.
 - org: the organisation that makes this thing, only when the document says so, else null.
 - role: null to keep the document's default role. Set one of ${MENTION_ROLES.join(", ")} only when it is clearly different (for example the personal blog of the model's own author is official).

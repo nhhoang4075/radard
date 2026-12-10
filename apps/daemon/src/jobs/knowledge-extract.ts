@@ -21,6 +21,7 @@ import { type Database, knowledgeExtractions } from "@radard/db";
 import { eq, sql } from "drizzle-orm";
 import {
   lockRegistry,
+  mentionEmbedText,
   type ResolveDeps,
   refreshStatus,
   resolveMention,
@@ -114,6 +115,24 @@ function canCreate(m: ExtractedMention, docs: readonly EventDoc[]): boolean {
 }
 
 /** Resolves and writes one event's mentions; null when another run got there first. */
+/** Remembers vectors by text, so the lock-holding writes do not wait on the embedding API. */
+export function cachingEmbedder(inner: EmbeddingProvider): EmbeddingProvider {
+  const seen = new Map<string, number[]>();
+  return {
+    provider: inner.provider,
+    model: inner.model,
+    dimensions: inner.dimensions,
+    async embed(texts, task) {
+      const missing = [...new Set(texts)].filter((t) => !seen.has(t));
+      if (missing.length) {
+        const vectors = await inner.embed(missing, task);
+        for (const [i, t] of missing.entries()) seen.set(t, vectors[i] as number[]);
+      }
+      return texts.map((t) => seen.get(t) as number[]);
+    },
+  };
+}
+
 async function store(
   db: Database,
   deps: ResolveDeps,
@@ -223,9 +242,10 @@ export async function runExtraction(
     return { ...report, skipped: "no_key" };
   }
   const budget = { resolveCalls: RESOLVE_MAX_CALLS };
+  const embeds = deps.embedder ? cachingEmbedder(deps.embedder) : deps.embedder;
   const resolve: ResolveDeps = {
     llm,
-    embedder: deps.embedder,
+    embedder: embeds,
     budget,
     ...(deps.random ? { random: deps.random } : {}),
   };
@@ -237,6 +257,12 @@ export async function runExtraction(
         return docs.length ? { eventId, docs, parsed: await extract(llm, eventId, docs) } : null;
       }),
     );
+    // One embedding call for the whole batch, outside the registry lock.
+    const texts = batch.flatMap(
+      (item) =>
+        item?.parsed?.mentions.map((m) => mentionEmbedText(m.name, m.type, m.org ?? null)) ?? [],
+    );
+    if (texts.length) await embeds?.embed([...new Set(texts)], "entity_embed");
     for (const item of batch) {
       if (!item) continue;
       if (!item.parsed) {

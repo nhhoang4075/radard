@@ -170,6 +170,10 @@ export interface Resolved {
 }
 
 /** The surface name without its organisation prefix. */
+/** The text embedded for a mention; the extraction job pre-embeds these in one call per batch. */
+export const mentionEmbedText = (name: string, type: EntityType, org: string | null) =>
+  `${displayName(name, parseName(name, type, org))} (${type})`;
+
 const displayName = (name: string, p: ParsedName) =>
   // When `parseName` took an `org/` prefix off, the key is no longer the whole name.
   normalizeName(name).replaceAll("/", "-") === p.key
@@ -234,7 +238,7 @@ export async function resolveMention(
   let vector: number[] | null = null;
   if (res.kind !== "link" && deps.embedder) {
     [vector = null] = await deps.embedder.embed(
-      [`${displayName(m.name, p)} (${m.type})`],
+      [mentionEmbedText(m.name, m.type, m.org)],
       "entity_embed",
     );
     if (vector) {
