@@ -152,6 +152,17 @@
 .kn-group .kn-src {
   flex-basis: 100%;
 }
+/* No quote: the source sits on the same line as the stance. */
+.kn-group .kn-role + .kn-src {
+  flex-basis: auto;
+}
+.kn-src a {
+  color: var(--rd-color-text-muted);
+  text-decoration: none;
+}
+.kn-src a:hover {
+  text-decoration: underline;
+}
 .kn-sketch {
   border: 1px dashed var(--rd-color-border-strong);
   border-radius: var(--rd-radius-lg);
