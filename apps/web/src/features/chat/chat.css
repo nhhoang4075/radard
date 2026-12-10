@@ -156,9 +156,17 @@
   margin: 0 auto;
   padding-top: 8px;
 }
+.ch-empty {
+  padding-top: 48px;
+  text-align: center;
+}
+.ch-empty p {
+  margin: 0 0 14px;
+  font-weight: 600;
+}
 .ch-examples {
   margin: 0;
-  padding: 48px 0 0;
+  padding: 0;
   list-style: none;
   display: grid;
   gap: 8px;

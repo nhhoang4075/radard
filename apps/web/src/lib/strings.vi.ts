@@ -179,6 +179,7 @@ export const strings = {
     threadLoadError: "Không mở được hội thoại này.",
     threadMissing: "Hội thoại này không còn nữa.",
     empty: {
+      title: "Bạn muốn biết tin gì?",
       examples: [
         "Tuần này có gì mới về chạy LLM cục bộ?",
         "Tóm tắt các tin tôi đã thích trong 30 ngày qua",

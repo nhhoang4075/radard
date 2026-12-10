@@ -126,19 +126,22 @@ export function ChatSession({
       <div className="ch-main">
         <div className="ch-scroll" ref={scroll.ref} onScroll={scroll.onScroll}>
           {chat.messages.length === 0 ? (
-            <ul className="ch-examples">
-              {t.empty.examples.map((ex) => (
-                <li key={ex}>
-                  <button
-                    type="button"
-                    disabled={blocked}
-                    onClick={() => void chat.sendMessage({ text: ex })}
-                  >
-                    {ex}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="ch-empty">
+              <p>{t.empty.title}</p>
+              <ul className="ch-examples">
+                {t.empty.examples.map((ex) => (
+                  <li key={ex}>
+                    <button
+                      type="button"
+                      disabled={blocked}
+                      onClick={() => void chat.sendMessage({ text: ex })}
+                    >
+                      {ex}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <div className="ch-thread-msgs">
               {chat.messages.map((m) => (
