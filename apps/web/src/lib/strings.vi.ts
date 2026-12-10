@@ -356,7 +356,7 @@ export const strings = {
     },
     actions: "Thao tác",
     add: "Thêm nguồn",
-    run: "Chạy thử",
+    run: "Chạy",
     view: "Xem",
     edit: "Sửa",
     save: "Lưu",
