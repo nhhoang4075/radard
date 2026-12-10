@@ -35,6 +35,7 @@ import { impressionsRoute } from "./routes/impressions.ts";
 import { meRoute } from "./routes/me.ts";
 import { profileRoute } from "./routes/profile.ts";
 import { searchRoute } from "./routes/search.ts";
+import { type EnqueueFetch, sourcesRoute } from "./routes/sources.ts";
 import { statsRoute } from "./routes/stats.ts";
 import { createStaticHandler, DEFAULT_WEB_DIST } from "./static.ts";
 import { verifyToken } from "./token.ts";
@@ -64,6 +65,8 @@ export interface WebOptions {
   notifier?: Notifier | null;
   /** `KNOWLEDGE_EXTRACT=1`: the pipeline page shows whether daily extraction is on. */
   knowledgeEnabled?: boolean;
+  /** Queues a fetch job; without it POST /api/sources/:id/run returns 503. */
+  enqueueFetch?: EnqueueFetch;
   /** Q&A chatbot (model, embedder, daily budget, fake mode); without a model POST /api/chat returns 503. */
   chat?: ChatConfig;
 }
@@ -163,6 +166,7 @@ export function buildApi(deps: {
   decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
   knowledgeEnabled?: boolean;
+  enqueueFetch?: EnqueueFetch;
   now?: () => Date;
   onFeedbackRecorded?: (e: { profileId: number; feedItemId: number; state: FeedbackState }) => void;
   chat?: ChatConfig;
@@ -208,6 +212,14 @@ export function buildApi(deps: {
         engineRoute({
           db: deps.db,
           knowledgeEnabled: deps.knowledgeEnabled ?? false,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
+      .route(
+        "/sources",
+        sourcesRoute({
+          db: deps.db,
+          ...(deps.enqueueFetch ? { enqueueFetch: deps.enqueueFetch } : {}),
           ...(deps.now ? { now: deps.now } : {}),
         }),
       )
@@ -314,6 +326,7 @@ export function createWebApp(opts: WebOptions) {
           : {}),
         ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
         now,
+        ...(opts.enqueueFetch ? { enqueueFetch: opts.enqueueFetch } : {}),
         ...(opts.chat ? { chat: opts.chat } : {}),
       }),
     );

@@ -12,6 +12,7 @@ import { createWebApp } from "../web/app.ts";
 import { createAuth } from "../web/auth.ts";
 import { loadAuthConfig, type RawAuthEnv, type SocialProviderId } from "../web/auth-config.ts";
 import type { ChatConfig } from "../web/routes/chat.ts";
+import type { EnqueueFetch } from "../web/routes/sources.ts";
 
 const log = createLogger("web");
 
@@ -30,6 +31,8 @@ export function startWeb(opts: {
   knowledgeEnabled?: boolean;
   /** Telegram notifier used to refresh the buttons of sent messages after web feedback; absent without a bot token. */
   notifier?: Notifier | null;
+  /** Queues a fetch job for "run" on the Sources page. */
+  enqueueFetch?: EnqueueFetch;
   /** Q&A chatbot wiring; absent means POST /api/chat returns 503. */
   chat?: ChatConfig;
 }): () => Promise<void> {
@@ -52,6 +55,7 @@ export function startWeb(opts: {
     decider: opts.decider ?? null,
     notifier: opts.notifier ?? null,
     knowledgeEnabled: opts.knowledgeEnabled ?? false,
+    ...(opts.enqueueFetch ? { enqueueFetch: opts.enqueueFetch } : {}),
     ...(opts.chat ? { chat: opts.chat } : {}),
     ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
   });

@@ -9,7 +9,7 @@
  */
 import { createLogger } from "@radard/core";
 import { runMigrations } from "@radard/db";
-import { createBoss, ensureQueues } from "./boss.ts";
+import { createBoss, enqueueFetch, ensureQueues } from "./boss.ts";
 import { env } from "./env.ts";
 import { seedLibrary } from "./jobs/topics.ts";
 import { startBot } from "./roles/bot.ts";
@@ -86,6 +86,7 @@ async function main(): Promise<void> {
       forMeDailyLimit: env.forMeDailyLimit,
       knowledgeEnabled: env.knowledgeExtract,
       notifier: createNotifier(),
+      enqueueFetch: (sourceId) => enqueueFetch(boss, sourceId),
       chat: {
         model: createChatModel(deps.db),
         embedder: createEmbedder(deps.db),

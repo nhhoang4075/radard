@@ -47,6 +47,20 @@ export interface FetchJob {
   rateLimited?: number;
 }
 
+/**
+ * Queues one fetch of a source now. Returns `null` if that source already has a job waiting, retrying
+ * or running: the `stately` policy alone would still let one more job wait behind a running one.
+ */
+export async function enqueueFetch(
+  boss: Pick<PgBoss, "findJobs" | "send">,
+  sourceId: number,
+): Promise<string | null> {
+  const key = String(sourceId);
+  const jobs = await boss.findJobs(QUEUE.fetch, { key });
+  if (jobs.some((j) => ["created", "retry", "active"].includes(j.state))) return null;
+  return boss.send(QUEUE.fetch, { sourceId } satisfies FetchJob, { singletonKey: key });
+}
+
 export function createBoss(databaseUrl: string, opts: { schedule: boolean }): PgBoss {
   return new PgBoss({ connectionString: databaseUrl, schedule: opts.schedule, max: 4 });
 }
