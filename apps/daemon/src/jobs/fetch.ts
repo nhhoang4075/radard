@@ -50,12 +50,13 @@ export async function runFetch(sourceId: number, deps: FetchDeps): Promise<Fetch
   if (!run) throw new Error("không tạo được fetch_run");
 
   const [stateRow] = await db.select().from(sourceState).where(eq(sourceState.sourceId, sourceId));
+  const { client, counts } = countRequests(http);
   try {
     const adapter = (deps.resolveAdapter ?? adapterFor)(source.kind);
     const result = await adapter.fetch({
       config: source.config,
       state: stateRow?.state ?? undefined,
-      http,
+      http: client,
       now,
     });
 
@@ -85,6 +86,7 @@ export async function runFetch(sourceId: number, deps: FetchDeps): Promise<Fetch
         nFetched: result.items.length,
         nNew,
         note: result.behind ?? null,
+        ...counts,
       })
       .where(eq(fetchRuns.id, run.id));
     return { runId: run.id, status, nFetched: result.items.length, nNew, behind: result.behind };
@@ -92,7 +94,7 @@ export async function runFetch(sourceId: number, deps: FetchDeps): Promise<Fetch
     const message = err instanceof Error ? err.message : String(err);
     await db
       .update(fetchRuns)
-      .set({ status: "error", finishedAt: new Date(), error: message.slice(0, 2000) })
+      .set({ status: "error", finishedAt: new Date(), error: message.slice(0, 2000), ...counts })
       .where(eq(fetchRuns.id, run.id));
     await db
       .insert(sourceState)
@@ -104,6 +106,22 @@ export async function runFetch(sourceId: number, deps: FetchDeps): Promise<Fetch
     // Rethrow so pg-boss counts it as a failure and retries per the queue config.
     throw err;
   }
+}
+
+/** Counts what the adapter sends: every request, also a failed one, and every 304 answer. */
+function countRequests(http: HttpClient) {
+  const counts = { nRequests: 0, nNotModified: 0 };
+  const count = async (request: ReturnType<HttpClient["get"]>) => {
+    counts.nRequests++;
+    const res = await request;
+    if (res.status === 304) counts.nNotModified++;
+    return res;
+  };
+  const client: HttpClient = {
+    get: (url, opts) => count(http.get(url, opts)),
+    post: (url, body, opts) => count(http.post(url, body, opts)),
+  };
+  return { client, counts };
 }
 
 /**

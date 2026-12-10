@@ -20,6 +20,7 @@
         "@radard/db": "workspace:*",
         "ai": "7.0.141",
         "better-auth": "1.6.23",
+        "cron-parser": "5.10.1",
         "drizzle-orm": "0.45.3",
         "fast-xml-parser": "5.11.1",
         "franc": "6.2.0",
