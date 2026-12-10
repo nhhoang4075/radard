@@ -22,7 +22,16 @@ Status: proposed by the web UI; the backend does not exist yet. Source design: `
 
 ## `GET /api/entities/summary`
 
-Totals for the list header: `{ "total": 3036, "official": 410, "temp": 2626, "mentions": 6195, "byType": { "model": 300, "product": 900 } }`. Merged entities are not counted separately; a type with no entity is absent from `byType`.
+Overview above the list.
+
+```json
+{ "total": 3036, "official": 410, "temp": 2626, "byType": { "model": 300, "product": 900 },
+  "mentions": 6195, "mentions7d": 1800, "new7d": 700,
+  "rising": [ { "id": 12, "type": "product", "name": "Nova Code", "mentions7d": 40, "mentionsPrev7d": 8 } ],
+  "extractedEvents": 1266, "lastExtractedAt": "2026-12-10T07:14:05.000Z" }
+```
+
+A mention counts once per document and is dated by the document. `new7d`: entities first mentioned in the last 7 days. `rising`: up to 5 with the largest increase over the 7 days before. A type with no entity is absent from `byType`; `lastExtractedAt` is null before the first extraction.
 
 ## `GET /api/entities/:id`
 

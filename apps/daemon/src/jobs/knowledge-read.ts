@@ -114,13 +114,56 @@ export interface EntityCursor {
 }
 
 /** One page of entities; `q` matches the canonical name or any alias of the cluster, with or without diacritics. */
-/** Totals for the entity list header. Merged entities are counted once, under the one they point to. */
-export async function entityCounts(db: Database) {
+export interface RisingEntity {
+  id: number;
+  type: EntityType;
+  name: string;
+  mentions7d: number;
+  mentionsPrev7d: number;
+}
+
+/**
+ * Overview above the entity list: size of the registry, what moved in the last 7 days and how fresh it is. A mention
+ * counts once per document, dated by the document, like the list and the map. Merged entities count under their target.
+ */
+export async function entityCounts(db: Database, now: Date = new Date()) {
+  const week = new Date(now.getTime() - 7 * 86_400_000).toISOString();
+  const prev = new Date(now.getTime() - 14 * 86_400_000).toISOString();
   const rows = await db.execute<{ type: EntityType; status: string; n: number }>(sql`
     select type, status, count(*)::int as n from entities where merged_into is null group by type, status`);
-  const [m] = await db.execute<{ mentions: number }>(
-    sql`select count(*)::int as mentions from mentions`,
-  );
+  // One row per (root entity, document), with the document's date.
+  const seen = sql`with recursive down(root, id) as (
+      select id, id from entities where merged_into is null
+      union all
+      select down.root, c.id from entities c join down on c.merged_into = down.id
+    ), seen as (
+      select distinct down.root, m.document_id, coalesce(d.published_at, d.fetched_at) as at
+      from down join mentions m on m.entity_id = down.id join documents d on d.id = m.document_id
+    ), per as (
+      select root, min(at) as first_at, count(*)::int as total,
+        count(*) filter (where at >= ${week}::timestamptz)::int as n7,
+        count(*) filter (where at >= ${prev}::timestamptz and at < ${week}::timestamptz)::int as p7
+      from seen group by root
+    )`;
+  const [totals] = await db.execute<{ mentions: number; week: number; fresh: number }>(sql`${seen}
+    select coalesce(sum(total), 0)::int as mentions, coalesce(sum(n7), 0)::int as week,
+      count(*) filter (where first_at >= ${week}::timestamptz)::int as fresh
+    from per`);
+  const rising = await db.execute<{
+    id: string;
+    type: EntityType;
+    name: string;
+    n7: number;
+    p7: number;
+  }>(sql`${seen}
+    select e.id, e.type, e.canonical_name as name, per.n7, per.p7
+    from per join entities e on e.id = per.root
+    where per.n7 > per.p7
+    order by per.n7 - per.p7 desc, per.n7 desc, e.id
+    limit 5`);
+  const [done] = await db.execute<{ events: number; last_at: string | null }>(sql`
+    select count(*)::int as events, max(at) as last_at from knowledge_extractions`);
+
   const byType: Partial<Record<EntityType, number>> = {};
   let total = 0;
   let official = 0;
@@ -129,7 +172,27 @@ export async function entityCounts(db: Database) {
     total += r.n;
     if (r.status === "official") official += r.n;
   }
-  return { total, official, temp: total - official, mentions: m?.mentions ?? 0, byType };
+  return {
+    total,
+    official,
+    temp: total - official,
+    byType,
+    mentions: totals?.mentions ?? 0,
+    mentions7d: totals?.week ?? 0,
+    new7d: totals?.fresh ?? 0,
+    rising: Array.from(
+      rising,
+      (r): RisingEntity => ({
+        id: Number(r.id),
+        type: r.type,
+        name: r.name,
+        mentions7d: r.n7,
+        mentionsPrev7d: r.p7,
+      }),
+    ),
+    extractedEvents: done?.events ?? 0,
+    lastExtractedAt: done?.last_at ? new Date(done.last_at).toISOString() : null,
+  };
 }
 
 export async function listEntities(

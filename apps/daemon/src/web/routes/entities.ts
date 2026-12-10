@@ -3,7 +3,7 @@
  * profiles, so any session may read them.
  *
  *   GET /api/entities?q=&type=&cursor=  → 200 { items[], nextCursor } · 400 bad_request | invalid_cursor
- *   GET /api/entities/summary         → 200 { total, official, temp, mentions, byType }
+ *   GET /api/entities/summary         → 200 totals, last-7-day movement, rising, freshness
  *   GET /api/entities/map             → 200 { nodes[], edges[] } (last 7 days, co-mentions)
  *   GET /api/entities/:id               → 200 entity (a merged id returns its target) with aliases, events · 404 not_found
  */
