@@ -18,6 +18,7 @@ import { startWeb } from "./roles/web.ts";
 import { startWorker } from "./roles/worker.ts";
 import {
   createChatChannel,
+  createChatModel,
   createDecider,
   createDeps,
   createDigestDeps,
@@ -80,6 +81,12 @@ async function main(): Promise<void> {
       llm: createLlm(deps.db),
       forMeDailyLimit: env.forMeDailyLimit,
       notifier: createNotifier(),
+      chat: {
+        model: createChatModel(deps.db),
+        embedder: createEmbedder(deps.db),
+        dailyBudgetUsd: env.chatDailyBudgetUsd,
+        fake: env.chatFake,
+      },
     });
     stops.push(stopWeb);
   }

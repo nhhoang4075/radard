@@ -3,7 +3,13 @@
  */
 
 import { fakeEmbedding } from "@radard/adapters/ai-fake";
-import { gatewayDecision, gatewayEmbedding, gatewayLlm } from "@radard/adapters/ai-gateway";
+import {
+  type ChatModel,
+  gatewayChat,
+  gatewayDecision,
+  gatewayEmbedding,
+  gatewayLlm,
+} from "@radard/adapters/ai-gateway";
 import { gatewayPriceBook } from "@radard/adapters/gateway-pricing";
 import { fsObjectStore } from "@radard/adapters/object-store-fs";
 import { r2ObjectStore } from "@radard/adapters/object-store-r2";
@@ -80,6 +86,12 @@ export function createLlm(db: Database): LlmProvider | null {
 export function createTasteLlm(db: Database): LlmProvider | null {
   if (!process.env.AI_GATEWAY_API_KEY) return null;
   return gatewayLlm({ model: env.llmTasteModel, sink: dbUsageSink(db), priceBook });
+}
+
+/** Streaming model of the Q&A chatbot; `null` when there is no key (POST /api/chat then returns 503). */
+export function createChatModel(db: Database): ChatModel | null {
+  if (!process.env.AI_GATEWAY_API_KEY) return null;
+  return gatewayChat({ model: env.llmChatModel, sink: dbUsageSink(db), priceBook });
 }
 
 /** Decision model via the AI Gateway; `null` when there is no key (callers must skip the question step themselves). */

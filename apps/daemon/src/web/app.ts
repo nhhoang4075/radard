@@ -18,6 +18,7 @@ import type { Auth } from "./auth.ts";
 import type { SocialProviderId } from "./auth-config.ts";
 import { originGuard } from "./middleware/origin.ts";
 import { type SessionEnv, sessionMiddleware } from "./middleware/session.ts";
+import { type ChatConfig, chatRoute } from "./routes/chat.ts";
 import { eventsRoute } from "./routes/events.ts";
 import { feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
@@ -46,6 +47,8 @@ export interface WebOptions {
   now?: () => Date;
   /** Delivery channel (Telegram); if missing, web feedback does not refresh buttons of sent messages. */
   notifier?: Notifier | null;
+  /** Q&A chatbot (model, embedder, daily budget, fake mode); without a model POST /api/chat returns 503. */
+  chat?: ChatConfig;
 }
 
 /**
@@ -142,6 +145,7 @@ export function buildApi(deps: {
   forMeDailyLimit?: number;
   now?: () => Date;
   onFeedbackRecorded?: (e: { profileId: number; feedItemId: number; state: FeedbackState }) => void;
+  chat?: ChatConfig;
 }) {
   return (
     new Hono<SessionEnv>()
@@ -159,6 +163,11 @@ export function buildApi(deps: {
         }),
       )
       .route("/impressions", impressionsRoute({ db: deps.db }))
+      // Owners only in v1 (applied inside the route file).
+      .route(
+        "/chat",
+        chatRoute({ db: deps.db, ...(deps.chat ?? {}), ...(deps.now ? { now: deps.now } : {}) }),
+      )
       .route(
         "/events",
         eventsRoute({
@@ -255,6 +264,7 @@ export function createWebApp(opts: WebOptions) {
           : {}),
         ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
         now,
+        ...(opts.chat ? { chat: opts.chat } : {}),
       }),
     );
   } else {
