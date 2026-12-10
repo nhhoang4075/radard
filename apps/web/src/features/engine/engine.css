@@ -68,6 +68,7 @@
 .en-flow {
   display: flex;
   align-items: stretch;
+  justify-content: center;
   margin-top: 10px;
 }
 .en-arrow {
