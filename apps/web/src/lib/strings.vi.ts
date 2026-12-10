@@ -290,11 +290,11 @@ export const strings = {
   profile: {
     retry: "Thử lại",
     taste: {
-      label: "Prompt chấm điểm",
+      label: "Hướng dẫn chấm điểm",
       help: "Tiêu chí để mô hình chấm mỗi tin từ 1 đến 5.",
-      save: "Lưu prompt",
+      save: "Lưu hướng dẫn",
       saving: "Đang lưu…",
-      saved: "Đã lưu prompt.",
+      saved: "Đã lưu hướng dẫn.",
     },
     about: {
       label: "Về bạn",

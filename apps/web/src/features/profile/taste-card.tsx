@@ -1,4 +1,4 @@
-/** "Prompt chấm điểm" (project owner only): the editable rubric behind the L score. */
+/** "Hướng dẫn chấm điểm" (project owner only): the editable rubric behind the L score. */
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
