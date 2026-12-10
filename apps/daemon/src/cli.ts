@@ -9,7 +9,9 @@ import { pushFsToR2 } from "@radard/adapters/object-store-r2";
 import {
   DEFAULT_RANK_CONFIG,
   formatEvalReport,
+  PRECISION_MIN,
   parseSnapshot,
+  RECALL_MIN,
   REFERENCE_VARIANTS,
   runEval,
   toSnapshot,
@@ -49,6 +51,15 @@ import { loadDays } from "./eval/load-days.ts";
 import { runBaselines } from "./jobs/baselines.ts";
 import { buildPlan, type DigestPlan, digestSlot, runDigestAll } from "./jobs/digest.ts";
 import { type FetchDeps, runFetch } from "./jobs/fetch.ts";
+import {
+  exportPairs,
+  labelPairs,
+  PAIR_COUNT,
+  parsePairFile,
+  scoreResolver,
+} from "./jobs/knowledge-eval.ts";
+import { runExtraction } from "./jobs/knowledge-extract.ts";
+import { knowledgeStats, mergeEntities, splitEntity } from "./jobs/knowledge-registry.ts";
 import { backfillLearning } from "./jobs/learning-backfill.ts";
 import { fetchPages } from "./jobs/pages.ts";
 import { rebuildEvents, runProcess } from "./jobs/process.ts";
@@ -82,6 +93,7 @@ import {
   createDeps,
   createDigestDeps,
   createEmbedder,
+  createExtractLlm,
   createLlm,
   createNotifier,
   createPagesDeps,
@@ -115,6 +127,18 @@ radard — CLI
   reprocess --all            Xoá toàn bộ dữ liệu dẫn xuất (doc_text, events) để tính lại;
                              dữ liệu thu thập giữ nguyên
   costs [--since=24h]        Chi phí gọi model theo việc
+  knowledge extract --days=N [--limit=N] [--apply]
+                             Trích thực thể cho sự kiện trong bể ứng viên; không có --apply thì chỉ
+                             đếm sự kiện và ước chi phí, không gọi model
+  knowledge stats            Số thực thể, alias, mention
+  knowledge merge <from> <into> --reason="..."   Gộp thực thể from vào into (có log)
+  knowledge split <id> [--reason="..."]          Tách thực thể đã gộp, nhận diện lại mention
+  knowledge eval export --model-a=ID --model-b=ID --out=FILE [--n=150] [--apply]
+                             Xuất cặp tên, hai model gán nhãn độc lập; bạn điền "label" trong "review"
+  knowledge eval score --file=FILE [--apply]
+                             Precision/recall của bộ nhận diện (ngưỡng 0,95 / 0,80); --apply để
+                             hỏi model cho cặp vùng xám
+
   report [--since=7d]        Chấm các tiêu chí nghiệm thu 7 ngày (fetch, digest đúng giờ, phản hồi,
                              chi phí) cho các khung 07:00 tới khung gần nhất; chỉ đọc DB
   store check                Ghi, đọc lại rồi kiểm một key thử trên kho bản thô (đĩa hoặc R2)
@@ -560,6 +584,95 @@ const COMMANDS: Record<string, Command> = {
         (process.argv.includes("--apply")
           ? "Đã ghi vào meta.learningReplay."
           : "Chưa ghi gì (thêm --apply để ghi)."),
+    );
+  },
+
+  "knowledge extract": async ({ db }) => {
+    const days = Number(flag("days", ""));
+    if (!(days > 0)) throw new Error("cách dùng: knowledge extract --days=N [--limit=N] [--apply]");
+    const apply = process.argv.includes("--apply");
+    const max = Number(flag("limit", "0"));
+    const r = await runExtraction(
+      {
+        db,
+        llm: apply ? createExtractLlm(db) : null,
+        embedder: apply ? createEmbedder(db) : null,
+      },
+      { days, apply, ...(max > 0 ? { limit: max } : {}) },
+    );
+    console.log(`${r.pending} sự kiện chưa trích, ${r.calls} lời gọi trích xuất`);
+    if (!apply)
+      return console.log(
+        `ước tính ${r.estimatedCostUsd?.toFixed(4)} USD (chưa gồm vùng xám và embedding); chưa gọi model (thêm --apply)`,
+      );
+    if (r.skipped) return console.log("chưa có AI_GATEWAY_API_KEY, bỏ qua");
+    console.log(
+      `đã trích ${r.extracted}, lỗi ${r.failed}; ${r.mentions} mention, ${r.created} thực thể mới, ${r.resolveCalls} lời gọi vùng xám`,
+    );
+  },
+
+  "knowledge stats": async ({ db }) => {
+    const { entities: byType, ...totals } = await knowledgeStats(db);
+    console.table(byType);
+    console.log(
+      `đã gộp ${totals.merged}, alias ${totals.aliases}, mention ${totals.mentions}, sự kiện đã trích ${totals.extractedEvents}`,
+    );
+  },
+
+  "knowledge merge": async ({ db }) => {
+    const [from, into] = [Number(process.argv[4]), Number(process.argv[5])];
+    const reason = flagValue("reason");
+    if (!from || !into || !reason)
+      throw new Error('cách dùng: knowledge merge <from> <into> --reason="..."');
+    const target = await mergeEntities(db, from, into, reason, "cli");
+    console.log(`đã gộp ${from} vào ${target}`);
+  },
+
+  "knowledge split": async ({ db }) => {
+    const id = Number(process.argv[4]);
+    if (!id) throw new Error("cách dùng: knowledge split <id> [--reason=...]");
+    const r = await splitEntity(db, id, flagValue("reason") || "tách tay", "cli");
+    console.log(`đã tách ${id} khỏi ${r.from}, chuyển ${r.moved} mention`);
+  },
+
+  "knowledge eval": async ({ db }) => {
+    const apply = process.argv.includes("--apply");
+    if (process.argv[4] === "export") {
+      const [modelA, modelB, out] = [flag("model-a", ""), flag("model-b", ""), flag("out", "")];
+      if (!modelA || !modelB || modelA === modelB || !out)
+        throw new Error("cần --model-a, --model-b (hai model khác nhau) và --out=FILE");
+      const pairs = await exportPairs(db, Number(flag("n", String(PAIR_COUNT))));
+      if (!apply)
+        return console.log(
+          `${pairs.length} cặp, ${pairs.length * 2} lời gọi; chưa gọi model, chưa ghi file (thêm --apply)`,
+        );
+      const [a, b] = [createExtractLlm(db, modelA), createExtractLlm(db, modelB)];
+      if (!a || !b) throw new Error("chưa có AI_GATEWAY_API_KEY, không gọi được model");
+      const file = await labelPairs(pairs, a, b);
+      await Bun.write(out, `${JSON.stringify(file, null, 2)}\n`);
+      return console.log(
+        `đã ghi ${out}: ${file.review.length} cặp cần xem, ${file.agreed.length} cặp hai model đồng ý`,
+      );
+    }
+    const path = flag("file", "");
+    if (process.argv[4] !== "score" || !path)
+      throw new Error("cách dùng: knowledge eval export|score ... (xem trợ giúp)");
+    const r = await scoreResolver(
+      db,
+      parsePairFile(await Bun.file(path).text()),
+      apply ? createExtractLlm(db) : null,
+      apply ? createEmbedder(db) : null,
+    );
+    for (const e of r.errors)
+      console.log(
+        `sai #${e.pair.id} ${e.pair.type}: ${e.pair.a.name} / ${e.pair.b.name}, nhãn ${e.truth}, đoán ${e.predicted}`,
+      );
+    const pct = (x: number | null) => (x === null ? "-" : x.toFixed(3));
+    console.log(
+      `${r.scored} cặp (còn ${r.unresolved} cặp chưa có nhãn, ${r.grey} cặp vùng xám${apply ? "" : " tính là different"})`,
+    );
+    console.log(
+      `precision ${pct(r.precision)} (ngưỡng ${PRECISION_MIN}), recall ${pct(r.recall)} (ngưỡng ${RECALL_MIN}): ${r.unresolved ? "CHƯA KẾT LUẬN" : r.pass ? "ĐẠT" : "KHÔNG ĐẠT"}`,
     );
   },
 
