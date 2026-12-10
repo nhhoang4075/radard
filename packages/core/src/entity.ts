@@ -248,7 +248,7 @@ Reply with JSON only:
 - name: as written in the document (keep variant suffixes such as -instruct or -Q4: a variant is a different entity).
 - type: exactly one of ${ENTITY_TYPES.join(", ")}. Skip anything that fits none. Never invent a type.
 - Choosing the type (give one name the same type every time):
-  - model: a trained AI model or model family (Claude, Gemini, GPT-5, Qwen3, qwen3.8:27b).
+  - model: a trained AI model or model family (Claude, Gemini, GPT-5, Qwen3, qwen3.8:27b). A bare family name (Claude, Gemini, DeepSeek, Qwen, Llama) is ALWAYS model, also when the text talks about the assistant or app of that name; product is only for a distinct app name (Claude Code, Gemini CLI, ChatGPT).
   - product: an app, service or tool people use (ChatGPT, Claude Code, Canva, a hosted API).
   - organization: a company, lab or community, only when the text means the organisation itself (OpenAI released ...).
   - library: code others import or run as an engine or dependency (vLLM, llama.cpp, three.js).
@@ -285,6 +285,9 @@ const extracted = z.object({
 export type ExtractedMention = z.infer<typeof extracted>;
 
 /** Null when the reply is not the expected JSON; mentions with an unknown type, role or shape are dropped. */
+/** Sites where documents are posted; as a name they are noise, not an entity of the story. */
+const POSTING_SITES = new Set(["hacker news", "show hn", "arxiv"]);
+
 export function parseExtraction(
   reply: string,
 ): { mentions: ExtractedMention[]; dropped: number } | null {
@@ -293,7 +296,9 @@ export function parseExtraction(
   const mentions: ExtractedMention[] = [];
   for (const raw of outer.data.mentions) {
     const m = extracted.safeParse(raw);
-    if (m.success && normalizeName(m.data.name)) mentions.push(m.data);
+    if (m.success && normalizeName(m.data.name) && !POSTING_SITES.has(normalizeName(m.data.name))) {
+      mentions.push(m.data);
+    }
   }
   return { mentions, dropped: outer.data.mentions.length - mentions.length };
 }
