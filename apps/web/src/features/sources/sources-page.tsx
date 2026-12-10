@@ -8,7 +8,7 @@ import { strings } from "../../lib/strings.vi.ts";
 import { ShellPanel, useShellPanel } from "../../shell/app-shell.tsx";
 import { Badge, Button, IconButton, Skeleton, State, useToast } from "../../ui/index.ts";
 import { errorText, kindName, SourceForm } from "./source-form.tsx";
-import { ago, cadenceText, statusOf, summaryOf } from "./source-view.ts";
+import { ago, cadenceText, notModifiedText, statusOf, summaryOf } from "./source-view.ts";
 import { SourcesError, sourcesClient } from "./sources-client.ts";
 import type { Source } from "./types.ts";
 import "../chat/chat.css";
@@ -89,9 +89,7 @@ function Row({
       <td>{cadenceText(s.cadence)}</td>
       <td>{lastRunText(s)}</td>
       <td className="src-num">{s.new24h}</td>
-      <td className="src-num">
-        {s.notModifiedRatio === null ? "—" : `${Math.round(s.notModifiedRatio * 100)}%`}
-      </td>
+      <td className="src-num">{notModifiedText(s)}</td>
       <td>
         <Badge status={status}>{text}</Badge>
       </td>

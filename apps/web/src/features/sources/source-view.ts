@@ -41,6 +41,12 @@ export function statusOf(s: Source, now: number = Date.now()): [BadgeStatus, str
   return ["off", s.enabled ? t.status.never : t.status.disabled];
 }
 
+/** Share of requests answered 304. These two adapters send no conditional request, so a 0 would mean nothing. */
+export const notModifiedText = (s: Source): string =>
+  s.notModifiedRatio === null || s.kind === "hn" || s.kind === "arxiv"
+    ? "—"
+    : `${Math.round(s.notModifiedRatio * 100)}%`;
+
 export const summaryOf = (list: readonly Source[]) => ({
   total: list.length,
   healthy: list.filter((s) => s.status === "healthy").length,
