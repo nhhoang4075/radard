@@ -163,8 +163,34 @@
   text-align: center;
 }
 .ch-empty p {
-  margin: 0 0 14px;
+  margin: 6px 0 14px;
   font-weight: 600;
+}
+.ch-sonar {
+  display: block;
+  margin: 0 auto;
+}
+.ch-sonar-ring {
+  fill: none;
+  stroke: var(--rd-color-info);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+.ch-sonar-signal {
+  fill: var(--rd-color-about);
+}
+.ch-sonar-eye {
+  fill: var(--rd-color-text);
+}
+.ch-sonar-lens,
+.ch-sonar-cord {
+  fill: none;
+  stroke: var(--rd-color-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.ch-sonar-cord {
+  stroke-width: 3;
 }
 .ch-examples {
   margin: 0;

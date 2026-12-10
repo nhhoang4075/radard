@@ -13,6 +13,7 @@ import { latestCitations } from "./chat-parts.ts";
 import { CitationsPanel } from "./citations-panel.tsx";
 import { Composer } from "./composer.tsx";
 import { MessageView } from "./message-view.tsx";
+import { SonarFigure } from "./sonar-figure.tsx";
 import type { ChatMessage, Usage } from "./types.ts";
 import { useStickToBottom } from "./use-stick-bottom.ts";
 
@@ -127,6 +128,7 @@ export function ChatSession({
         <div className="ch-scroll" ref={scroll.ref} onScroll={scroll.onScroll}>
           {chat.messages.length === 0 ? (
             <div className="ch-empty">
+              <SonarFigure />
               <p>{t.empty.title}</p>
               <ul className="ch-examples">
                 {t.empty.examples.map((ex) => (
