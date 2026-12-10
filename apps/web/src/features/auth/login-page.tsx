@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { authClient } from "../../lib/api.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Button } from "../../ui/index.ts";
+import { Logo } from "../../ui/logo/index.ts";
 import "./auth.css";
 import { providersQuery } from "./use-session.ts";
 
@@ -10,6 +11,7 @@ export function LoginPage({ error }: { error?: string }) {
   const list = providers.data?.providers ?? [];
   return (
     <main className="auth-page">
+      <Logo size={44} />
       <h1>{strings.appName}</h1>
       <p className="rd-muted">{strings.login.prompt}</p>
       {error ? (
