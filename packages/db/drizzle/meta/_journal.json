@@ -218,6 +218,13 @@
       "when": 1796867228646,
       "tag": "0030_llm_taste_score",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796870424023,
+      "tag": "0031_chat_fulltext_search",
+      "breakpoints": true
     }
   ]
 }

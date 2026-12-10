@@ -91,6 +91,11 @@ export const documents = pgTable(
     index("documents_sha_idx").on(t.contentSha256),
     index("documents_url_idx").on(t.urlCanonical),
     index("documents_fetched_idx").on(t.fetchedAt),
+    // Keyword search over document titles; queries must use the exact same expression to hit this index.
+    index("documents_title_fts_gin").using(
+      "gin",
+      sql`to_tsvector('english', coalesce(${t.title}, ''))`,
+    ),
   ],
 );
 
