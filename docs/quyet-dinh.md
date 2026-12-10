@@ -9,6 +9,18 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Duyệt mô hình tri thức (K1–K5)
+
+Người quyết: chủ dự án.
+
+- **K1:** thêm `quantized_from`, `distilled_from` vào quan hệ v1. Trước đó spec để ngoài v1. Lý do: bài về chạy model cục bộ xuất hiện thường xuyên.
+- **K2:** `relations` thêm cột `recorded_at`; cạnh bị thay thế thì đóng, không xoá. Spec trước đó chỉ có `valid_from`/`valid_to`.
+- **K3:** nhận diện thực thể đạt precision ≥ 0,95 và recall ≥ 0,80 trên 150 cặp tên mới qua giai đoạn A (spec chưa nêu ngưỡng).
+- **K4:** hai model gán nhãn trước, chủ dự án xem cặp bất đồng và khoảng 30 cặp đồng ý lấy ngẫu nhiên (spec trước đó: gán tay).
+- **K5:** giai đoạn A (thực thể, mention, nhận diện) trước; B (quan hệ, thuộc tính) sau khi A qua eval; chỉ trích xuất cho sự kiện qua cổng.
+
+Đính chính: trang đề xuất ghi spec v1 có 14 loại quan hệ là sai. Spec đánh dấu v1 cả `licensed_under`, `disputes`, `reposts`, `about_topic`; v1 là 18 loại theo spec, cộng hai loại ở K1 thành 20.
+
 ## 10/12/2026 · Tên agent hỏi đáp: Sonar
 
 - Chủ dự án đặt tên agent chat là **Sonar** (giao diện ghi "Hỏi Sonar"). Tên sản phẩm vẫn là **radard**.

@@ -1194,7 +1194,7 @@ events         (id, type, title, summary, first_seen_at, last_seen_at,
 event_documents(event_id, document_id, link_confidence)
 mentions       (id, document_id, entity_id, event_id, role, stance, span, span_en)
 relations      (id, src_id, type, predicate_raw, status canonical|candidate, dst_id,
-                attrs jsonb, valid_from, valid_to, mention_ids bigint[], confidence)
+                attrs jsonb, valid_from, valid_to, recorded_at, mention_ids bigint[], confidence)
 facts          (id, entity_id, attribute, value, unit, as_of, mention_ids bigint[], status)
 -- Sổ thực thể: bền (xem tab Tri thức)
 entities       (id, type, canonical_name, merged_into, embedding, embedding_model, status)
@@ -1347,7 +1347,7 @@ deliveries     (id, alert_id, channel_id, status, provider_msg_id, attempts, err
   <table class="comp">
     <thead><tr><th>Nhóm</th><th>Quan hệ</th><th>Ví dụ câu hỏi trả lời được</th><th>v1</th></tr></thead>
     <tbody>
-      <tr><td><b>Phả hệ model</b></td><td><code>successor_of</code> · <code>variant_of</code> · <code>fine_tuned_from</code> · <code>distilled_from</code> · <code>quantized_from</code> · <code>merged_from</code></td><td>“Nova-7B phát triển từ đâu, có những biến thể nào?”</td><td>✓ 3 loại đầu</td></tr>
+      <tr><td><b>Phả hệ model</b></td><td><code>successor_of</code> · <code>variant_of</code> · <code>fine_tuned_from</code> · <code>distilled_from</code> · <code>quantized_from</code> · <code>merged_from</code></td><td>“Nova-7B phát triển từ đâu, có những biến thể nào?”</td><td>✓ 3 loại đầu, thêm <code>distilled_from</code> · <code>quantized_from</code></td></tr>
       <tr><td><b>Phả hệ code</b></td><td><code>forked_from</code> · <code>reimplementation_of</code> · <code>depends_on</code></td><td>“Thư viện này dựa trên gì, có bản viết lại nào?”</td><td>✓ <code>depends_on</code></td></tr>
       <tr><td><b>Tổ chức</b></td><td><code>developed_by</code> · <code>maintained_by</code> · <code>acquired</code> · <code>invested_in</code> · <code>partnered_with</code> · <code>spun_off_from</code></td><td>“Lab Alpha có những sản phẩm nào, ai đầu tư?”</td><td>✓ 3 loại đầu</td></tr>
       <tr><td><b>Con người</b></td><td><code>authored_by</code> · <code>affiliated_with</code> (có thời hạn) · <code>founded_by</code></td><td>“Tác giả paper này đang ở đâu?” (chỉ người của công chúng)</td><td>✓ <code>authored_by</code></td></tr>
