@@ -26,6 +26,12 @@ export function fixtureProfileClient(): ProfileClient {
     ],
     channels: [{ channel: "telegram", connected: true, enabled: true }],
     digest: { hourVn: 7, maxItems: 7 },
+    taste: {
+      text: "Bạn chấm tin giúp một kỹ sư AI/ML người Việt, đúng theo gu đọc của họ.\n\nRẤT THÍCH (điểm 5, hoặc 4 nếu chỉ khớp một phần)\n1. Nguyên lý, cơ chế, lập luận khoa học mới.",
+      instruction: "Trả về DUY NHẤT một đối tượng JSON, không thêm chữ nào khác.",
+      textChars: 1800,
+      maxChars: 8000,
+    },
   };
   return {
     get: async () => {
@@ -36,6 +42,11 @@ export function fixtureProfileClient(): ProfileClient {
       await wait();
       profile.description = description;
       return { description, promptContext: profile.promptContext, rewritten: true };
+    },
+    saveTaste: async (text) => {
+      await wait();
+      if (profile.taste) profile.taste.text = text;
+      return { text };
     },
     suggest: async () => {
       await wait();

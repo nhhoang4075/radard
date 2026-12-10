@@ -101,7 +101,6 @@ export function TopicsCard({
   return (
     <Card className="pf-card pf-wide">
       <span className="rd-label">{t.label}</span>
-      <h2>{t.title}</h2>
       {suggesting ? (
         <p className="pf-note" role="status">
           {t.suggesting}

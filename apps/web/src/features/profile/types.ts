@@ -8,7 +8,12 @@ export type Profile = {
   topics: Topic[];
   channels: { channel: string; connected: boolean; enabled: boolean }[];
   digest: { hourVn: number; maxItems: number };
+  /** Present for the project owner only. */
+  taste?: Taste;
 };
+
+/** The scoring prompt: `text` is editable; `instruction` and the per-item part are fixed in code. */
+export type Taste = { text: string; instruction: string; textChars: number; maxChars: number };
 
 export type Tier = "preselect" | "maybe" | "followed";
 export type Suggestions = {

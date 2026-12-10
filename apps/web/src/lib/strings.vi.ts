@@ -289,9 +289,19 @@ export const strings = {
   },
   profile: {
     retry: "Thử lại",
+    taste: {
+      label: "Prompt chấm điểm",
+      help: "Tiêu chí để mô hình chấm mỗi tin từ 1 đến 5. Bản mới dùng từ lượt xếp hạng 07:00 kế tiếp.",
+      save: "Lưu prompt",
+      saving: "Đang lưu…",
+      saved: "Đã lưu prompt.",
+      showFixed: "Xem phần cố định",
+      hideFixed: "Ẩn phần cố định",
+      perItem: (chars: number) =>
+        `Mỗi tin gửi kèm: nguồn, tiêu đề, độ dài và ${chars} ký tự đầu của nội dung.`,
+    },
     about: {
       label: "Về bạn",
-      title: "Mô tả của bạn",
       help: "Công việc và việc bạn quan tâm, dùng để gợi ý chủ đề.",
       save: "Lưu và gợi ý chủ đề",
       saving: "Đang lưu…",
@@ -305,9 +315,7 @@ export const strings = {
     },
     channel: {
       label: "Kênh nhận tin",
-      title: "Điểm tin mỗi sáng",
-      when: (hour: number, max: number) =>
-        `Gửi lúc ${String(hour).padStart(2, "0")}:00 giờ Việt Nam, tối đa ${max} tin.`,
+      when: (hour: number) => `Gửi lúc ${String(hour).padStart(2, "0")}:00 giờ Việt Nam.`,
       receiving: "Đang nhận",
       paused: "Đang tạm dừng",
       notConnected: "Chưa nối",
@@ -315,7 +323,6 @@ export const strings = {
     },
     topics: {
       label: "Chủ đề theo dõi",
-      title: "Chọn hoặc bỏ, rồi Lưu",
       suggesting: "Đang gợi ý chủ đề…",
       save: (n: number) => `Lưu ${n} chủ đề`,
       saved: (n: number) => `Đã lưu. Bạn đang theo dõi ${n} chủ đề.`,

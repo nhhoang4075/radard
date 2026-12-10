@@ -13,6 +13,7 @@ export class ProfileError extends Error {
 export type ProfileClient = {
   get(): Promise<Profile>;
   saveDescription(description: string): Promise<SaveDescription>;
+  saveTaste(text: string): Promise<{ text: string }>;
   suggest(): Promise<Suggestions>;
   draft(label: string, description: string): Promise<Draft>;
   saveTopics(body: SaveTopics): Promise<{ followed: number; topics: Topic[] }>;
@@ -35,6 +36,7 @@ const fetchProfile: ProfileClient = {
   get: () => call("GET", ""),
   saveDescription: (description) => call("PUT", "/description", { description }),
   suggest: () => call("POST", "/suggestions"),
+  saveTaste: (text) => call("PUT", "/taste", { text }),
   draft: (label, description) => call("POST", "/topics/draft", { label, description }),
   saveTopics: (body) => call("PUT", "/topics", body),
 };

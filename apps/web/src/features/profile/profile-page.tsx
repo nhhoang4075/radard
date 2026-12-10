@@ -7,6 +7,7 @@ import { AboutCard } from "./about-card.tsx";
 import { ChannelCard } from "./channel-card.tsx";
 import { profileClient } from "./profile-client.ts";
 import { errorText } from "./profile-errors.ts";
+import { TasteCard } from "./taste-card.tsx";
 import { TopicsCard } from "./topics-card.tsx";
 import "./profile.css";
 
@@ -59,6 +60,7 @@ export function ProfilePage() {
           reload();
         }}
       />
+      {q.data.taste ? <TasteCard taste={q.data.taste} onSaved={reload} /> : null}
     </div>
   );
 }
