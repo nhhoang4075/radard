@@ -553,6 +553,7 @@ export const strings = {
       loadError: "Không tải được bản đồ.",
       retry: "Thử lại",
       empty: "Chưa có thực thể nào được nhắc trong 7 ngày qua.",
+      arrange: "Xếp lại",
       zoomIn: "Phóng to",
       zoomOut: "Thu nhỏ",
       fit: "Vừa khung",
