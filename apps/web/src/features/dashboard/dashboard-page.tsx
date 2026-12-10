@@ -29,7 +29,7 @@ function Charts({ stats, asTable }: { stats: Stats; asTable: boolean }) {
   const t = strings.dashboard;
   const empty = <State>{t.empty}</State>;
   return (
-    <div className="db-charts">
+    <div className="db-charts" data-table={asTable ? "" : undefined}>
       <section>
         <h2>{t.topics.title(stats.bucket)}</h2>
         {stats.topics.length === 0 ? (

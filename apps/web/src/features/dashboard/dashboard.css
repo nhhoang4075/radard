@@ -58,6 +58,10 @@
 .db-charts > section {
   min-width: 0;
 }
+/* Tables need the full width: one card per row. */
+.db-charts[data-table] {
+  grid-template-columns: minmax(0, 1fr);
+}
 .db-charts h2 {
   margin: 0 0 12px;
   font-size: 13px;
