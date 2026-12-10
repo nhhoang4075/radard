@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, PanelRightClose } from "lucide-react";
 import { getFeedClient } from "../../lib/feed-client.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
@@ -66,21 +66,23 @@ export function CitationsPanel({
   onOpen,
   onBack,
   onClose,
+  hidden,
 }: {
   citations: Citation[];
   eventId: number | null;
   onOpen: (eventId: number) => void;
   onBack: () => void;
   onClose: () => void;
+  hidden: boolean;
 }) {
   const t = strings.chat.citations;
   return (
-    <section className="ch-panel" aria-label={t.title}>
+    <section className="ch-panel" aria-label={t.title} data-hidden={hidden ? "" : undefined}>
       <header>
         <span className="rd-label">{t.title}</span>
         <span className="ch-panel-close">
-          <IconButton label={t.close} onClick={onClose}>
-            <X aria-hidden />
+          <IconButton quiet label={t.close} onClick={onClose}>
+            <PanelRightClose aria-hidden />
           </IconButton>
         </span>
       </header>

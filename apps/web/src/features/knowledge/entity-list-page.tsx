@@ -1,15 +1,16 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { type ReactNode, useDeferredValue } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
-import { Badge, Button, Chip, Skeleton, State } from "../../ui/index.ts";
+import { Badge, Button, Chip, State } from "../../ui/index.ts";
 import { AppLink } from "./app-link.tsx";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
+import { LoadingRows } from "./loading.tsx";
 import { ENTITY_TYPES, type EntityType } from "./types.ts";
 import "./knowledge.css";
 
-export type EntitySearch = { q?: string; type?: EntityType };
+export type EntitySearch = { q?: string; type?: EntityType; view?: "map" };
 
 export function EntityListPage({
   search,
@@ -28,6 +29,8 @@ export function EntityListPage({
     queryFn: ({ pageParam }) => getKnowledge().listEntities({ q, type, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (p) => p.nextCursor,
+    // Typing or changing the filter keeps the current rows until the new ones arrive.
+    placeholderData: keepPreviousData,
   });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const set = (patch: { q?: string; type?: EntityType | null }) => {
@@ -57,7 +60,7 @@ export function EntityListPage({
           </Chip>
         ))}
       </div>
-      {list.isPending ? <Skeleton width="70%" /> : null}
+      {list.isPending ? <LoadingRows /> : null}
       {list.isError ? <State>{t.loadError}</State> : null}
       {list.isSuccess && items.length === 0 ? <State>{t.empty}</State> : null}
       <ul className="kn-list">

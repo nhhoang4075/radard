@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EntityListPage } from "../../features/knowledge/entity-list-page.tsx";
+import { EntitiesPage } from "../../features/knowledge/entities-page.tsx";
 import { validateEntitySearch } from "../../features/knowledge/entity-search.ts";
 
 function EntitiesRoute() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <EntityListPage
+    <EntitiesPage
       search={search}
       onSearch={(next) => void navigate({ search: next, replace: true })}
     />

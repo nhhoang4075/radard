@@ -539,3 +539,20 @@
 .kn-page > .rd-btn {
   align-self: center;
 }
+.kn-loading {
+  display: grid;
+}
+.kn-skrow {
+  display: grid;
+  gap: 9px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rd-color-hairline);
+}
+.kn-canvas-wait {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+  font-size: 13px;
+  color: var(--rd-color-text-subtle);
+}

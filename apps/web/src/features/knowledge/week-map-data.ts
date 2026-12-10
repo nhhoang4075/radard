@@ -1,8 +1,5 @@
-/** Fake "this week" map for the preview: entities and how often two of them appear in the same story. */
-import type { EntityType } from "./types.ts";
-
-export type MapNode = { id: number; name: string; type: EntityType; mentions: number };
-export type MapEdge = { a: number; b: number; stories: string[] };
+/** Fake "this week" map for the preview and tests. */
+import type { EntityType, MapEdge, MapNode } from "./types.ts";
 
 type Row = [string, EntityType, number];
 // Each cluster is a week's story; the first member is its hub.

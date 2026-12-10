@@ -16,6 +16,7 @@ import { MessageView } from "./message-view.tsx";
 import { SonarFigure } from "./sonar-figure.tsx";
 import type { ChatMessage, Usage } from "./types.ts";
 import { useStickToBottom } from "./use-stick-bottom.ts";
+import { useStoredFlag } from "./use-stored-flag.ts";
 
 function ErrorBar({
   info,
@@ -117,8 +118,19 @@ export function ChatSession({
   const failure = chat.error ? describeChatError(chat.error) : null;
   const overBudget = usage !== undefined && usage.limitUsd > 0 && usage.spentUsd >= usage.limitUsd;
   const blocked = failure?.kind === "budget" || failure?.kind === "owner" || overBudget;
+  const [sourcesHidden, setSourcesHidden] = useStoredFlag("rd.chat.sourcesHidden");
+  const showSources = () => {
+    setSourcesHidden(false);
+    panel.setOpen(true);
+  };
+  // Below 1100px the panel is a sheet: closing it must not hide the desktop column.
+  const closeSources = () => {
+    if (window.matchMedia("(min-width: 1100px)").matches) setSourcesHidden(true);
+    panel.setOpen(false);
+  };
   const openEvent = (id: number) => {
     setEventId(id);
+    setSourcesHidden(false);
     panel.setOpen(true);
   };
   const t = strings.chat;
@@ -181,8 +193,8 @@ export function ChatSession({
             onStop={() => void chat.stop()}
           />
         </div>
-        <span className="ch-sources-btn">
-          <Button variant="secondary" size="sm" onClick={() => panel.setOpen(true)}>
+        <span className="ch-sources-btn" data-hidden={sourcesHidden ? "" : undefined}>
+          <Button variant="ghost" size="sm" onClick={showSources}>
             <PanelRight aria-hidden />
             {t.citations.toggle(citations.length)}
           </Button>
@@ -194,7 +206,8 @@ export function ChatSession({
           eventId={eventId}
           onOpen={openEvent}
           onBack={() => setEventId(null)}
-          onClose={() => panel.setOpen(false)}
+          onClose={closeSources}
+          hidden={sourcesHidden}
         />
       </ShellPanel>
     </>

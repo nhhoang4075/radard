@@ -1,8 +1,10 @@
 /** Fake knowledge data for the preview `/_design/knowledge` and the feed preview. All names are invented. */
+
 import { HttpError } from "../../lib/api.ts";
 import { slugify } from "./entity-view.ts";
 import type { KnowledgeClient } from "./knowledge-client.ts";
 import type { EntityDetail, EntityEvent, EntityRef, EntitySummary, Mention } from "./types.ts";
+import { weekMap } from "./week-map-data.ts";
 
 const at = (day: number, hour: number) =>
   new Date(Date.UTC(2026, 11, day, hour - 7, 0)).toISOString();
@@ -182,6 +184,7 @@ export const fixtureKnowledge: KnowledgeClient = {
       nextCursor: start + PAGE < found.length ? String(start + PAGE) : null,
     };
   },
+  getMap: async () => weekMap(),
   async getEntity(id): Promise<EntityDetail> {
     await wait();
     const e = ENTITIES.find((x) => x.id === id);

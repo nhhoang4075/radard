@@ -10,4 +10,5 @@ export const queryKeys = {
   chatUsage: ["chat-usage"] as const,
   entities: (q: string, type: string | null) => ["entities", q, type ?? "all"] as const,
   entity: (id: number) => ["entity", id] as const,
+  entityMap: ["entity-map"] as const,
 };

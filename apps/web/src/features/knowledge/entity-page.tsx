@@ -6,12 +6,13 @@ import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { safeUrl } from "../../lib/url.ts";
-import { Badge, Skeleton, State } from "../../ui/index.ts";
+import { Badge, State } from "../../ui/index.ts";
 import { ActivityChart } from "./activity-chart.tsx";
 import { AppLink } from "./app-link.tsx";
 import { Disclosure } from "./disclosure.tsx";
 import { headlineMentions, roleActivity, showsStance, sortTimeline } from "./entity-view.ts";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
+import { LoadingRows } from "./loading.tsx";
 import type { EntityEvent, Mention } from "./types.ts";
 import "./knowledge.css";
 
@@ -100,7 +101,7 @@ export function EntityPage({
         {t.title}
       </AppLink>
       {notFound ? <State>{t.notFound}</State> : null}
-      {!notFound && q.isPending ? <Skeleton width="60%" /> : null}
+      {!notFound && q.isPending ? <LoadingRows rows={3} /> : null}
       {!notFound && q.isError ? <State>{t.loadError}</State> : null}
       {e ? (
         <>

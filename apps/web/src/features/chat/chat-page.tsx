@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { List, X } from "lucide-react";
+import { List, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { HttpError } from "../../lib/api.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
@@ -8,9 +8,41 @@ import { Button, IconButton, Skeleton, State } from "../../ui/index.ts";
 import { chatApi, describeChatError } from "./chat-client.ts";
 import { ChatSession } from "./chat-session.tsx";
 import { ThreadList } from "./thread-list.tsx";
+import { useStoredFlag } from "./use-stored-flag.ts";
 import "./chat.css";
 
 export type ChatSearch = { thread?: string };
+
+/** Title row; it holds the buttons that bring the thread list back (hidden column, or drawer on phones). */
+function ChatBar({
+  listHidden,
+  onShowList,
+  onOpenList,
+}: {
+  listHidden: boolean;
+  onShowList: () => void;
+  onOpenList: () => void;
+}) {
+  const t = strings.chat;
+  return (
+    <div className="ch-bar">
+      <span className="ch-list-btn">
+        <Button variant="secondary" size="sm" onClick={onOpenList}>
+          <List aria-hidden />
+          {t.threads}
+        </Button>
+      </span>
+      {listHidden ? (
+        <span className="ch-side-show">
+          <IconButton quiet label={t.showThreads} onClick={onShowList}>
+            <PanelLeftOpen aria-hidden />
+          </IconButton>
+        </span>
+      ) : null}
+      <h1>{t.title}</h1>
+    </div>
+  );
+}
 
 /**
  * `thread` in the URL is the open conversation. A session is remounted (new `key`) only when the URL points to a
@@ -32,6 +64,7 @@ export function ChatPage({
     load: search.thread !== undefined,
   });
   const [listOpen, setListOpen] = useState(false);
+  const [listHidden, setListHidden] = useStoredFlag("rd.chat.listHidden");
 
   useEffect(() => {
     const wanted = search.thread ?? null;
@@ -75,8 +108,13 @@ export function ChatPage({
   };
   const missing = thread.error instanceof HttpError && thread.error.status === 404;
   return (
-    <div className="ch-page">
+    <div className="ch-page" data-list-hidden={listHidden ? "" : undefined}>
       <aside className="ch-side" data-open={listOpen ? "" : undefined}>
+        <span className="ch-side-hide">
+          <IconButton quiet label={t.hideThreads} onClick={() => setListHidden(true)}>
+            <PanelLeftClose aria-hidden />
+          </IconButton>
+        </span>
         <span className="ch-side-close">
           <IconButton label={strings.shell.close} onClick={() => setListOpen(false)}>
             <X aria-hidden />
@@ -91,15 +129,11 @@ export function ChatPage({
         />
       </aside>
       <div className="ch-body">
-        <div className="ch-bar">
-          <span className="ch-list-btn">
-            <Button variant="secondary" size="sm" onClick={() => setListOpen(true)}>
-              <List aria-hidden />
-              {t.threads}
-            </Button>
-          </span>
-          <h1>{t.title}</h1>
-        </div>
+        <ChatBar
+          listHidden={listHidden}
+          onShowList={() => setListHidden(false)}
+          onOpenList={() => setListOpen(true)}
+        />
         {session.load && thread.isPending ? (
           <div className="ch-loading">
             <Skeleton width="60%" style={{ marginBottom: 12 }} />
