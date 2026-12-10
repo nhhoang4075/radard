@@ -146,6 +146,8 @@
   min-height: 0;
 }
 .ch-scroll {
+  /* Contains the visually hidden labels, otherwise they stretch the outer scroll area. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
