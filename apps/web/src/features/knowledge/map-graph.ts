@@ -131,22 +131,32 @@ export function createMap(
     layout: { name: "preset" },
   });
 
-  // Lay out with the visible lines only, so the weak ones do not pull everything into one knot.
-  cy.elements()
-    .difference(cy.edges(".weak"))
-    .layout({
-      name: "cose",
-      animate: false,
-      randomize: true,
-      padding: 28,
-      nodeRepulsion: () => 12000,
-      idealEdgeLength: () => 60,
-      gravity: 0.5,
-      componentSpacing: 80,
-      nodeOverlap: 16,
-    })
-    .run();
-  cy.fit(undefined, 40);
+  /** Lays out what is shown, using the visible lines only so the weak ones do not pull everything into one knot. */
+  const arrange = () => {
+    // The layout depends on the view and the old positions: start as on the first draw, or it collapses into a line.
+    cy.viewport({ zoom: 1, pan: { x: 0, y: 0 } });
+    cy.nodes().positions(() => ({ x: 0, y: 0 }));
+    const layout = cy
+      .elements(":visible")
+      .difference(cy.edges(".weak"))
+      .layout({
+        name: "cose",
+        animate: false,
+        randomize: true,
+        padding: 28,
+        nodeRepulsion: () => 12000,
+        idealEdgeLength: () => 60,
+        gravity: 0.5,
+        componentSpacing: 80,
+        nodeOverlap: 16,
+      });
+    layout.one("layoutstop", () => {
+      cy.fit(cy.elements(":visible"), 40);
+      cy.emit("relabel");
+    });
+    layout.run();
+  };
+  arrange();
 
   let pinned: NodeSingular | EdgeSingular | null = null;
   const focus = (el: NodeSingular | EdgeSingular | null) => {
@@ -183,6 +193,7 @@ export function createMap(
     focus(null);
   });
   cy.on("zoom resize relabel", () => focus(pinned));
+  cy.on("arrange", arrange);
   placeLabels(cy);
   return cy;
 }

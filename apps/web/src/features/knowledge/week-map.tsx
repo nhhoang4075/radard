@@ -4,7 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import type { Core } from "cytoscape";
-import { Maximize, Minus, Plus, X } from "lucide-react";
+import { Maximize, Minus, Plus, RefreshCw, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
@@ -140,6 +140,13 @@ function MapView({ data }: { data: EntityMap }) {
             onClick={() => cy.current?.fit(undefined, 40)}
           >
             <Maximize aria-hidden />
+          </IconButton>
+          <IconButton
+            label={t.map.arrange}
+            title={t.map.arrange}
+            onClick={() => cy.current?.emit("arrange")}
+          >
+            <RefreshCw aria-hidden />
           </IconButton>
         </div>
         {picked ? (
