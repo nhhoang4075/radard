@@ -1,7 +1,6 @@
 import { ArrowUp, Square } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
-import { Button, Textarea } from "../../ui/index.ts";
 
 const MAX_LENGTH = 4000;
 
@@ -34,30 +33,30 @@ export function Composer({
   };
   return (
     <form className="ch-composer" onSubmit={submit}>
-      <Textarea
+      <textarea
         aria-label={t.label}
         placeholder={t.placeholder}
-        rows={2}
+        rows={1}
         maxLength={MAX_LENGTH}
         value={text}
         disabled={disabled}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
       />
-      <div className="ch-composer-foot">
-        <span>{t.hint}</span>
-        {busy ? (
-          <Button variant="secondary" size="sm" onClick={onStop}>
-            <Square aria-hidden />
-            {t.stop}
-          </Button>
-        ) : (
-          <Button size="sm" type="submit" disabled={disabled || text.trim() === ""}>
-            <ArrowUp aria-hidden />
-            {t.send}
-          </Button>
-        )}
-      </div>
+      {busy ? (
+        <button type="button" className="ch-send" aria-label={t.stop} onClick={onStop}>
+          <Square aria-hidden />
+        </button>
+      ) : (
+        <button
+          type="submit"
+          className="ch-send"
+          aria-label={t.send}
+          disabled={disabled || text.trim() === ""}
+        >
+          <ArrowUp aria-hidden />
+        </button>
+      )}
     </form>
   );
 }

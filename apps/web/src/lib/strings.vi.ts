@@ -179,8 +179,6 @@ export const strings = {
     threadLoadError: "Không mở được hội thoại này.",
     threadMissing: "Hội thoại này không còn nữa.",
     empty: {
-      title: "Hỏi gì về tin đã gom?",
-      body: "radard tìm trong các sự kiện đã lưu và ghi rõ nguồn cho từng ý.",
       examples: [
         "Tuần này có gì mới về chạy LLM cục bộ?",
         "Tóm tắt các tin tôi đã thích trong 30 ngày qua",
@@ -191,7 +189,6 @@ export const strings = {
       placeholder: "Hỏi về tin tức của bạn",
       send: "Gửi",
       stop: "Dừng",
-      hint: "Enter để gửi, Shift+Enter để xuống dòng",
     },
     roles: { user: "Bạn", assistant: "radard" },
     thinking: "Đang trả lời",

@@ -7,7 +7,7 @@ import { formatUsd, minutesUntil, splitMinutes } from "../../lib/chat-format.ts"
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { ShellPanel, useShellPanel } from "../../shell/app-shell.tsx";
-import { Button, State } from "../../ui/index.ts";
+import { Button } from "../../ui/index.ts";
 import { type ChatErrorInfo, describeChatError, transportFetch } from "./chat-client.ts";
 import { latestCitations } from "./chat-parts.ts";
 import { CitationsPanel } from "./citations-panel.tsx";
@@ -126,22 +126,19 @@ export function ChatSession({
       <div className="ch-main">
         <div className="ch-scroll" ref={scroll.ref} onScroll={scroll.onScroll}>
           {chat.messages.length === 0 ? (
-            <State title={t.empty.title}>
-              {t.empty.body}
-              <ul className="ch-examples">
-                {t.empty.examples.map((ex) => (
-                  <li key={ex}>
-                    <button
-                      type="button"
-                      disabled={blocked}
-                      onClick={() => void chat.sendMessage({ text: ex })}
-                    >
-                      {ex}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </State>
+            <ul className="ch-examples">
+              {t.empty.examples.map((ex) => (
+                <li key={ex}>
+                  <button
+                    type="button"
+                    disabled={blocked}
+                    onClick={() => void chat.sendMessage({ text: ex })}
+                  >
+                    {ex}
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : (
             <div className="ch-thread-msgs">
               {chat.messages.map((m) => (
@@ -172,21 +169,19 @@ export function ChatSession({
               onRetry={() => {}}
             />
           ) : null}
-          <div className="ch-foot-row">
-            <Composer
-              busy={busy}
-              disabled={blocked}
-              onSend={(text) => void chat.sendMessage({ text })}
-              onStop={() => void chat.stop()}
-            />
-            <span className="ch-sources-btn">
-              <Button variant="secondary" size="sm" onClick={() => panel.setOpen(true)}>
-                <PanelRight aria-hidden />
-                {t.citations.toggle(citations.length)}
-              </Button>
-            </span>
-          </div>
+          <Composer
+            busy={busy}
+            disabled={blocked}
+            onSend={(text) => void chat.sendMessage({ text })}
+            onStop={() => void chat.stop()}
+          />
         </div>
+        <span className="ch-sources-btn">
+          <Button variant="secondary" size="sm" onClick={() => panel.setOpen(true)}>
+            <PanelRight aria-hidden />
+            {t.citations.toggle(citations.length)}
+          </Button>
+        </span>
       </div>
       <ShellPanel>
         <CitationsPanel
