@@ -20,7 +20,7 @@ Ngày 10/12/2026. Nguồn: `radard-thiet-ke.html` (tab Tính năng & Agent, Dữ
 | # | Spec nói gì | Điều chỉnh | Vì sao | Đánh đổi |
 |---|---|---|---|---|
 | 1 | Tìm kết hợp từ khoá + ngữ nghĩa (RRF) | Làm nền tìm kiếm trước hết: thêm cột tsvector sinh tự động + GIN trên `doc_text`; phần vector dùng luôn HNSW của `events.centroid` (đã có), không dựng thêm chỉ mục vector | Không có full-text thì mọi tool của agent mù về từ khoá; 92% sự kiện chỉ một tài liệu nên centroid ≈ vector tài liệu | Không tìm được trong tài liệu thứ hai trở đi của sự kiện nhiều tài liệu bằng vector (chỉ bằng từ khoá). Chấp nhận |
-| 2 | 10 tool trong bảng agent harness | Thêm 1 tool đọc `my_history(window, kind)`: tin đã hiện, 👍/👎 và lý do L của hồ sơ trong phiên | Câu hỏi "cái nào hợp stack của tôi" cần dữ liệu cá nhân; spec chỉ có `remember` (ghi) | Thêm một bề mặt dữ liệu cá nhân; `profile_id` lấy từ phiên, không bao giờ từ tham số model |
+| 2 | 10 tool trong bảng agent harness | Thêm 1 tool đọc `get_feed(since, until, feedback)`: tin đã hiện, 👍/👎 và lý do L của hồ sơ trong phiên | Câu hỏi "cái nào hợp stack của tôi" cần dữ liệu cá nhân; spec chỉ có `remember` (ghi) | Thêm một bề mặt dữ liệu cá nhân; `profile_id` lấy từ phiên, không bao giờ từ tham số model |
 | 3 | Không có bảng hội thoại | Thêm `chat_threads`, `chat_messages` theo hồ sơ | Hỏi tiếp cần ngữ cảnh; eval và đo chi phí cần lưu | Thêm hai bảng |
 | 4 | Tuần 6–7 làm trọn mô hình tri thức | Chia hai giai đoạn: A = sổ thực thể + alias + mention + nhận diện (có eval 150 cặp); B = quan hệ và thuộc tính từ nguồn chính chủ/kỹ thuật. Chỉ làm B nếu A qua eval và agent cần | Rủi ro lớn nhất của spec là gộp nhầm thực thể; đo A trước khi tốn tiền cho B | Trang thực thể đầy đủ và graph đến muộn hơn |
 | 5 | Trích xuất mention cho "tài liệu qua lọc" (~300/ngày) | Chỉ chạy cho sự kiện trong `candidate_pool` (qua cổng, ~135/ngày); backfill 28 ngày (~3.300 sự kiện) | Cổng chủ đề đã thay cho bộ lọc cosine; rẻ hơn | Thực thể của tin ngoài sở thích của bạn không có trong sổ |
@@ -35,7 +35,7 @@ Giữ nguyên: agent chỉ đọc kho; tool ghi cần xác nhận; số liệu l
 | Giai đoạn | Việc | Ai làm | Xong khi |
 |---|---|---|---|
 | P0 | Bộ 30 câu eval + ontology v1 (mục 5) | Claude (coordinator) | Chủ dự án duyệt danh sách |
-| P1 | Nền tìm kiếm (migration tsvector+GIN) và lớp tool: `search`, `get_event`, `timeline`, `trend`, `compare`, `read_source`, `my_history` | Sonnet, worktree riêng, DB test riêng | Test từng tool trên dữ liệu cố định qua; eval chạy được từ CLI |
+| P1 | Nền tìm kiếm (migration tsvector+GIN) và lớp tool: `search`, `get_event`, `timeline`, `trend`, `read_source`, `get_feed` (không có `compare` ở v1) | Sonnet, worktree riêng, DB test riêng | Test từng tool trên dữ liệu cố định qua; eval chạy được từ CLI |
 | P2 | Endpoint chat (SSE, AI SDK, trần chi phí, bảng hội thoại) và lệnh `agent eval` | Sonnet, sau P1 | Eval 30 câu có điểm; quyết định Haiku hay Sonnet |
 | P3 | Giao diện web chat | Cần chủ dự án: worktree `ui-design-system` đang dở của bạn | Hỏi và nhận câu trả lời có trích dẫn bấm được |
 | P4 | Tri thức giai đoạn A: migration sổ thực thể, job trích xuất, nhận diện, backfill, eval 150 cặp | Claude thiết kế schema, Sonnet làm | F1 nhận diện đạt ngưỡng chủ dự án chốt |

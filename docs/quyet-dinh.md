@@ -9,6 +9,15 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Bộ tool của chatbot v1, streaming, giao việc giao diện
+
+- **Bỏ `compare` khỏi v1** (spec có): agent so sánh hai thứ bằng `trend` và `search` hai lần, phần nội dung do model viết; `compare` thêm lại khi có mô hình tri thức, làm bảng thuộc tính của hai thực thể. Lý do: chỉ làm giúp phần đếm, thừa một tool thì model dễ chọn nhầm.
+- **Thêm `get_feed(since, until, feedback)`** (spec không có; đặt tên theo kiểu `get_event`, bỏ tiền tố `my_`). Đọc tin đã hiện cho hồ sơ trong phiên, kèm phản hồi và lý do L.
+- **Tham số thời gian là ngày ISO** (`since`, `until`), không nhận "30 ngày" hay "tuần này"; ngày hiện tại đưa vào prompt mỗi lượt. `bucket` nhận `day|week|month`.
+- **Streaming ngay từ đầu** bằng AI SDK 7 (UI message stream, `useChat` ở client). Hợp đồng API ở `docs/chatbot-api.md`.
+- **Giao diện web chat do session `radard-ui` làm**, theo hợp đồng trên; backend do coordinator và sub-agent làm.
+- **v1 chỉ dành cho chủ dự án** (middleware owner-only sẵn có); mở cho hồ sơ khác khi trần chi phí theo hồ sơ chạy ổn. Chi tiết nhỏ, coordinator quyết.
+
 ## 10/12/2026 · Điều chỉnh so với thiết kế gốc cho agent và tri thức
 
 Chủ dự án yêu cầu "suy nghĩ kỹ và điều chỉnh nếu tốt hơn". Tám điều chỉnh (tìm kiếm full-text trước, tool `my_history`, bảng hội thoại, tri thức chia hai giai đoạn, trích xuất chỉ cho sự kiện qua cổng, eval bằng máy với đáp án từ SQL, trần chi phí chat theo hồ sơ, SQL của tool chỉ đọc) được ghi cùng lý do và đánh đổi ở `docs/ke-hoach-agent-tri-thuc.md` mục 2. Nguyên tắc gốc giữ nguyên.
