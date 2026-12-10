@@ -163,8 +163,15 @@ export const strings = {
       retry: "Thử lại",
     },
   },
-  noProfile: "Tài khoản này chưa có hồ sơ. Hãy liên hệ người quản lý radard.",
-  genericError: "Có lỗi xảy ra. Hãy tải lại trang.",
+  errorPage: {
+    title: "Không tải được trang",
+    body: "Máy chủ chưa phản hồi. Bạn thử lại sau ít phút.",
+    retry: "Thử lại",
+  },
+  noProfilePage: {
+    title: "Tài khoản chưa có hồ sơ",
+    body: "Hãy liên hệ người quản lý radard.",
+  },
   chat: {
     title: "Hỏi Sonar",
     newChat: "Trò chuyện mới",

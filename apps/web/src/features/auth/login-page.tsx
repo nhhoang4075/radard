@@ -11,32 +11,34 @@ export function LoginPage({ error }: { error?: string }) {
   const list = providers.data?.providers ?? [];
   return (
     <main className="auth-page">
-      <Logo size={44} />
-      <h1>{strings.appName}</h1>
-      <p className="rd-muted">{strings.login.prompt}</p>
-      {error ? (
-        <p role="alert" className="auth-error">
-          {strings.login.errors[error] ?? strings.login.failed}
-        </p>
-      ) : null}
-      {providers.isError ? (
-        <p role="alert" className="auth-error">
-          {strings.login.unavailable}
-        </p>
-      ) : null}
-      <div className="auth-stack">
-        {list.map((id) => (
-          <Button
-            key={id}
-            variant="secondary"
-            onClick={() => void authClient.signIn.social({ provider: id, callbackURL: "/" })}
-          >
-            {strings.login.with(strings.providerNames[id] ?? id)}
-          </Button>
-        ))}
-        {providers.isSuccess && list.length === 0 ? (
-          <p className="rd-muted">{strings.login.noProvider}</p>
+      <div className="auth-card">
+        <Logo size={44} />
+        <h1>{strings.appName}</h1>
+        <p className="rd-muted">{strings.login.prompt}</p>
+        {error ? (
+          <p role="alert" className="auth-error">
+            {strings.login.errors[error] ?? strings.login.failed}
+          </p>
         ) : null}
+        {providers.isError ? (
+          <p role="alert" className="auth-error">
+            {strings.login.unavailable}
+          </p>
+        ) : null}
+        <div className="auth-stack">
+          {list.map((id) => (
+            <Button
+              key={id}
+              variant="secondary"
+              onClick={() => void authClient.signIn.social({ provider: id, callbackURL: "/" })}
+            >
+              {strings.login.with(strings.providerNames[id] ?? id)}
+            </Button>
+          ))}
+          {providers.isSuccess && list.length === 0 ? (
+            <p className="rd-muted">{strings.login.noProvider}</p>
+          ) : null}
+        </div>
       </div>
     </main>
   );
