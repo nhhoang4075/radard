@@ -510,7 +510,9 @@ describe("một lượt mỗi hồ sơ", () => {
     const { app, model } = chatApp([{ tool: { name: "search", input: { query: "gguf" } } }], {
       dailyBudgetUsd: 0.002,
     });
-    await chunks(await post(app, hOwner, ask("gguf?")));
+    const cs = await chunks(await post(app, hOwner, ask("gguf?")));
+    expect(cs.find((c) => c.type === "data-notice")?.data.kind).toBe("budget_low");
+    expect(JSON.stringify(await db.select().from(chatMessages))).toContain("budget_low");
     expect(model.doStreamCalls).toHaveLength(2);
     expect((await post(app, hOwner, ask("tiếp"))).status).toBe(429);
   });

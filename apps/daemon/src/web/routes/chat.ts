@@ -204,7 +204,7 @@ function answerRelay(write: (chunk: UIMessageChunk) => void) {
     }
   };
   /** After the answer: the sources of the citations that stayed, and a notice when any was removed. */
-  const finish = async (db: Database) => {
+  const finish = async (db: Database, cutByBudget: boolean) => {
     endText();
     const check = checkCitations(answer, toolResults);
     const items = await citationItems(db, check.cited);
@@ -216,6 +216,15 @@ function answerRelay(write: (chunk: UIMessageChunk) => void) {
         data: {
           kind: "unverified",
           text: `Đã gỡ ${removed} trích dẫn không có trong kết quả tool; ý tương ứng chưa được kiểm chứng.`,
+        },
+      });
+    }
+    if (cutByBudget) {
+      send({
+        type: "data-notice",
+        data: {
+          kind: "budget_low",
+          text: "Câu trả lời bị cắt vì đã chạm trần chi phí hôm nay.",
         },
       });
     }
@@ -258,6 +267,8 @@ async function answerResponse(a: AnswerInput): Promise<Response> {
       const write = (chunk: UIMessageChunk) =>
         writer.write(chunk as Parameters<typeof writer.write>[0]);
       const answer = answerRelay(write);
+      // Set only when the cap ended a loop that still wanted another model call.
+      let cutByBudget = false;
       try {
         write({ type: "start", messageId: a.answerId });
         if (a.newThread) write({ type: "data-thread", data: a.newThread });
@@ -269,7 +280,11 @@ async function answerResponse(a: AnswerInput): Promise<Response> {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           abortSignal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
           onCall: (u) => addUsage(a.db, { messageId: a.answerId, profileId: a.profileId, ...u }),
-          shouldStop: a.overBudget,
+          shouldStop: async () => {
+            const over = await a.overBudget();
+            if (over) cutByBudget = true;
+            return over;
+          },
         });
         const chunks = toUIMessageStream({
           stream: result.stream,
@@ -281,7 +296,7 @@ async function answerResponse(a: AnswerInput): Promise<Response> {
           onError: errorText,
         }) as ReadableStream<UIMessageChunk>;
         for await (const chunk of chunks) answer.relay(chunk);
-        await answer.finish(a.db);
+        await answer.finish(a.db, cutByBudget);
         write({ type: "finish" });
       } catch (err) {
         log.error("trả lời chat lỗi", { error: err instanceof Error ? err.name : "unknown" });
