@@ -9,7 +9,6 @@ import { safeUrl } from "../../lib/url.ts";
 import { Badge, State } from "../../ui/index.ts";
 import { ActivityChart } from "./activity-chart.tsx";
 import { AppLink } from "./app-link.tsx";
-import { Disclosure } from "./disclosure.tsx";
 import { headlineMentions, roleActivity, showsStance, sortTimeline } from "./entity-view.ts";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
 import { LoadingRows } from "./loading.tsx";
@@ -55,23 +54,18 @@ function MentionRow({ m }: { m: Mention }) {
 
 function WhoSays({ events }: { events: readonly EntityEvent[] }) {
   const t = strings.knowledge;
+  // The headline mention of each role comes first, then the rest, all in one block that scrolls.
   const { first, rest } = headlineMentions(events);
-  const rows = (list: readonly Mention[]) => (
-    <div className="kn-scroll">
-      <ul className="kn-says">
-        {list.map((m) => (
-          <MentionRow key={m.documentId} m={m} />
-        ))}
-      </ul>
-    </div>
-  );
   return (
     <section className="kn-card">
       <h2 className="rd-label">{t.whoSays}</h2>
-      {rows(first)}
-      {rest.length > 0 ? (
-        <Disclosure label={t.moreMentions(rest.length)}>{rows(rest)}</Disclosure>
-      ) : null}
+      <div className="kn-scroll">
+        <ul className="kn-says">
+          {[...first, ...rest].map((m) => (
+            <MentionRow key={m.documentId} m={m} />
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
