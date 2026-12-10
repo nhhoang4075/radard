@@ -159,7 +159,7 @@ function eventFilter(o: {
       where ed2.event_id = e.id and (${sql.join(
         sourcePrefixes(o.source).map((p) => sql`starts_with(lower(s2.name), ${p})`),
         sql` or `,
-      )})))`);
+      )}))`);
   }
   return sql.join(c, sql` and `);
 }
