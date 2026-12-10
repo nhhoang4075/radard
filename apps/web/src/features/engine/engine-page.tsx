@@ -44,6 +44,55 @@ function detailOf(id: string | null, layers: Layer[], d: EngineData): Detail | n
   return null;
 }
 
+function LayerBox({
+  layer,
+  picked,
+  onPick,
+}: {
+  layer: Layer;
+  picked: string | null;
+  onPick(id: string): void;
+}) {
+  return (
+    <section className="en-layer" aria-label={layer.name} data-branch={layer.branch || undefined}>
+      <header>
+        <b>{layer.name}</b>
+        <Badge status={layer.status}>{layer.statusText}</Badge>
+        <span className="en-io">{layer.io}</span>
+      </header>
+      <div className="en-flow">
+        {layer.blocks.map((b, j) => (
+          <Fragment key={b.id}>
+            {j > 0 ? <span className={b.side ? "en-gap" : "en-arrow"} aria-hidden="true" /> : null}
+            <button
+              type="button"
+              className="en-block"
+              aria-pressed={picked === b.id}
+              data-side={b.side || undefined}
+              onClick={() => onPick(b.id)}
+            >
+              <span className="en-tags">
+                <span className="en-kind" data-g={b.kind}>
+                  {t.kinds[b.kind]}
+                </span>
+                {b.model ? (
+                  <span className="en-model">{b.grey ? t.modelGrey : t.model}</span>
+                ) : null}
+                {b.side ? <span className="en-model">{t.parallel}</span> : null}
+              </span>
+              <span className="en-name">{b.name}</span>
+              <small>{b.sub}</small>
+            </button>
+          </Fragment>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Feedback on the digest steers the next ranking: these layers are drawn inside one return loop. */
+const LOOP = ["rank", "feed", "digest"];
+
 function Canvas({
   layers,
   picked,
@@ -54,6 +103,20 @@ function Canvas({
   onPick(id: string): void;
 }) {
   const { box, world, view, fit, zoom } = useCanvas(true);
+  // The line under a layer leads to the next one; it is dashed into a side branch.
+  const draw = (layer: Layer) => {
+    const next = layers[layers.indexOf(layer) + 1];
+    return (
+      <Fragment key={layer.id}>
+        <LayerBox layer={layer} picked={picked} onPick={onPick} />
+        {next ? (
+          <div className="en-line" data-branch={next.branch || undefined}>
+            <span>{next.branch ? t.afterDigest : layer.out}</span>
+          </div>
+        ) : null}
+      </Fragment>
+    );
+  };
   return (
     <div ref={box} className="en-canvas" role="application" aria-label={t.canvas}>
       <div
@@ -61,44 +124,14 @@ function Canvas({
         className="en-world"
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
       >
-        {layers.map((layer, i) => (
-          <Fragment key={layer.id}>
-            <section className="en-layer" aria-label={layer.name}>
-              <header>
-                <b>{layer.name}</b>
-                <Badge status={layer.status}>{layer.statusText}</Badge>
-                <span className="en-io">{layer.io}</span>
-              </header>
-              <div className="en-flow">
-                {layer.blocks.map((b, j) => (
-                  <Fragment key={b.id}>
-                    {j > 0 ? <span className="en-arrow" aria-hidden="true" /> : null}
-                    <button
-                      type="button"
-                      className="en-block"
-                      aria-pressed={picked === b.id}
-                      onClick={() => onPick(b.id)}
-                    >
-                      <span className="en-tags">
-                        <span className="en-kind" data-g={b.kind}>
-                          {t.kinds[b.kind]}
-                        </span>
-                        {b.model ? <span className="en-model">{t.model}</span> : null}
-                      </span>
-                      <span className="en-name">{b.name}</span>
-                      <small>{b.sub}</small>
-                    </button>
-                  </Fragment>
-                ))}
-              </div>
-            </section>
-            {i < layers.length - 1 ? (
-              <div className="en-line">
-                <span>{layer.out}</span>
-              </div>
-            ) : null}
-          </Fragment>
-        ))}
+        {layers.filter((l) => !LOOP.includes(l.id) && !l.branch).map(draw)}
+        <div className="en-loop">
+          <span className="en-back" aria-hidden="true">
+            <span>{t.loop}</span>
+          </span>
+          {layers.filter((l) => LOOP.includes(l.id)).map(draw)}
+        </div>
+        {layers.filter((l) => l.branch).map(draw)}
       </div>
       <div className="en-tools">
         <IconButton quiet label={t.zoomOut} onClick={() => zoom(1 / 1.2)}>

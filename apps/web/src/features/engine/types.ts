@@ -49,7 +49,12 @@ export type EngineData = {
     selected: number | null;
     feedFloor: number | null;
     ms: number | null;
+    /** Events scored against the scoring guide (L), and events whose signals were refreshed. Optional. */
+    taste?: { scored: number } | null;
+    signals?: { refreshed: number } | null;
   };
+  /** Entity extraction, its own job after the digest. Optional: absent when the API does not report it. */
+  knowledge?: { enabled: boolean; mentions: number; entities: number } | null;
   digest: {
     status: "sending" | "sent" | "failed";
     sentAt: string | null;

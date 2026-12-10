@@ -62,3 +62,12 @@ Bản mẫu có các ô sau nhưng hệ thống chưa ghi lại số liệu, nê
 - Thời gian chạy của từng khối (chỉ có `rank.ms`).
 
 Các giá trị cấu hình cố định (ngưỡng gộp, giới hạn số tin, lịch chạy chung) không nằm trong API này.
+
+## Optional fields for the flow diagram (10/12)
+
+All optional; the page leaves a value out when the field is missing or null.
+
+- `rank.taste: { scored: number } | null`: events of the window that got an L score (`event_llm_scores`).
+- `rank.signals: { refreshed: number } | null`: events past the topic gate whose signals were refreshed before ranking.
+- `knowledge: { enabled: boolean, mentions: number, entities: number } | null`: `enabled` = `KNOWLEDGE_EXTRACT=1`; counts of
+  what extraction wrote in the window.

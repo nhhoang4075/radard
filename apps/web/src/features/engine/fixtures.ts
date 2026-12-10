@@ -44,7 +44,10 @@ export const engineDay = (date = "2026-12-10"): EngineData => ({
     selected: 15,
     feedFloor: 0.59,
     ms: 2400,
+    taste: { scored: 22 },
+    signals: { refreshed: 22 },
   },
+  knowledge: { enabled: false, mentions: 0, entities: 0 },
   digest: { status: "sent", sentAt: "2026-12-10T00:00:12.000Z", planned: 8, sent: 7, error: null },
   feedback: { up: 2, down: 1 },
   llm: [
