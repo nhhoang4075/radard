@@ -137,7 +137,11 @@ export function SearchPage({
         {q.isSuccess ? <span className="sr-count">{t.count(hits.length)}</span> : null}
       </div>
 
-      {!search.q ? <State title={t.start.title}>{boldKeys(t.start.body)}</State> : null}
+      {!search.q ? (
+        <State title={t.start.title}>
+          <span>{boldKeys(t.start.body)}</span>
+        </State>
+      ) : null}
       {search.q && q.isPending ? (
         <ul className="sr-list" aria-busy="true" aria-label={t.loading}>
           {[0, 1, 2, 3].map((k) => (
