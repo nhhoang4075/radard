@@ -3,6 +3,7 @@ import { redirect } from "@tanstack/react-router";
 import { authClient, HttpError } from "../../lib/api.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Button } from "../../ui/index.ts";
+import { Logo } from "../../ui/logo/index.ts";
 import "./auth.css";
 import { sessionQuery } from "./use-session.ts";
 
@@ -22,20 +23,24 @@ export async function requireSession(queryClient: QueryClient) {
 /** Error for routes that need sign-in: 403 shows the no-profile message, otherwise a generic error. */
 export function SessionError({ error }: { error: unknown }) {
   const noProfile = error instanceof HttpError && error.status === 403;
+  const t = noProfile ? strings.noProfilePage : strings.errorPage;
   return (
     <main className="auth-page">
-      <h1>{strings.appName}</h1>
-      <p role="alert" className="auth-error">
-        {noProfile ? strings.noProfile : strings.genericError}
-      </p>
-      {noProfile ? (
-        <Button
-          variant="secondary"
-          onClick={() => void authClient.signOut().then(() => location.assign("/login"))}
-        >
-          {strings.home.signOut}
-        </Button>
-      ) : null}
+      <div className="auth-card" role="alert">
+        <Logo size={48} />
+        <h1>{t.title}</h1>
+        <p>{t.body}</p>
+        {noProfile ? (
+          <Button
+            variant="secondary"
+            onClick={() => void authClient.signOut().then(() => location.assign("/login"))}
+          >
+            {strings.home.signOut}
+          </Button>
+        ) : (
+          <Button onClick={() => location.reload()}>{strings.errorPage.retry}</Button>
+        )}
+      </div>
     </main>
   );
 }

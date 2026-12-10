@@ -13,7 +13,9 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as DesignRouteImport } from './routes/[_]design'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as DesignIndexRouteImport } from './routes/[_]design/index'
+import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
 
 const AppRoute = AppRouteImport.update({
@@ -35,9 +37,19 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChatRoute = AppChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AppRoute,
+} as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DesignRoute,
+} as any)
+const DesignChatRoute = DesignChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => DesignRoute,
 } as any)
 const DesignFeedRoute = DesignFeedRouteImport.update({
@@ -50,11 +62,15 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/_design': typeof DesignRouteWithChildren
   '/login': typeof LoginRoute
+  '/chat': typeof AppChatRoute
+  '/_design/chat': typeof DesignChatRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/': typeof DesignIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/chat': typeof AppChatRoute
+  '/_design/chat': typeof DesignChatRoute
   '/_design/feed': typeof DesignFeedRoute
   '/': typeof AppIndexRoute
   '/_design': typeof DesignIndexRoute
@@ -64,20 +80,31 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_design': typeof DesignRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/chat': typeof AppChatRoute
+  '/_design/chat': typeof DesignChatRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_app/': typeof AppIndexRoute
   '/_design/': typeof DesignIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/_design' | '/login' | '/_design/feed' | '/_design/'
+  fullPaths:
+    | '/'
+    | '/_design'
+    | '/login'
+    | '/chat'
+    | '/_design/chat'
+    | '/_design/feed'
+    | '/_design/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/_design/feed' | '/' | '/_design'
+  to: '/login' | '/chat' | '/_design/chat' | '/_design/feed' | '/' | '/_design'
   id:
     | '__root__'
     | '/_app'
     | '/_design'
     | '/login'
+    | '/_app/chat'
+    | '/_design/chat'
     | '/_design/feed'
     | '/_app/'
     | '/_design/'
@@ -119,11 +146,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/chat': {
+      id: '/_app/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AppChatRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_design/': {
       id: '/_design/'
       path: '/'
       fullPath: '/_design/'
       preLoaderRoute: typeof DesignIndexRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_design/chat': {
+      id: '/_design/chat'
+      path: '/chat'
+      fullPath: '/_design/chat'
+      preLoaderRoute: typeof DesignChatRouteImport
       parentRoute: typeof DesignRoute
     }
     '/_design/feed': {
@@ -137,21 +178,25 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppChatRoute: typeof AppChatRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppChatRoute: AppChatRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface DesignRouteChildren {
+  DesignChatRoute: typeof DesignChatRoute
   DesignFeedRoute: typeof DesignFeedRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
 const DesignRouteChildren: DesignRouteChildren = {
+  DesignChatRoute: DesignChatRoute,
   DesignFeedRoute: DesignFeedRoute,
   DesignIndexRoute: DesignIndexRoute,
 }

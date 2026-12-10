@@ -1,0 +1,19 @@
+.rd-logo {
+  display: block;
+  flex: none;
+}
+.rd-logo-outer,
+.rd-logo-inner {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.rd-logo-outer {
+  stroke: var(--rd-color-info);
+}
+.rd-logo-inner {
+  stroke: var(--rd-color-brand-a);
+}
+.rd-logo-dot {
+  fill: var(--rd-color-about);
+}

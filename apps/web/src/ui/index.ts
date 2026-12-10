@@ -5,6 +5,7 @@ export * from "./checkbox/index.ts";
 export * from "./chip/index.ts";
 export * from "./field/index.ts";
 export * from "./icon-button/index.ts";
+export * from "./logo/index.ts";
 export * from "./select/index.ts";
 export * from "./skeleton/index.ts";
 export * from "./state/index.ts";

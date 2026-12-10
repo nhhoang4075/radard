@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { requireSession, SessionError } from "../features/auth/require-session.tsx";
 import { useSession } from "../features/auth/use-session.ts";
 import { authClient } from "../lib/api.ts";
@@ -12,6 +12,7 @@ function Layout() {
   const { data } = useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const onChat = useRouterState({ select: (s) => s.location.pathname.startsWith("/chat") });
   const onSignOut = async () => {
     await authClient.signOut();
     queryClient.clear(); // drop cached data of the user who just signed out
@@ -19,7 +20,7 @@ function Layout() {
   };
   return (
     <AppShell
-      crumb={strings.nav.items.feed}
+      crumb={onChat ? strings.nav.items.chat : strings.nav.items.feed}
       sidebarFooter={
         <>
           <div>{data?.name ?? ""}</div>

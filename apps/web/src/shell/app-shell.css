@@ -42,10 +42,6 @@
   width: 22px;
   height: 22px;
   flex: none;
-  border-radius: 50%;
-  border: 3px solid var(--rd-color-brand-a);
-  background: var(--rd-color-surface-panel);
-  outline: 1px solid var(--rd-color-brand-b);
 }
 .rd-side-toggle {
   margin-left: auto;

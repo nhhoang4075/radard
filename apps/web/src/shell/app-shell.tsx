@@ -5,6 +5,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import { strings } from "../lib/strings.vi.ts";
 import { IconButton } from "../ui/icon-button/index.ts";
+import { Logo } from "../ui/logo/index.ts";
 import { Tooltip } from "../ui/tooltip/index.ts";
 import "./app-shell.css";
 import { NAV_ITEMS } from "./nav-items.ts";
@@ -72,7 +73,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <span className="rd-brand">
-      <i aria-hidden="true" />
+      <i>
+        <Logo />
+      </i>
       <span className="rd-nav-label">{strings.appName}</span>
     </span>
   );
