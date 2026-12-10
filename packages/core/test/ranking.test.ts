@@ -199,18 +199,19 @@ describe("components", () => {
     expect(components(e, base, cfg, start, new Set(["arxiv/x"])).N).toBe(0);
   });
 
-  test("hệ số mặc định theo quyết định 09/12/2026 (học từ phản hồi), tổng bằng 1 và mỗi hệ số ≥ 0,02", () => {
+  test("hệ số mặc định theo quyết định 10/12/2026 (thêm L), tổng bằng 1 và mỗi hệ số ≥ 0,02", () => {
     expect(DEFAULT_RANK_CONFIG.weights).toEqual({
-      R: 0.354,
-      P: 0.195,
-      C: 0.154,
-      A: 0.118,
+      R: 0.28,
+      P: 0.156,
+      C: 0.123,
+      A: 0.094,
       F: 0.02,
-      U: 0.159,
+      U: 0.127,
+      L: 0.2,
     });
     const w = DEFAULT_RANK_CONFIG.weights;
     for (const v of Object.values(w)) expect(v).toBeGreaterThanOrEqual(0.02);
-    expect(w.R + w.P + w.C + w.A + w.F + w.U).toBeCloseTo(1, 12);
+    expect(w.R + w.P + w.C + w.A + w.F + w.U + w.L).toBeCloseTo(1, 12);
   });
 
   test("tham số gom cụm gu: τ = 1,4, trần 6, tối thiểu 3, nửa đời 60 ngày, bỏ < 0,1", () => {
@@ -224,18 +225,28 @@ describe("components", () => {
     });
   });
 
-  test("S với trọng số mặc định (09/12/2026)", () => {
-    const c = { R: 1, P: 0.5, C: 0, A: 0.6, F: 1, U: 0, N: 1, topicId: 1, sourceId: 1 };
-    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(
-      0.354 + 0.0975 + 0.0708 + 0.02,
-      12,
-    );
+  test("S khi có L: L = 1 hơn L = 0 đúng w_L·N", () => {
+    const c = { R: 1, P: 0.5, C: 0, A: 0.6, F: 1, U: 0.4, N: 0.8, topicId: 1, sourceId: 1 };
+    const hi = scoreOf({ ...c, L: 1, documentId: null }, cfg);
+    const lo = scoreOf({ ...c, L: 0, documentId: null }, cfg);
+    expect(hi - lo).toBeCloseTo(cfg.weights.L * 0.8, 12);
+    const w = cfg.weights;
+    expect(lo).toBeCloseTo(0.8 * (w.R + 0.5 * w.P + 0.6 * w.A + w.F + 0.4 * w.U), 12);
   });
 
-  test("S cộng 0,159·U", () => {
-    const c = { R: 0, P: 0, C: 0, A: 0, F: 0, U: 0.8, N: 1, topicId: 1, sourceId: 1 };
-    expect(scoreOf({ ...c, documentId: null }, cfg)).toBeCloseTo(0.1272, 12);
-    expect(scoreOf({ ...c, N: 0, documentId: null }, cfg)).toBe(0);
+  test("S khi L = null: sáu hệ số cũ chia lại cho (1 − w_L), không bịa L trung tính", () => {
+    const c = { R: 1, P: 0.5, C: 0, A: 0.6, F: 1, U: 0.4, N: 1, topicId: 1, sourceId: 1 };
+    const w = cfg.weights;
+    const six = w.R + 0.5 * w.P + 0.6 * w.A + w.F + 0.4 * w.U;
+    expect(scoreOf({ ...c, L: null, documentId: null }, cfg)).toBeCloseTo(six / (1 - w.L), 12);
+    expect(scoreOf({ ...c, L: null, N: 0, documentId: null }, cfg)).toBe(0);
+  });
+
+  test("components lấy L từ bảng tra theo eventId; không có thì null", () => {
+    const e = ev(7, [doc(1, 1, "a", 0.8)]);
+    expect(components(e, base, cfg, start, new Set()).L).toBeNull();
+    expect(components(e, base, cfg, start, new Set(), [], new Map([[7, 0.75]])).L).toBe(0.75);
+    expect(components(e, base, cfg, start, new Set(), [], new Map([[8, 1]])).L).toBeNull();
   });
 
   test("U = 0 khi không có cụm; U = interestScore của vector tài liệu khi có cụm active", () => {
@@ -261,7 +272,7 @@ describe("components", () => {
 function cand(id: number, S: number, sourceId = 1, R = 0.9): Scored {
   return {
     event: ev(id, []),
-    c: { R, P: 0, C: 0, A: 0, F: 0, U: 0, N: 1, topicId: 1, sourceId, documentId: null },
+    c: { R, P: 0, C: 0, A: 0, F: 0, U: 0, L: null, N: 1, topicId: 1, sourceId, documentId: null },
     S,
   };
 }

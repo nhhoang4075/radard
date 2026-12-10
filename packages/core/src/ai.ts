@@ -48,6 +48,16 @@ export interface LlmProvider {
     system?: string;
     prompt: string;
     maxOutputTokens?: number;
+    /** `false` turns model thinking off (needed for the taste score: a thinking model returns empty text on small budgets). */
+    thinking?: false;
+    /** Sampling temperature; absent keeps the provider default. */
+    temperature?: number;
+    /** Receives the measured usage of this one call (cost is null when the adapter could not price it). */
+    onUsage?: (usage: {
+      inputTokens: number;
+      outputTokens: number;
+      costUsd: number | null;
+    }) => void;
   }): Promise<string>;
 }
 

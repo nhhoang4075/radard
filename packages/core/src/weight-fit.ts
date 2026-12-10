@@ -17,7 +17,7 @@
  */
 import { DEFAULT_WEIGHT_CAP } from "./selection-sim.ts";
 
-export const WEIGHT_KEYS = ["R", "P", "C", "A", "F", "U"] as const;
+export const WEIGHT_KEYS = ["R", "P", "C", "A", "F", "U", "L"] as const;
 export type WeightKey = (typeof WEIGHT_KEYS)[number];
 export type Weights = Record<WeightKey, number>;
 
@@ -31,7 +31,7 @@ export const PAIR_TYPE_WEIGHT: Readonly<Record<PairKind, number>> = {
   "none>dislike": 0.3,
 };
 
-/** One training example: the features x = N·(R, P, C, A, F, U) of the better and the worse item, in `WEIGHT_KEYS` order. */
+/** One training example: the features x = N·(R, P, C, A, F, U, L) of the better and the worse item, in `WEIGHT_KEYS` order. */
 export interface FitPair {
   /** Day of the snapshot: the unit that leave-one-day-out holds out. */
   day: string;
@@ -73,7 +73,7 @@ export function vectorToWeights(v: readonly number[]): Weights {
   return out;
 }
 
-/** Projects w onto { w_k ≥ ε, Σ w_k = 1 } by alternating the two constraints (converges in a few rounds for 6 weights). */
+/** Projects w onto { w_k ≥ ε, Σ w_k = 1 } by alternating the two constraints (converges in a few rounds for 7 weights). */
 export function projectWeights(w: readonly number[], epsilon = DEFAULT_EPSILON): number[] {
   let v = [...w];
   for (let round = 0; round < 50; round++) {

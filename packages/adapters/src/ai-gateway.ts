@@ -22,6 +22,7 @@ import {
   embedMany,
   experimental_decide,
   generateText,
+  type LanguageModel,
 } from "ai";
 import type { PriceBook, TokenUsage } from "./gateway-pricing.ts";
 
@@ -155,44 +156,62 @@ export function gatewayEmbedding(opts: {
 }
 
 export function gatewayLlm(opts: {
-  model: string;
+  /** `provider/model` id, or an AI SDK model object (tests use the mock model of `ai/test`). */
+  model: LanguageModel;
   sink: UsageSink;
   /** Fallback when Gateway does not report the cost. */
   priceBook?: PriceBook;
 }): LlmProvider {
+  const modelId = typeof opts.model === "string" ? opts.model : opts.model.modelId;
   return {
     provider: PROVIDER,
-    model: opts.model,
-    async generateText({ task, system, prompt, maxOutputTokens }) {
+    model: modelId,
+    async generateText({ task, system, prompt, maxOutputTokens, thinking, temperature, onUsage }) {
       const started = Date.now();
       try {
-        const res = await generateText({ model: opts.model, system, prompt, maxOutputTokens });
+        const res = await generateText({
+          model: opts.model,
+          system,
+          prompt,
+          maxOutputTokens,
+          // Optional settings are added only when requested, so existing calls are unchanged.
+          ...(temperature === undefined ? {} : { temperature }),
+          ...(thinking === false
+            ? { providerOptions: { anthropic: { thinking: { type: "disabled" } } } }
+            : {}),
+        });
         const input = res.usage.inputTokens ?? 0;
         const output = res.usage.outputTokens ?? 0;
+        const cost = await costOf(
+          res.providerMetadata,
+          modelId,
+          {
+            input,
+            cacheRead: res.usage.inputTokenDetails?.cacheReadTokens ?? 0,
+            cacheWrite: res.usage.inputTokenDetails?.cacheWriteTokens ?? 0,
+            output,
+          },
+          opts.priceBook,
+        );
         await opts.sink({
           task,
           provider: PROVIDER,
-          model: opts.model,
+          model: modelId,
           inputTokens: input,
           outputTokens: output,
           reasoningTokens: res.usage.outputTokenDetails.reasoningTokens ?? 0,
-          ...(await costOf(
-            res.providerMetadata,
-            opts.model,
-            {
-              input,
-              cacheRead: res.usage.inputTokenDetails?.cacheReadTokens ?? 0,
-              cacheWrite: res.usage.inputTokenDetails?.cacheWriteTokens ?? 0,
-              output,
-            },
-            opts.priceBook,
-          )),
+          ...cost,
           latencyMs: Date.now() - started,
           ok: true,
         });
+        onUsage?.({
+          inputTokens: input,
+          outputTokens: output,
+          costUsd: cost.costSource === "unknown" ? null : cost.costUsd,
+        });
         return res.text;
       } catch (err) {
-        await opts.sink(failure(task, opts.model, started, err));
+        await opts.sink(failure(task, modelId, started, err));
         throw err;
       }
     },

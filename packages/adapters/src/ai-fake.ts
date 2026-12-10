@@ -55,14 +55,22 @@ export function fakeEmbedding(opts: { dimensions: number; sink?: UsageSink }): E
  * into `sink`, like the real adapter.
  */
 export function fakeLlm(opts: {
-  reply: (prompt: string, system?: string) => string | Promise<string>;
+  reply: (
+    prompt: string,
+    system?: string,
+    opts?: { thinking?: false; temperature?: number; maxOutputTokens?: number },
+  ) => string | Promise<string>;
   sink?: UsageSink;
 }): LlmProvider {
   return {
     provider: "fake",
     model: "fake-llm",
-    async generateText({ task, system, prompt }) {
-      const text = await opts.reply(prompt, system);
+    async generateText({ task, system, prompt, thinking, temperature, maxOutputTokens, onUsage }) {
+      const text = await opts.reply(prompt, system, {
+        ...(thinking === undefined ? {} : { thinking }),
+        ...(temperature === undefined ? {} : { temperature }),
+        ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+      });
       await opts.sink?.({
         task,
         provider: "fake",
@@ -74,6 +82,7 @@ export function fakeLlm(opts: {
         latencyMs: 0,
         ok: true,
       });
+      onUsage?.({ inputTokens: prompt.length, outputTokens: text.length, costUsd: 0 });
       return text;
     },
   };

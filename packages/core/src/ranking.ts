@@ -113,7 +113,7 @@ export interface Baselines {
 }
 
 export interface RankConfig {
-  weights: { R: number; P: number; C: number; A: number; F: number; U: number };
+  weights: { R: number; P: number; C: number; A: number; F: number; U: number; L: number };
   /**
    * Gate: only events with R ≥ this threshold are considered ("does it belong to your topics?"). Events with R in the
    * `decision` zone are asked of the decision model instead of this rule; the rule is only used when the model cannot be asked.
@@ -191,11 +191,10 @@ const FEED_MAX_PER_SOURCE = 10;
 
 /** Starting constants (xep-hang.html), not yet validated: retune after the first week using 👍/👎. */
 export const DEFAULT_RANK_CONFIG: Omit<RankConfig, "priors"> = {
-  // Owner decision 09/12/2026: weights learned by `weights fit` (pairwise, IPW, anchor lambda = 2 chosen by
-  // leave-one-day-out CV, w >= 0.02, sum = 1) replace the 10/11/2026 starting values
-  // (0.36/0.225/0.135/0.09/0.09/0.10). The fit did not beat the old weights on held-out days (small data:
-  // 47 likes, ~14 dislikes); the owner chose to adopt it anyway. R is rounded up by 0.001 so the sum is exactly 1.
-  weights: { R: 0.354, P: 0.195, C: 0.154, A: 0.118, F: 0.02, U: 0.159 },
+  // Owner decision 10/12/2026: L added (w_L = 0.20); other weights are the 09/12/2026 learned set scaled by 0.8,
+  // F restored to the 0.02 floor, R adjusted so the sum is 1. The 09/12/2026 set came from `weights fit`
+  // (pairwise, IPW, anchor lambda = 2 by leave-one-day-out CV, w >= 0.02).
+  weights: { R: 0.28, P: 0.156, C: 0.123, A: 0.094, F: 0.02, U: 0.127, L: 0.2 },
   interest: {
     distanceThreshold: 1.4,
     maxClusters: 6,
@@ -240,6 +239,12 @@ export interface Components {
   F: number;
   /** Taste score: 0 when there are no active clusters (or no document vector). */
   U: number;
+  /**
+   * LLM taste score in [0, 1] = (score − 1) / 4 of the model's 1..5 rating (owner decision 10/12/2026; the
+   * judge's AUC was validated only on ~60 labelled items, a small sample). `null` when unavailable (no taste text,
+   * call failed, no LLM key): `scoreOf` then renormalises the other six weights. Never a made-up neutral value.
+   */
+  L: number | null;
   N: number;
   /** Topic with the highest R: the "why chosen" reason shown in the digest. */
   topicId: number | null;
@@ -250,7 +255,7 @@ export interface Components {
 }
 
 /**
- * Computes the six components of one event.
+ * Computes the seven components of one event (L is only looked up in `taste`, the core never calls the LLM).
  *
  * `periodStart`: start of the digest window (24 hours ago). `sentUrls`: `url_canonical` of every document already
  * in sent items, no time limit (`deliveries.document_ids`), to compute N.
@@ -264,6 +269,8 @@ export function components(
   periodStart: Date,
   sentUrls: ReadonlySet<string>,
   interests: readonly InterestCluster[] = [],
+  /** LLM taste scores already looked up by event id (`L` in [0, 1]); an event not in the map has L = null. */
+  taste: ReadonlyMap<number, number> = new Map(),
 ): Components {
   const r = relevanceOf(ev, base);
   return {
@@ -273,6 +280,7 @@ export function components(
     A: Math.max(0, ...ev.docs.map((d) => cfg.priors.get(d.sourceId) ?? 0.5)),
     F: ev.firstSeenAt >= periodStart ? 1 : cfg.followUpF,
     U: tasteOf(ev, interests),
+    L: taste.get(ev.eventId) ?? null,
     N: noveltyOf(ev, sentUrls),
     topicId: r.topicId,
     sourceId: r.sourceId,
@@ -351,10 +359,16 @@ function noveltyOf(ev: RankEvent, sentUrls: ReadonlySet<string>): number {
   return fresh === 0 ? 0 : 0.5 + 0.5 * fresh;
 }
 
-/** S = N × (0.354·R + 0.195·P + 0.154·C + 0.118·A + 0.02·F + 0.159·U) (owner decision 09/12/2026). */
+/**
+ * S = N × (w_R·R + w_P·P + w_C·C + w_A·A + w_F·F + w_U·U + w_L·L), weights summing to 1 (owner decision 10/12/2026).
+ * When L is null the event uses the six old components with weights renormalised:
+ * S = N × Σ_{k≠L} w_k·x_k / (1 − w_L).
+ */
 export function scoreOf(c: Components, cfg: Pick<RankConfig, "weights">): number {
   const w = cfg.weights;
-  return c.N * (w.R * c.R + w.P * c.P + w.C * c.C + w.A * c.A + w.F * c.F + w.U * c.U);
+  const six = w.R * c.R + w.P * c.P + w.C * c.C + w.A * c.A + w.F * c.F + w.U * c.U;
+  if (c.L === null) return c.N * (six / (1 - w.L));
+  return c.N * (six + w.L * c.L);
 }
 
 // ---------------------------------------------------------------------------------------------
