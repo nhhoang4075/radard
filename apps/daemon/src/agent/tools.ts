@@ -138,6 +138,12 @@ function matchedEvents(q: string) {
     ) m group by event_id)`;
 }
 
+/** The model names a source loosely ("HN", "arXiv"); stored names are longer ("arXiv cs.CL/AI/LG/MA"). */
+export function sourcePrefixes(source: string): string[] {
+  const s = source.trim().toLowerCase();
+  return s === "hn" || s === "hackernews" ? [s, "hacker news"] : [s];
+}
+
 /** WHERE conditions on `events e` for an optional day range and an optional source name. */
 function eventFilter(o: {
   since?: string | undefined;
@@ -150,7 +156,10 @@ function eventFilter(o: {
   if (o.source) {
     c.push(sql`exists (select 1 from event_documents ed2
       join documents d2 on d2.id = ed2.document_id join sources s2 on s2.id = d2.source_id
-      where ed2.event_id = e.id and lower(s2.name) = lower(${o.source}))`);
+      where ed2.event_id = e.id and (${sql.join(
+        sourcePrefixes(o.source).map((p) => sql`starts_with(lower(s2.name), ${p})`),
+        sql` or `,
+      )})))`);
   }
   return sql.join(c, sql` and `);
 }

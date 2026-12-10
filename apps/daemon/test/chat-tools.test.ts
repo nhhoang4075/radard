@@ -20,7 +20,13 @@ import {
   sources,
 } from "@radard/db";
 import { sql } from "drizzle-orm";
-import { ChatToolError, createChatTools, RRF_K, withReadOnly } from "../src/agent/tools.ts";
+import {
+  ChatToolError,
+  createChatTools,
+  RRF_K,
+  sourcePrefixes,
+  withReadOnly,
+} from "../src/agent/tools.ts";
 
 const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/radard_test_agent";
 const db = createDatabase(TEST_URL, { max: 4 });
@@ -263,6 +269,10 @@ describe("search", () => {
     expect(arx.hits).toHaveLength(1);
     const none = await call(t, "search", { query: "gguf", source: "arXiv" });
     expect(none.hits).toHaveLength(0);
+  });
+  test("tên nguồn gọi tắt khớp tên đầy đủ trong kho", () => {
+    expect(sourcePrefixes("HN")).toContain("hacker news");
+    expect("arxiv cs.cl/ai/lg/ma".startsWith(sourcePrefixes(" arXiv ")[0] as string)).toBe(true);
   });
   test("kho không có gì: danh sách rỗng, không bịa", async () => {
     const out = await call(mk(1, false), "search", { query: "zebrafish genome" });
