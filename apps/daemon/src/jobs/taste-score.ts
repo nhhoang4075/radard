@@ -309,7 +309,7 @@ export async function backfillTaste(
   const ids = (
     await db.execute<{ event_id: string }>(sql`
       select distinct event_id from candidate_pool
-      where profile_id = ${profileId} and period_end >= ${since}`)
+      where profile_id = ${profileId} and period_end >= ${since.toISOString()}::timestamptz`)
   ).map((r) => Number(r.event_id));
   const pending = await pendingEvents(db, profileId, ids);
   const out: TasteBackfill = {
