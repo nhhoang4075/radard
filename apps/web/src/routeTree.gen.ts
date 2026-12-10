@@ -15,10 +15,12 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppEngineRouteImport } from './routes/_app/engine'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as DesignIndexRouteImport } from './routes/[_]design/index'
 import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboard'
+import { Route as DesignEngineRouteImport } from './routes/[_]design/engine'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
 import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
 import { Route as DesignSearchRouteImport } from './routes/[_]design/search'
@@ -54,6 +56,11 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEngineRoute = AppEngineRouteImport.update({
+  id: '/engine',
+  path: '/engine',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSearchRoute = AppSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -72,6 +79,11 @@ const DesignChatRoute = DesignChatRouteImport.update({
 const DesignDashboardRoute = DesignDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => DesignRoute,
+} as any)
+const DesignEngineRoute = DesignEngineRouteImport.update({
+  id: '/engine',
+  path: '/engine',
   getParentRoute: () => DesignRoute,
 } as any)
 const DesignFeedRoute = DesignFeedRouteImport.update({
@@ -106,9 +118,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
   '/dashboard': typeof AppDashboardRoute
+  '/engine': typeof AppEngineRoute
   '/search': typeof AppSearchRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
+  '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/search': typeof DesignSearchRoute
@@ -120,9 +134,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
   '/dashboard': typeof AppDashboardRoute
+  '/engine': typeof AppEngineRoute
   '/search': typeof AppSearchRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
+  '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/search': typeof DesignSearchRoute
@@ -138,9 +154,11 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/engine': typeof AppEngineRoute
   '/_app/search': typeof AppSearchRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
+  '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/search': typeof DesignSearchRoute
@@ -157,9 +175,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/chat'
     | '/dashboard'
+    | '/engine'
     | '/search'
     | '/_design/chat'
     | '/_design/dashboard'
+    | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/search'
@@ -171,9 +191,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/chat'
     | '/dashboard'
+    | '/engine'
     | '/search'
     | '/_design/chat'
     | '/_design/dashboard'
+    | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/search'
@@ -188,9 +210,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/chat'
     | '/_app/dashboard'
+    | '/_app/engine'
     | '/_app/search'
     | '/_design/chat'
     | '/_design/dashboard'
+    | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/search'
@@ -250,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/engine': {
+      id: '/_app/engine'
+      path: '/engine'
+      fullPath: '/engine'
+      preLoaderRoute: typeof AppEngineRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/search': {
       id: '/_app/search'
       path: '/search'
@@ -276,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/_design/dashboard'
       preLoaderRoute: typeof DesignDashboardRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_design/engine': {
+      id: '/_design/engine'
+      path: '/engine'
+      fullPath: '/_design/engine'
+      preLoaderRoute: typeof DesignEngineRouteImport
       parentRoute: typeof DesignRoute
     }
     '/_design/feed': {
@@ -319,6 +357,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppEngineRoute: typeof AppEngineRoute
   AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEntitiesRefRoute: typeof AppEntitiesRefRoute
@@ -328,6 +367,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppEngineRoute: AppEngineRoute,
   AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
   AppEntitiesRefRoute: AppEntitiesRefRoute,
@@ -339,6 +379,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface DesignRouteChildren {
   DesignChatRoute: typeof DesignChatRoute
   DesignDashboardRoute: typeof DesignDashboardRoute
+  DesignEngineRoute: typeof DesignEngineRoute
   DesignFeedRoute: typeof DesignFeedRoute
   DesignKnowledgeRoute: typeof DesignKnowledgeRoute
   DesignSearchRoute: typeof DesignSearchRoute
@@ -348,6 +389,7 @@ interface DesignRouteChildren {
 const DesignRouteChildren: DesignRouteChildren = {
   DesignChatRoute: DesignChatRoute,
   DesignDashboardRoute: DesignDashboardRoute,
+  DesignEngineRoute: DesignEngineRoute,
   DesignFeedRoute: DesignFeedRoute,
   DesignKnowledgeRoute: DesignKnowledgeRoute,
   DesignSearchRoute: DesignSearchRoute,
