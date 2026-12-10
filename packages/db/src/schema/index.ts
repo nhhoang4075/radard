@@ -1,5 +1,6 @@
 export * from "./auth.ts";
 export * from "./candidate-pool.ts";
+export * from "./chat.ts";
 export * from "./collected.ts";
 export * from "./delivery.ts";
 export * from "./derived.ts";
