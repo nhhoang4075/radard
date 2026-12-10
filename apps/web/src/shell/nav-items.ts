@@ -1,4 +1,4 @@
-import { Boxes, FileText, GitBranch, MessageCircle, Rss, Search, UserRound } from "lucide-react";
+import { FileText, GitBranch, MessageCircle, Rss, Search, Shapes, UserRound } from "lucide-react";
 import type { ComponentType } from "react";
 
 export type NavItem = {
@@ -12,7 +12,7 @@ export type NavItem = {
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "feed", to: "/", Icon: FileText, group: "main" },
   { id: "chat", to: "/chat", Icon: MessageCircle, group: "main" },
-  { id: "entities", to: "/entities", Icon: Boxes, group: "main" },
+  { id: "entities", to: "/entities", Icon: Shapes, group: "main" },
   { id: "search", to: null, Icon: Search, group: "main" },
   { id: "profile", to: null, Icon: UserRound, group: "main" },
   { id: "sources", to: null, Icon: Rss, group: "owner" },
