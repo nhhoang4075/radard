@@ -23,6 +23,7 @@ import {
   type LlmProvider,
   type Notifier,
   type ObjectStore,
+  type UsageSink,
 } from "@radard/core";
 import { createDatabase, type Database, dbUsageSink, EMBED_DIMENSIONS } from "@radard/db";
 import { env } from "./env.ts";
@@ -54,8 +55,10 @@ export function createObjectStore(): ObjectStore {
 /** One price table shared by the whole process: read from the Gateway at most once a day. */
 const priceBook = gatewayPriceBook();
 
-export function createEmbedder(db: Database): EmbeddingProvider | null {
-  const sink = dbUsageSink(db);
+export function createEmbedder(
+  db: Database,
+  sink: UsageSink = dbUsageSink(db),
+): EmbeddingProvider | null {
   switch (env.embedder) {
     case "gateway":
       return gatewayEmbedding({
@@ -89,9 +92,16 @@ export function createTasteLlm(db: Database): LlmProvider | null {
 }
 
 /** Streaming model of the Q&A chatbot; `null` when there is no key (POST /api/chat then returns 503). */
-export function createChatModel(db: Database): ChatModel | null {
+export function createChatModel(
+  db: Database,
+  o: { model?: string | undefined; sink?: UsageSink } = {},
+): ChatModel | null {
   if (!process.env.AI_GATEWAY_API_KEY) return null;
-  return gatewayChat({ model: env.llmChatModel, sink: dbUsageSink(db), priceBook });
+  return gatewayChat({
+    model: o.model ?? env.llmChatModel,
+    sink: o.sink ?? dbUsageSink(db),
+    priceBook,
+  });
 }
 
 /** Decision model via the AI Gateway; `null` when there is no key (callers must skip the question step themselves). */

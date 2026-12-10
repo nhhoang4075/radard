@@ -16,6 +16,7 @@ import {
   type Weights,
 } from "@radard/core";
 import {
+  dbUsageSink,
   deliveries,
   digests,
   docText,
@@ -38,6 +39,12 @@ import {
 } from "@radard/db";
 import { desc, eq, gte, sql } from "drizzle-orm";
 import { env } from "./env.ts";
+import {
+  createSpend,
+  DEFAULT_EVAL_NOW,
+  summary as evalSummary,
+  runChatEval,
+} from "./eval/chat-run.ts";
 import { loadDays } from "./eval/load-days.ts";
 import { runBaselines } from "./jobs/baselines.ts";
 import { buildPlan, type DigestPlan, digestSlot, runDigestAll } from "./jobs/digest.ts";
@@ -70,6 +77,7 @@ import {
 import { type FitReport, fitReport, loadFitData } from "./jobs/weights-fit.ts";
 import {
   cliDefaultProfileId,
+  createChatModel,
   createDecider,
   createDeps,
   createDigestDeps,
@@ -174,6 +182,13 @@ radard — CLI
                              cho baseline, oracle, random (không gọi model). --closed: in cả tập
                              khoá kín và kết luận chung; --export: ghi dữ liệu ra JSON; --snapshot:
                              đọc JSON thay cho DB
+
+  agent eval [--model=<id>] [--only=S1,D2] [--out=<file>] [--now=<iso>] [--max-usd=1]
+             [--profile=ID] [--dry]
+                             Bộ 30 câu eval chatbot (docs/chatbot-eval.md): gọi model thật qua đúng
+                             đường của POST /api/chat, chấm bằng máy, không tính vào trần ngày.
+                             --dry chỉ in câu hỏi và đáp án tính bằng SQL, không gọi model. Câu
+                             injected ghi tài liệu thử, chỉ chạy trên database có tên chứa "test"
 
   rank [--at=<ISO>] [--refresh]  Chọn tin cho 24 giờ kết thúc ở --at (mặc định: bây giờ);
                              --refresh lấy lại điểm HN cho sự kiện qua cổng trước khi chấm
@@ -748,6 +763,42 @@ const COMMANDS: Record<string, Command> = {
       body: msg.lines.join("\n"),
     });
     console.log(`đã gửi tin thử, message_id ${messageId}`);
+  },
+
+  "agent eval": async ({ db }) => {
+    const dry = process.argv.includes("--dry");
+    const now = new Date(flag("now", DEFAULT_EVAL_NOW));
+    if (Number.isNaN(now.getTime())) throw new Error("--now phải là thời điểm ISO");
+    const maxUsd = Number(flag("max-usd", "1"));
+    if (!(maxUsd > 0)) throw new Error("--max-usd phải là số dương");
+    const profileId = Number(flag("profile", String(cliDefaultProfileId())));
+    if (!Number.isSafeInteger(profileId) || profileId <= 0) {
+      throw new Error("--profile phải là mã hồ sơ");
+    }
+    const spend = createSpend(dbUsageSink(db));
+    const model = dry
+      ? null
+      : createChatModel(db, { model: flag("model", "") || undefined, sink: spend.sink });
+    const results = await runChatEval({
+      db,
+      profileId,
+      now,
+      only: flag("only", "").split(",").filter(Boolean),
+      maxUsd,
+      model,
+      embedder: dry ? null : createEmbedder(db, spend.sink),
+      dry,
+      spend,
+      print: (l) => console.log(l),
+    });
+    if (!dry) for (const l of evalSummary(results, spend)) console.log(l);
+    const out = flag("out", "");
+    if (out) {
+      const run = { now: now.toISOString(), model: model?.model ?? null, profileId, dry };
+      const totals = { costUsd: spend.usd, unknownCostCalls: spend.unknown };
+      await Bun.write(out, JSON.stringify({ ...run, ...totals, results }, null, 2));
+      console.log(`đã ghi ${out}`);
+    }
   },
 
   eval: async ({ db }) => {
