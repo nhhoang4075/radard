@@ -3,7 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 760px;
+  width: 100%;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 20px 22px 40px;
 }
@@ -434,7 +435,6 @@
 /* ---- week map (prototype) ---- */
 .kn-map {
   width: 100%;
-  max-width: 1200px;
   height: 100%;
   container-type: inline-size;
 }
@@ -500,6 +500,27 @@
 .kn-detail a.rd-btn {
   text-decoration: none;
 }
-.kn-switch {
-  padding: 14px 22px 0;
+.kn-tabs {
+  border-bottom: 1px solid var(--rd-color-border);
+}
+.kn-tabs .rd-seg {
+  display: flex;
+  gap: 20px;
+}
+.kn-tabs .rd-seg button {
+  margin-bottom: -1px;
+  padding: 6px 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--rd-color-text-muted);
+}
+.kn-tabs .rd-seg button[aria-pressed="true"] {
+  border-bottom-color: var(--rd-color-text);
+  color: var(--rd-color-text);
+  font-weight: 600;
+}
+.kn-page > .rd-btn {
+  align-self: center;
 }

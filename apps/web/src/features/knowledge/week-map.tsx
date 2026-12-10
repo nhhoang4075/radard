@@ -3,7 +3,7 @@
  * story. It is NOT a relation graph. Library: Cytoscape.js, as the design suggests for graphs.
  */
 import cytoscape, { type Core } from "cytoscape";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
 import { Button, Chip } from "../../ui/index.ts";
 import { AppLink } from "./app-link.tsx";
@@ -138,7 +138,7 @@ function Details({ picked }: { picked: Picked }) {
   );
 }
 
-export function WeekMap() {
+export function WeekMap({ tabs }: { tabs?: ReactNode }) {
   const t = strings.knowledge;
   const box = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
@@ -166,7 +166,8 @@ export function WeekMap() {
 
   return (
     <div className="kn-page kn-map">
-      <h1>{t.map.title}</h1>
+      <h1>{t.title}</h1>
+      {tabs}
       <p className="kn-note">{t.map.meaning}</p>
       <div className="kn-filters">
         {ENTITY_TYPES.map((x) => (

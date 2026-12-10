@@ -29,25 +29,25 @@ export function KnowledgePreview() {
     installKnowledgePreview();
     return resetKnowledge;
   });
+  const tabs = (
+    <div className="kn-tabs">
+      <Seg
+        label={strings.knowledge.title}
+        value={search.view === "map" ? "map" : "list"}
+        options={[
+          { value: "list", label: strings.knowledge.map.list },
+          { value: "map", label: strings.knowledge.map.title },
+        ]}
+        onChange={(v) =>
+          void navigate({ to: BASE, search: v === "map" ? { view: "map" } : {}, replace: true })
+        }
+      />
+    </div>
+  );
   return (
     <AppShell crumb={strings.nav.items.entities}>
-      {!search.entity ? (
-        <div className="kn-switch">
-          <Seg
-            label={strings.knowledge.title}
-            value={search.view === "map" ? "map" : "list"}
-            options={[
-              { value: "list", label: strings.knowledge.map.list },
-              { value: "map", label: strings.knowledge.map.title },
-            ]}
-            onChange={(v) =>
-              void navigate({ to: BASE, search: v === "map" ? { view: "map" } : {}, replace: true })
-            }
-          />
-        </div>
-      ) : null}
       {!search.entity && search.view === "map" ? (
-        <WeekMap />
+        <WeekMap tabs={tabs} />
       ) : search.entity ? (
         <EntityPage
           key={search.entity}
@@ -57,6 +57,7 @@ export function KnowledgePreview() {
         />
       ) : (
         <EntityListPage
+          tabs={tabs}
           search={validateEntitySearch(search)}
           onSearch={(next) => void navigate({ to: BASE, search: next, replace: true })}
         />

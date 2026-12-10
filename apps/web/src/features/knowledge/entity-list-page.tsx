@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useDeferredValue } from "react";
+import { type ReactNode, useDeferredValue } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
@@ -14,9 +14,11 @@ export type EntitySearch = { q?: string; type?: EntityType };
 export function EntityListPage({
   search,
   onSearch,
+  tabs,
 }: {
   search: EntitySearch;
   onSearch: (next: EntitySearch) => void;
+  tabs?: ReactNode;
 }) {
   const t = strings.knowledge;
   const q = useDeferredValue(search.q?.trim() ?? "");
@@ -37,6 +39,7 @@ export function EntityListPage({
   return (
     <div className="kn-page">
       <h1>{t.title}</h1>
+      {tabs}
       <input
         className="kn-search"
         type="search"
