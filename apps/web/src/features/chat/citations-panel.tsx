@@ -81,7 +81,7 @@ export function CitationsPanel({
       <header>
         <span className="rd-label">{t.title}</span>
         <span className="ch-panel-close">
-          <IconButton label={t.close} onClick={onClose}>
+          <IconButton quiet label={t.close} onClick={onClose}>
             <PanelRightClose aria-hidden />
           </IconButton>
         </span>

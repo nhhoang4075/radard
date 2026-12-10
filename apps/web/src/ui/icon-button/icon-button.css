@@ -15,6 +15,13 @@
 .rd-icon-btn:hover {
   background: var(--rd-color-surface-sunken);
 }
+.rd-icon-btn[data-quiet] {
+  border-color: transparent;
+  background: transparent;
+}
+.rd-icon-btn[data-quiet]:hover {
+  background: var(--rd-color-surface-hover);
+}
 .rd-icon-btn[aria-pressed="true"] {
   background: var(--rd-color-action);
   border-color: var(--rd-color-action);

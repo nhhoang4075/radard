@@ -194,7 +194,7 @@ export function ChatSession({
           />
         </div>
         <span className="ch-sources-btn" data-hidden={sourcesHidden ? "" : undefined}>
-          <Button variant="secondary" size="sm" onClick={showSources}>
+          <Button variant="ghost" size="sm" onClick={showSources}>
             <PanelRight aria-hidden />
             {t.citations.toggle(citations.length)}
           </Button>
