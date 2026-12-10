@@ -232,6 +232,13 @@
       "when": 1796871602492,
       "tag": "0032_chat_threads",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796878382653,
+      "tag": "0033_knowledge_stage_a",
+      "breakpoints": true
     }
   ]
 }
