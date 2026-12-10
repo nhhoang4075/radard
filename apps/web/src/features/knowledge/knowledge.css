@@ -430,3 +430,76 @@
 .kn-says .kn-src a:hover {
   text-decoration: underline;
 }
+
+/* ---- week map (prototype) ---- */
+.kn-map {
+  width: 100%;
+  max-width: 1200px;
+  height: 100%;
+  container-type: inline-size;
+}
+.kn-map > p {
+  margin: -8px 0 0;
+}
+.kn-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.kn-dot[data-type="organization"] {
+  background: var(--rd-color-type-organization);
+}
+.kn-dot[data-type="person"] {
+  background: var(--rd-color-type-person);
+}
+.kn-dot[data-type="model"] {
+  background: var(--rd-color-type-model);
+}
+.kn-dot[data-type="product"] {
+  background: var(--rd-color-type-product);
+}
+.kn-dot[data-type="library"] {
+  background: var(--rd-color-type-library);
+}
+.kn-dot[data-type="technique"] {
+  background: var(--rd-color-type-technique);
+}
+.kn-dot[data-type="dataset"] {
+  background: var(--rd-color-type-dataset);
+}
+.kn-dot[data-type="benchmark"] {
+  background: var(--rd-color-type-benchmark);
+}
+.kn-mapgrid {
+  display: grid;
+  grid-template-rows: minmax(360px, 1fr) auto;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+@container (min-width: 820px) {
+  .kn-mapgrid {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-rows: minmax(480px, 1fr);
+  }
+}
+.kn-canvas {
+  min-width: 0;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+}
+.kn-detail {
+  overflow: auto;
+  font-size: 13px;
+}
+.kn-detail ul {
+  padding-left: 18px;
+}
+.kn-detail a.rd-btn {
+  text-decoration: none;
+}
+.kn-switch {
+  padding: 14px 22px 0;
+}

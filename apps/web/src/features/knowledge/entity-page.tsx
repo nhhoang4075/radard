@@ -114,8 +114,8 @@ export function EntityPage({
             </span>
             {e.aliases.length > 0 ? (
               <ul className="kn-aliases" aria-label={t.aliases}>
-                {e.aliases.map((x, i) => (
-                  <li key={x}>{i === 0 ? `${t.aliases}: ${x}` : x}</li>
+                {e.aliases.map((x) => (
+                  <li key={x}>{x}</li>
                 ))}
               </ul>
             ) : null}

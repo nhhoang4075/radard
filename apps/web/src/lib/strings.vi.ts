@@ -166,7 +166,7 @@ export const strings = {
   },
   knowledge: {
     title: "Thực thể",
-    searchPlaceholder: "Tìm theo tên hoặc bí danh",
+    searchPlaceholder: "Tìm theo tên",
     allTypes: "Tất cả",
     types: {
       organization: "Tổ chức",
@@ -199,6 +199,17 @@ export const strings = {
       people_move: "Nhân sự",
     },
     temp: "Tạm",
+    map: {
+      title: "Bản đồ tuần này",
+      list: "Danh sách",
+      meaning:
+        "Đường nối: hai thực thể cùng xuất hiện trong một tin, không phải quan hệ. Dữ liệu giả.",
+      hint: "Bấm vào một chấm hoặc một đường nối để xem chi tiết. Kéo để di chuyển, cuộn để phóng to.",
+      fit: "Vừa màn hình",
+      open: "Mở trang",
+      mentions: (n: number) => `${n} lần nhắc`,
+      together: (n: number) => `Cùng xuất hiện trong ${n} tin`,
+    },
     collapse: "Thu gọn",
     moreMentions: (n: number) => `Xem thêm ${n}`,
     activity: {
@@ -208,7 +219,7 @@ export const strings = {
       tip: (role: string, n: number, range: string) => `${role}: ${n} (${range})`,
       table: "Xem số liệu",
     },
-    aliases: "Bí danh",
+    aliases: "Tên khác",
     firstSeen: (at: string) => `thấy lần đầu ${at}`,
     counts: (mentions: number, sources: number) => `${mentions} lần nhắc từ ${sources} nguồn`,
     more: (n: number) => `+${n}`,

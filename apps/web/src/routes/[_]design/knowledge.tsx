@@ -9,10 +9,13 @@ const Preview = import.meta.env.DEV
 
 // ?entity=<ref> shows one entity, otherwise the list (?q=&type=).
 export const Route = createFileRoute("/_design/knowledge")({
-  validateSearch: (s: Record<string, unknown>): { entity?: string; q?: string; type?: string } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { entity?: string; q?: string; type?: string; view?: "map" } => ({
     ...(s.entity !== undefined ? { entity: String(s.entity) } : {}),
     ...(typeof s.q === "string" ? { q: s.q } : {}),
     ...(typeof s.type === "string" ? { type: s.type } : {}),
+    ...(s.view === "map" ? { view: "map" as const } : {}),
   }),
   component: () =>
     Preview ? (
