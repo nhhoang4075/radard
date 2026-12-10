@@ -14,8 +14,7 @@ export function ChannelCard({ profile }: { profile: Profile }) {
   return (
     <Card className="pf-card">
       <span className="rd-label">{t.label}</span>
-      <h2>{t.title}</h2>
-      <p className="pf-muted">{t.when(profile.digest.hourVn, profile.digest.maxItems)}</p>
+      <p className="pf-muted">{t.when(profile.digest.hourVn)}</p>
       <div className="pf-channel">
         <b>Telegram</b>
         <Badge status={status}>{text}</Badge>

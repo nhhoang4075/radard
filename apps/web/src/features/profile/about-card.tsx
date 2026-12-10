@@ -27,9 +27,8 @@ export function AboutCard({ profile, onSaved }: { profile: Profile; onSaved(): v
   return (
     <Card className="pf-card">
       <span className="rd-label">{t.label}</span>
-      <h2>{t.title}</h2>
       <Textarea
-        aria-label={t.title}
+        aria-label={t.label}
         maxLength={MAX}
         value={text}
         onChange={(e) => setText(e.target.value)}
