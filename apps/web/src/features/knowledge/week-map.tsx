@@ -3,9 +3,10 @@
  * story. It is NOT a relation graph. Library: Cytoscape.js, as the design suggests for graphs.
  */
 import cytoscape, { type Core } from "cytoscape";
+import { Maximize, Minus, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
-import { Button, Chip } from "../../ui/index.ts";
+import { Chip, IconButton } from "../../ui/index.ts";
 import { AppLink } from "./app-link.tsx";
 import { getEntityLinks } from "./knowledge-client.ts";
 import { ENTITY_TYPES, type EntityType } from "./types.ts";
@@ -104,7 +105,7 @@ const nodeName = (id: number) => DATA.nodes.find((n) => n.id === id)?.name ?? ""
 
 function Details({ picked }: { picked: Picked }) {
   const t = strings.knowledge;
-  if (!picked) return <p className="kn-note">{t.map.hint}</p>;
+  if (!picked) return null;
   if (picked.kind === "edge") {
     return (
       <>
@@ -164,11 +165,20 @@ export function WeekMap({ tabs }: { tabs?: ReactNode }) {
   const toggle = (x: EntityType) =>
     setHidden((h) => (h.includes(x) ? h.filter((y) => y !== x) : [...h, x]));
 
+  const zoom = (factor: number) => {
+    const map = cy.current;
+    if (!map) return;
+    const centre = { x: map.width() / 2, y: map.height() / 2 };
+    map.zoom({ level: map.zoom() * factor, renderedPosition: centre });
+  };
+  const close = () => {
+    cy.current?.elements().removeClass("faded hot");
+    setPicked(null);
+  };
+
   return (
     <div className="kn-page kn-map">
-      <h1>{t.title}</h1>
       {tabs}
-      <p className="kn-note">{t.map.meaning}</p>
       <div className="kn-filters">
         {ENTITY_TYPES.map((x) => (
           <Chip key={x} pressed={!hidden.includes(x)} onClick={() => toggle(x)}>
@@ -176,15 +186,33 @@ export function WeekMap({ tabs }: { tabs?: ReactNode }) {
             {t.types[x]}
           </Chip>
         ))}
-        <Button variant="secondary" size="sm" onClick={() => cy.current?.fit(undefined, 24)}>
-          {t.map.fit}
-        </Button>
       </div>
-      <div className="kn-mapgrid">
+      <div className="kn-stage">
         <div ref={box} className="kn-canvas" role="img" aria-label={t.map.title} />
-        <aside className="kn-card kn-detail">
-          <Details picked={picked} />
-        </aside>
+        <span className="kn-key">{t.map.meaning}</span>
+        <div className="kn-zoom">
+          <IconButton label={t.map.zoomIn} title={t.map.zoomIn} onClick={() => zoom(1.3)}>
+            <Plus aria-hidden />
+          </IconButton>
+          <IconButton label={t.map.zoomOut} title={t.map.zoomOut} onClick={() => zoom(1 / 1.3)}>
+            <Minus aria-hidden />
+          </IconButton>
+          <IconButton
+            label={t.map.fit}
+            title={t.map.fit}
+            onClick={() => cy.current?.fit(undefined, 24)}
+          >
+            <Maximize aria-hidden />
+          </IconButton>
+        </div>
+        {picked ? (
+          <aside className="kn-card kn-detail">
+            <IconButton className="kn-close" label={t.map.close} onClick={close}>
+              <X aria-hidden />
+            </IconButton>
+            <Details picked={picked} />
+          </aside>
+        ) : null}
       </div>
     </div>
   );

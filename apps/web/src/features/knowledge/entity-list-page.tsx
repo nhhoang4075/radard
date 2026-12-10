@@ -38,7 +38,6 @@ export function EntityListPage({
 
   return (
     <div className="kn-page">
-      <h1>{t.title}</h1>
       {tabs}
       <input
         className="kn-search"

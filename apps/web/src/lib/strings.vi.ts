@@ -202,10 +202,11 @@ export const strings = {
     map: {
       title: "Bản đồ tuần này",
       list: "Danh sách",
-      meaning:
-        "Đường nối: hai thực thể cùng xuất hiện trong một tin, không phải quan hệ. Dữ liệu giả.",
-      hint: "Bấm vào một chấm hoặc một đường nối để xem chi tiết. Kéo để di chuyển, cuộn để phóng to.",
-      fit: "Vừa màn hình",
+      meaning: "Nối: cùng một tin",
+      zoomIn: "Phóng to",
+      zoomOut: "Thu nhỏ",
+      fit: "Vừa khung",
+      close: "Đóng",
       open: "Mở trang",
       mentions: (n: number) => `${n} lần nhắc`,
       together: (n: number) => `Cùng xuất hiện trong ${n} tin`,
