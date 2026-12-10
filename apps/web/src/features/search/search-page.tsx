@@ -30,6 +30,10 @@ const briefOf = (h: SearchHit): EventBrief => ({
   url: h.url,
 });
 
+/** Odd parts of a `*key*` string are key names. */
+const boldKeys = (text: string) =>
+  text.split("*").map((part, i) => (i % 2 ? <b key={part}>{part}</b> : part));
+
 export function SearchPage({
   search,
   onSearch,
@@ -133,7 +137,7 @@ export function SearchPage({
         {q.isSuccess ? <span className="sr-count">{t.count(hits.length)}</span> : null}
       </div>
 
-      {!search.q ? <State title={t.start.title}>{t.start.body}</State> : null}
+      {!search.q ? <State title={t.start.title}>{boldKeys(t.start.body)}</State> : null}
       {search.q && q.isPending ? (
         <ul className="sr-list" aria-busy="true" aria-label={t.loading}>
           {[0, 1, 2, 3].map((k) => (
