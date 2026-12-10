@@ -120,10 +120,35 @@
 }
 .rd-side-foot {
   margin-top: auto;
-  padding: 10px;
-  font-size: 12.5px;
-  color: var(--rd-color-text-muted);
+  padding: 10px 4px 4px 8px;
+  font-size: 13.5px;
+  color: var(--rd-color-text);
   border-top: 1px solid var(--rd-color-border);
+}
+.rd-side-foot:empty {
+  display: none;
+}
+.rd-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rd-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--rd-color-surface-selected);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rd-user-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* sidebar collapses to a 48px bar: icons only; hovering the logo shows the open button */
