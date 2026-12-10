@@ -8,7 +8,7 @@ export function Disclosure({ label, children }: { label: string; children: React
   const [open, setOpen] = useState(false);
   return (
     <div className="kn-more-block">
-      <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {open ? strings.knowledge.collapse : label}
         <ChevronDown aria-hidden />
       </Button>

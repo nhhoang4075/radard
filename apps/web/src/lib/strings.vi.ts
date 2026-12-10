@@ -224,10 +224,11 @@ export const strings = {
       mergeVariants: "Gộp cả biến thể",
       attributes: "Thuộc tính",
       facts: [
-        ["tham số", "7B (blog, repo)"],
-        ["giấy phép", "Apache-2.0 (repo)"],
-        ["context", "128k (blog) ⚠ 32k theo Reddit"],
-      ] as [string, string][],
+        { name: "tham số", value: "7B", cites: ["blog", "repo"], conflict: "" },
+        { name: "giấy phép", value: "Apache-2.0", cites: ["repo"], conflict: "" },
+        { name: "context", value: "128k", cites: ["blog"], conflict: "32k theo Reddit" },
+        { name: "ExtractBench", value: "82", cites: ["blog"], conflict: "76 đo lại (HN)" },
+      ],
       relations: "Liên kết",
       edges: [
         { type: "developed_by", target: "Lab Alpha", candidate: false },

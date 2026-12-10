@@ -74,3 +74,14 @@ export function roleActivity(events: readonly EntityEvent[], firstSeenAt: string
   }
   return buckets;
 }
+
+/** Mockup list "who says what": one row per role first (a quoted one if any), then the remaining mentions. */
+export function headlineMentions(events: readonly EntityEvent[]) {
+  const groups = mentionsByRole(events);
+  const first = groups.flatMap((g) => {
+    const m = g.mentions.find((x) => x.quote) ?? g.mentions[0];
+    return m ? [m] : [];
+  });
+  const shown = new Set(first);
+  return { first, rest: groups.flatMap((g) => g.mentions).filter((m) => !shown.has(m)) };
+}

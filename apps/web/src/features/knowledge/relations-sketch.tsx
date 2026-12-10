@@ -16,10 +16,18 @@ export function AttributesSketch() {
       </h2>
       <Note />
       <dl>
-        {t.facts.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
+        {t.facts.map((f) => (
+          <div key={f.name}>
+            <dt>{f.name}</dt>
+            <dd>
+              {f.value}
+              {f.cites.map((c) => (
+                <span key={c} className="kn-cite">
+                  {c}
+                </span>
+              ))}
+              {f.conflict ? <span className="kn-conflict">⚠ {f.conflict}</span> : null}
+            </dd>
           </div>
         ))}
       </dl>

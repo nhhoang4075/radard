@@ -10,21 +10,21 @@ import { Badge, Skeleton, State } from "../../ui/index.ts";
 import { ActivityChart } from "./activity-chart.tsx";
 import { AppLink } from "./app-link.tsx";
 import { Disclosure } from "./disclosure.tsx";
-import { mentionsByRole, roleActivity, showsStance, sortTimeline } from "./entity-view.ts";
+import { headlineMentions, roleActivity, showsStance, sortTimeline } from "./entity-view.ts";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
-import type { Mention } from "./types.ts";
+import type { EntityEvent, Mention } from "./types.ts";
 import "./knowledge.css";
 
-const STANCE_STATUS = { supportive: "ok", neutral: "off", skeptical: "bad" } as const;
-
-/** Role (and stance, for community and press) in the app's badge style. */
+/** Role tag as in the mockup; the stance follows in italics, only for community and press. */
 function Role({ m }: { m: Pick<Mention, "role" | "stance"> }) {
   const t = strings.knowledge;
-  const stance = showsStance(m) ? m.stance : null;
   return (
-    <Badge status={stance ? STANCE_STATUS[stance] : "off"}>
-      {stance ? `${t.roles[m.role]} · ${t.stances[stance]}` : t.roles[m.role]}
-    </Badge>
+    <>
+      <span className="kn-role" data-tag={m.role}>
+        {t.roles[m.role]}
+      </span>
+      {showsStance(m) && m.stance ? <i className="kn-stance">{t.stances[m.stance]}</i> : null}
+    </>
   );
 }
 
@@ -33,28 +33,43 @@ const rolesOf = (mentions: readonly Mention[]) => [
   ...new Map(mentions.map((m) => [`${m.role}/${showsStance(m) ? m.stance : ""}`, m])).entries(),
 ];
 
-const SHOWN = 3;
-
 function MentionRow({ m }: { m: Mention }) {
-  const t = strings.knowledge;
   const href = safeUrl(m.url);
   return (
     <li>
-      {showsStance(m) && m.stance ? (
-        <Badge status={STANCE_STATUS[m.stance]}>{t.stances[m.stance]}</Badge>
-      ) : null}
-      {m.quote ? <q>{m.quote}</q> : null}
+      <Role m={m} /> {m.quote ? <q>{m.quote}</q> : null}
       <span className="kn-src">
-        {m.sourceName} ·{" "}
+        {" · "}
         {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer">
-            {m.title}
+          <a href={href} target="_blank" rel="noopener noreferrer" title={m.title}>
+            {m.sourceName}
           </a>
         ) : (
-          m.title
+          m.sourceName
         )}
       </span>
     </li>
+  );
+}
+
+function WhoSays({ events }: { events: readonly EntityEvent[] }) {
+  const t = strings.knowledge;
+  const { first, rest } = headlineMentions(events);
+  const rows = (list: readonly Mention[]) => (
+    <ul className="kn-says">
+      {list.map((m) => (
+        <MentionRow key={m.documentId} m={m} />
+      ))}
+    </ul>
+  );
+  return (
+    <section className="kn-card">
+      <h2 className="rd-label">{t.whoSays}</h2>
+      {rows(first)}
+      {rest.length > 0 ? (
+        <Disclosure label={t.moreMentions(rest.length)}>{rows(rest)}</Disclosure>
+      ) : null}
+    </section>
   );
 }
 
@@ -93,62 +108,40 @@ export function EntityPage({
             <h1>{e.name}</h1>
             <span className="kn-pill">{t.types[e.type]}</span>
             {e.status === "temp" ? <Badge status="off">{t.temp}</Badge> : null}
-            <p>
+            <span className="kn-meta">
               {t.firstSeen(formatDateTime(e.firstSeenAt))} ·{" "}
               {t.counts(e.mentionCount, e.sourceCount)}
-            </p>
+            </span>
             {e.aliases.length > 0 ? (
-              <p>
-                {t.aliases}: {e.aliases.join(", ")}
-              </p>
+              <ul className="kn-aliases" aria-label={t.aliases}>
+                {e.aliases.map((x, i) => (
+                  <li key={x}>{i === 0 ? `${t.aliases}: ${x}` : x}</li>
+                ))}
+              </ul>
             ) : null}
           </header>
           <div className="kn-cols">
             <div className="kn-colmain">
               {attributes}
-              <section>
+              <section className="kn-card">
                 <h2 className="rd-label">{t.timeline}</h2>
                 <ol className="kn-timeline">
                   {sortTimeline(e.events).map((ev) => (
                     <li key={ev.eventId}>
-                      <time dateTime={ev.occurredAt}>{formatDateTime(ev.occurredAt)}</time>
-                      <div>
-                        <span className="kn-ev-title">
-                          {ev.kind ? <span className="kn-kind">{t.kinds[ev.kind]}</span> : null}
-                          {ev.title}
-                        </span>
-                        <span className="kn-roles">
-                          {rolesOf(ev.mentions).map(([key, m]) => (
-                            <Role key={key} m={m} />
-                          ))}
-                        </span>
-                      </div>
+                      <time dateTime={ev.occurredAt}>{formatDateTime(ev.occurredAt)}</time>{" "}
+                      {ev.kind ? <b>{t.kinds[ev.kind]}</b> : null} {ev.title}
+                      <span className="kn-roles">
+                        {rolesOf(ev.mentions).map(([key, m]) => (
+                          <span key={key} className="kn-rolepair">
+                            <Role m={m} />
+                          </span>
+                        ))}
+                      </span>
                     </li>
                   ))}
                 </ol>
               </section>
-              <section>
-                <h2 className="rd-label">{t.whoSays}</h2>
-                {mentionsByRole(e.events).map((g) => (
-                  <div key={g.role} className="kn-group">
-                    <h3>{t.roles[g.role]}</h3>
-                    <ul>
-                      {g.mentions.slice(0, SHOWN).map((m) => (
-                        <MentionRow key={m.documentId} m={m} />
-                      ))}
-                    </ul>
-                    {g.mentions.length > SHOWN ? (
-                      <Disclosure label={t.moreMentions(g.mentions.length - SHOWN)}>
-                        <ul>
-                          {g.mentions.slice(SHOWN).map((m) => (
-                            <MentionRow key={m.documentId} m={m} />
-                          ))}
-                        </ul>
-                      </Disclosure>
-                    ) : null}
-                  </div>
-                ))}
-              </section>
+              <WhoSays events={e.events} />
             </div>
             <div className="kn-colside">
               <ActivityChart buckets={roleActivity(e.events, e.firstSeenAt)} />

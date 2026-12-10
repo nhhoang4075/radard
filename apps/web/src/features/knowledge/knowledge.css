@@ -41,18 +41,17 @@
   color: var(--rd-color-text-muted);
   text-decoration: none;
 }
-/* Entity type: same look as the topic pill of the feed detail. */
+/* Entity type tag (mockup). */
 .kn-pill {
   display: inline-block;
-  border: 1px solid var(--rd-color-hairline);
-  border-radius: 999px;
-  padding: 2px 10px;
-  background: var(--rd-color-surface-sunken);
-  font-family: var(--rd-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  border-radius: 4px;
+  padding: 1px 7px;
+  background: var(--rd-color-info-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--rd-color-text-muted);
+  color: var(--rd-color-info);
 }
 .kn-chip:hover {
   border-color: var(--rd-color-border-strong);
@@ -66,7 +65,8 @@
 }
 .kn-list,
 .kn-timeline,
-.kn-group ul,
+.kn-says,
+.kn-aliases,
 .kn-sketch ul {
   margin: 0;
   padding: 0;
@@ -112,53 +112,9 @@
   font-size: 13px;
   color: var(--rd-color-text-muted);
 }
-.kn-timeline li {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rd-color-hairline);
-}
-.kn-timeline time {
-  font-family: var(--rd-font-mono);
-  font-size: 12px;
-  color: var(--rd-color-text-subtle);
-}
-.kn-ev-title {
-  display: block;
-  margin-bottom: 6px;
-}
-.kn-kind {
-  margin-right: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--rd-color-info);
-}
-.kn-group h3,
 .kn-sketch h3 {
   margin: 14px 0 6px;
   font-size: 14px;
-}
-.kn-group li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 0;
-}
-.kn-group .kn-src {
-  flex-basis: 100%;
-}
-/* No quote: the source sits on the same line as the stance. */
-.kn-group .rd-badge + .kn-src {
-  flex-basis: auto;
-}
-.kn-src a {
-  color: var(--rd-color-text-muted);
-  text-decoration: none;
-}
-.kn-src a:hover {
-  text-decoration: underline;
 }
 .kn-sketch {
   border: 1px dashed var(--rd-color-border-strong);
@@ -182,12 +138,6 @@
 }
 .kn-sketch li[data-candidate] {
   border-style: dashed;
-}
-@media (max-width: 600px) {
-  .kn-timeline li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
 }
 
 /* ---- entity page: two columns as in the mockup; visuals first when narrow ---- */
@@ -301,7 +251,7 @@
   text-align: center;
 }
 .kn-more-block .rd-btn {
-  padding-left: 0;
+  margin-top: 10px;
 }
 .kn-more-block .rd-btn svg {
   width: 14px;
@@ -359,4 +309,124 @@
 .kn-graph text.kn-center-label {
   fill: var(--rd-color-surface-panel);
   font-weight: 600;
+}
+
+/* ---- cards, timeline and role tags: docs/radard-thiet-ke.html, entity page mockup ---- */
+.kn-card .rd-label,
+.kn-sketch .rd-label {
+  margin: 0 0 10px;
+}
+.kn-aliases {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 5px;
+}
+.kn-aliases li {
+  border: 1px solid var(--rd-color-border);
+  border-radius: 5px;
+  padding: 1px 7px;
+  background: var(--rd-color-surface-sunken);
+  font-size: 11.5px;
+  color: var(--rd-color-text-muted);
+}
+.kn-timeline {
+  margin-left: 5px;
+  border-left: 2px solid var(--rd-color-border);
+}
+.kn-timeline li {
+  position: relative;
+  padding: 0 0 12px 14px;
+  font-size: 13px;
+}
+.kn-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rd-color-info);
+}
+.kn-timeline time {
+  font-family: var(--rd-font-mono);
+  font-size: 11px;
+  color: var(--rd-color-text-subtle);
+}
+.kn-timeline .kn-roles {
+  margin-top: 5px;
+}
+.kn-rolepair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kn-says {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.kn-more-block .kn-says {
+  margin-top: 8px;
+}
+.kn-role {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kn-role[data-tag="official"] {
+  background: var(--rd-color-success-soft);
+  color: var(--rd-color-success);
+}
+.kn-role[data-tag="technical"] {
+  background: var(--rd-color-info-soft);
+  color: var(--rd-color-info);
+}
+.kn-role[data-tag="press"] {
+  background: var(--rd-color-about-soft);
+  color: var(--rd-color-about);
+}
+.kn-role[data-tag="community"] {
+  background: var(--rd-color-warning-soft);
+  color: var(--rd-color-warning);
+}
+.kn-role[data-tag="aggregator"] {
+  border: 1px solid var(--rd-color-border);
+  background: var(--rd-color-surface-sunken);
+  color: var(--rd-color-text-muted);
+}
+.kn-stance {
+  margin-left: 6px;
+  color: var(--rd-color-text-muted);
+}
+.kn-rolepair .kn-stance {
+  margin-left: 0;
+  font-size: 12px;
+}
+.kn-cite {
+  margin-left: 5px;
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--rd-color-info-soft);
+  font-family: var(--rd-font-mono);
+  font-size: 10.5px;
+  color: var(--rd-color-info);
+  white-space: nowrap;
+}
+.kn-conflict {
+  margin-left: 8px;
+  font-weight: 600;
+  color: var(--rd-color-danger);
+}
+/* Source links follow the app link style, not the browser blue. */
+.kn-says .kn-src a {
+  color: var(--rd-color-text-muted);
+  text-decoration: none;
+}
+.kn-says .kn-src a:hover {
+  text-decoration: underline;
 }
