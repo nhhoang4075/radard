@@ -289,6 +289,8 @@ describe("GET /api/entities/summary", () => {
     expect(Object.values(body.byType).reduce((a, b) => a + b, 0)).toBe(body.total);
     expect(body.mentions7d).toBeLessThanOrEqual(body.mentions);
     expect(body.rising.every((r) => r.mentions7d > r.mentionsPrev7d)).toBe(true);
-    expect(body.rising.length).toBeLessThanOrEqual(5);
+    expect(body.rising.length).toBeLessThanOrEqual(10);
+    expect(body.newest.length).toBeLessThanOrEqual(10);
+    expect(body.daily).toHaveLength(28);
   });
 });

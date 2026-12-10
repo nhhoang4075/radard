@@ -160,7 +160,28 @@ export async function entityCounts(db: Database, now: Date = new Date()) {
     from per join entities e on e.id = per.root
     where per.n7 > per.p7
     order by per.n7 - per.p7 desc, per.n7 desc, e.id
-    limit 5`);
+    limit 10`);
+  const newest = await db.execute<{
+    id: string;
+    type: EntityType;
+    name: string;
+    n7: number;
+  }>(sql`${seen}
+    select e.id, e.type, e.canonical_name as name, per.n7
+    from per join entities e on e.id = per.root
+    where per.first_at >= ${week}::timestamptz
+    order by per.n7 desc, e.id
+    limit 10`);
+  // Days of Vietnam time, oldest first; a day without a mention is 0.
+  const daily = await db.execute<{ date: string; mentions: number }>(sql`${seen}
+    select to_char(day, 'YYYY-MM-DD') as date, count(seen.root)::int as mentions
+    from generate_series(
+      (${now.toISOString()}::timestamptz at time zone 'Asia/Ho_Chi_Minh')::date - 27,
+      (${now.toISOString()}::timestamptz at time zone 'Asia/Ho_Chi_Minh')::date,
+      interval '1 day'
+    ) as day
+    left join seen on (seen.at at time zone 'Asia/Ho_Chi_Minh')::date = day::date
+    group by day order by day`);
   const [done] = await db.execute<{ events: number; last_at: string | null }>(sql`
     select count(*)::int as events, max(at) as last_at from knowledge_extractions`);
 
@@ -190,6 +211,13 @@ export async function entityCounts(db: Database, now: Date = new Date()) {
         mentionsPrev7d: r.p7,
       }),
     ),
+    newest: Array.from(newest, (r) => ({
+      id: Number(r.id),
+      type: r.type,
+      name: r.name,
+      mentions7d: r.n7,
+    })),
+    daily: Array.from(daily, (r) => ({ date: r.date, mentions: r.mentions })),
     extractedEvents: done?.events ?? 0,
     lastExtractedAt: done?.last_at ? new Date(done.last_at).toISOString() : null,
   };
