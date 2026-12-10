@@ -233,6 +233,7 @@ export const strings = {
     errors: {
       generic: "Có lỗi khi trả lời. Hãy thử lại.",
       retry: "Gửi lại",
+      busy: "Câu trả lời trước còn đang chạy. Đợi nó xong rồi gửi lại.",
       login: "Phiên đăng nhập đã hết hạn.",
       loginAction: "Đăng nhập lại",
       owner: "Hỏi radard hiện chỉ dành cho chủ dự án.",

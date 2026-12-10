@@ -51,6 +51,14 @@ describe("MessageView (assistant)", () => {
     expect(out).toContain("&lt;img"); // the tag text is escaped, not interpreted
   });
 
+  test("a budget_low notice shows even when the answer has no text", () => {
+    const out = html([
+      { type: "data-notice", data: { kind: "budget_low", text: "Câu trả lời bị cắt." } },
+    ]);
+    expect(out).toContain('data-kind="budget_low"');
+    expect(out).toContain("Câu trả lời bị cắt.");
+  });
+
   test("shows a notice strip; citations and thread data are not part of the message body", () => {
     const out = html([
       { type: "data-thread", data: { id: "t", title: "x" } },

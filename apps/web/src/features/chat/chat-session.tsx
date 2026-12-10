@@ -56,7 +56,7 @@ function ErrorBar({
   }
   return (
     <div className="ch-error" role="alert">
-      {t.generic}
+      {info.kind === "busy" ? t.busy : t.generic}
       <Button variant="secondary" size="sm" onClick={onRetry}>
         {t.retry}
       </Button>

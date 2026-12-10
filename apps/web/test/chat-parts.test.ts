@@ -70,6 +70,13 @@ describe("describeChatError", () => {
       limitUsd: 0.3,
     });
   });
+  test("409 turn_in_progress is the busy case; any other 409 is generic", () => {
+    expect(describeChatError(new ChatHttpError(409, { error: "turn_in_progress" }))).toEqual({
+      kind: "busy",
+    });
+    expect(describeChatError(new ChatHttpError(409, { error: "other" })).kind).toBe("generic");
+    expect(describeChatError(new ChatHttpError(409, null)).kind).toBe("generic");
+  });
   test("401, 403 and anything else", () => {
     expect(describeChatError(new ChatHttpError(401, null)).kind).toBe("login");
     expect(describeChatError(new ChatHttpError(403, null)).kind).toBe("owner");

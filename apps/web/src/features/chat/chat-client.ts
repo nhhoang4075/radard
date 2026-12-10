@@ -66,6 +66,7 @@ export const chatApi = {
 export type ChatErrorInfo =
   | { kind: "budget"; resetsAt: string | null; spentUsd: number | null; limitUsd: number | null }
   | { kind: "login" }
+  | { kind: "busy" }
   | { kind: "owner" }
   | { kind: "generic" };
 
@@ -76,6 +77,10 @@ export function describeChatError(e: unknown): ChatErrorInfo {
   const status = e instanceof ChatHttpError || e instanceof HttpError ? e.status : 0;
   if (status === 401) return { kind: "login" };
   if (status === 403) return { kind: "owner" };
+  if (status === 409 && e instanceof ChatHttpError) {
+    const b = (e.body ?? {}) as Record<string, unknown>;
+    if (b.error === "turn_in_progress") return { kind: "busy" };
+  }
   if (status === 429 && e instanceof ChatHttpError) {
     const b = (e.body ?? {}) as Record<string, unknown>;
     if (b.error === "budget_exceeded") {
