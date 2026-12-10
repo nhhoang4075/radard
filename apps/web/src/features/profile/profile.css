@@ -1,0 +1,85 @@
+.pf-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-content: start;
+  gap: 14px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px 22px 40px;
+}
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.pf-wide {
+  grid-column: 1 / -1;
+}
+.pf-card h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.pf-card textarea {
+  width: 100%;
+  min-height: 110px;
+}
+.pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.pf-muted {
+  margin: 0;
+  color: var(--rd-color-text-muted);
+}
+.pf-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rd-color-text-muted);
+}
+.pf-english {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--rd-radius-md);
+  background: var(--rd-color-surface-sunken);
+  font-size: 13.5px;
+}
+.pf-channel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-md);
+}
+.pf-group {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pf-group > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-group small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--rd-color-text-subtle);
+}
+.pf-own {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin-top: 6px;
+}
+.pf-own textarea {
+  min-height: 70px;
+}
