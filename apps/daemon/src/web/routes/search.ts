@@ -35,7 +35,8 @@ export function searchRoute(deps: {
           db: deps.db,
           profileId: c.get("profileId"),
           now: deps.now ?? (() => new Date()),
-          embedder: deps.embedder ?? null,
+          // The query embedding is a paid call with no daily cap: owners only, others get keyword ranking.
+          embedder: c.get("isOwner") === true ? (deps.embedder ?? null) : null,
         },
         {
           query: q,

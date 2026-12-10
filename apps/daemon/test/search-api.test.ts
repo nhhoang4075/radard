@@ -20,3 +20,30 @@ describe("GET /api/search", () => {
     }
   });
 });
+
+describe("GET /api/search embedding spend", () => {
+  test("only an owner's query is embedded", async () => {
+    const calls: boolean[] = [];
+    for (const isOwner of [false, true]) {
+      let embedded = false;
+      const embedder = {
+        model: "fake",
+        embed: async () => {
+          embedded = true;
+          return [[1]];
+        },
+      };
+      const db = { transaction: async () => ({ hits: [] }) };
+      const web = new Hono<SessionEnv>()
+        .use("*", async (c, next) => {
+          c.set("profileId", 1);
+          c.set("isOwner", isOwner);
+          await next();
+        })
+        .route("/", searchRoute({ db: db as never, embedder: embedder as never }));
+      await web.request("/?q=x");
+      calls.push(embedded);
+    }
+    expect(calls).toEqual([false, true]);
+  });
+});
