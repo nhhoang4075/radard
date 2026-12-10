@@ -173,6 +173,8 @@ export const strings = {
     body: "Hãy liên hệ người quản lý radard.",
   },
   chat: {
+    hideThreads: "Ẩn lịch sử",
+    showThreads: "Hiện lịch sử",
     title: "Hỏi Sonar",
     newChat: "Trò chuyện mới",
     threads: "Lịch sử",
@@ -222,7 +224,7 @@ export const strings = {
       sources: (n: number) => `${n} nguồn`,
       openOriginal: "Mở bài gốc",
       back: "Quay lại danh sách",
-      close: "Đóng",
+      close: "Ẩn nguồn",
       toggle: (n: number) => `Nguồn (${n})`,
     },
     event: {
