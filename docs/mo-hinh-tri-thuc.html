@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>radard · Mô hình tri thức (thực thể, quan hệ)</title>
+<style>
+:root{color-scheme:light;--ink:#1c2430;--mut:#5b6678;--line:#dfe4ec;--bg:#ffffff;--soft:#f5f7fa;--acc:#1f5fbf;--ok:#1d7a46;--warn:#b25e00;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:#ffffff;color:var(--ink);font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:32px 24px 20px;border-bottom:1px solid var(--line);background:var(--soft)}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+header .wrap{padding:0}
+h1{margin:0 0 6px;font-size:28px}
+h2{margin:44px 0 12px;font-size:22px;padding-top:8px;border-top:1px solid var(--line)}
+h3{margin:24px 0 8px;font-size:17px}
+p,li{max-width:78ch}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#e8eefb;color:var(--acc);margin-right:6px}
+.tag.ok{background:#e3f4ea;color:var(--ok)}.tag.warn{background:#fff0dc;color:var(--warn)}.tag.bad{background:#fde9e7;color:var(--bad)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:var(--soft)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0;background:#fff}
+.box.dec{border-left:4px solid var(--acc);background:#f3f7ff}
+.box.risk{border-left:4px solid var(--warn);background:#fffaf2}
+nav{font-size:14px;margin:10px 0 0}
+nav a{margin-right:12px;color:var(--acc);text-decoration:none}
+.small{font-size:13.5px;color:var(--mut)}
+figure{margin:16px 0}
+figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+svg text{font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="tag">Bản đề xuất · chờ bạn duyệt</span><span class="tag">10/12/2026</span>
+<h1>Mô hình tri thức của radard: thực thể, quan hệ, thuộc tính</h1>
+<p class="small">Biến "tin tức" thành "tri thức có cấu trúc" để agent trả lời được những câu như "dòng họ của model này", "ai dùng kỹ thuật X", "model nhỏ nào điểm cao nhất ở benchmark Y". Nguồn gốc thiết kế: <code>radard-thiet-ke.html</code> tab Tri thức. Trang này giữ nguyên thiết kế đó, bổ sung số liệu đo trên DB thật và kết quả research, và nêu rõ chỗ nào đề xuất khác spec.</p>
+<nav><a href="#tomtat">Tóm tắt</a><a href="#vi-sao">Vì sao</a><a href="#khainiem">Khái niệm</a><a href="#ontology">Ontology v1</a><a href="#quanhe">Quan hệ</a><a href="#nhandien">Nhận diện thực thể</a><a href="#thoigian">Thời gian và mâu thuẫn</a><a href="#pipeline">Pipeline và chi phí</a><a href="#schema">Schema</a><a href="#eval">Đo chất lượng</a><a href="#duyet">Cần bạn duyệt</a><a href="#nguon">Nguồn</a></nav>
+</div></header>
+
+<main class="wrap">
+
+<h2 id="tomtat">1. Tóm tắt</h2>
+<div class="box">
+<ul>
+<li><b>Làm gì:</b> mỗi tin đi qua hệ thống được gắn với các <b>thực thể</b> (model, tổ chức, thư viện, kỹ thuật, benchmark...) trong một <b>sổ thực thể bền</b>. Từ nguồn chính chủ và kỹ thuật, trích thêm <b>quan hệ</b> (ví dụ <code>fine_tuned_from</code>) và <b>thuộc tính có nguồn</b> (ví dụ giấy phép, số tham số).</li>
+<li><b>Chia hai giai đoạn:</b> A = sổ thực thể + alias + mention + nhận diện thực thể, đo bằng eval trước. B = quan hệ và thuộc tính, chỉ làm khi A qua eval.</li>
+<li><b>Chi phí ước tính thô:</b> giai đoạn A khoảng <b>0,03 USD/ngày</b> và <b>khoảng 0,75 USD</b> để backfill 28 ngày (3.300 sự kiện). Giai đoạn B thêm khoảng 0,05 USD/ngày. Giá model theo bảng giá trong thiết kế gốc (Haiku 5.5: 0,1 USD vào / 0,5 USD ra mỗi triệu token).</li>
+<li><b>Postgres đủ</b>, không cần graph DB. Truy vấn dòng họ dùng <code>WITH RECURSIVE</code>.</li>
+<li><b>Đề xuất khác spec:</b> 4 điểm, ở mục 11. Mọi chỗ khác giữ đúng spec.</li>
+</ul>
+</div>
+
+<h2 id="vi-sao">2. Vì sao cần, và dữ liệu hiện có</h2>
+<p>Hiện radard chỉ biết "sự kiện" (một nhóm tin cùng chuyện) và "chủ đề" (17 mảng bạn đặt tên). Nó không biết "Nova-7B" và "nova-7b-instruct" là cùng một thứ, hay "model này tinh chỉnh từ model kia". Những câu hỏi sau cần sổ thực thể:</p>
+<table>
+<tr><th>Câu hỏi</th><th>Cần gì</th></tr>
+<tr><td>"Model X phát triển từ đâu, có những biến thể nào?"</td><td>Thực thể Model + quan hệ phả hệ</td></tr>
+<tr><td>"Tuần này có gì mới về vLLM?"</td><td>Thực thể Library gom mọi mention (HN, GitHub, arXiv) dù viết tên khác nhau</td></tr>
+<tr><td>"Lab Alpha có những sản phẩm nào?"</td><td>Quan hệ <code>developed_by</code></td></tr>
+<tr><td>"Cộng đồng nghĩ gì về model này, có tranh cãi không?"</td><td>Mention vai trò cộng đồng + thái độ; thuộc tính có nguồn mâu thuẫn</td></tr>
+</table>
+<p><b>Dữ liệu đo ngày 10/12/2026 trên DB production</b> (đã đo, không ước đoán):</p>
+<table>
+<tr><th>Số liệu</th><th>Giá trị</th><th>Hệ quả cho thiết kế</th></tr>
+<tr><td>Tài liệu / sự kiện</td><td>111.032 / 98.991</td><td>Không trích xuất cho tất cả; chỉ cho sự kiện qua cổng</td></tr>
+<tr><td>Sự kiện chỉ có 1 tài liệu</td><td>91.363 (92%)</td><td>Phần lớn thực thể phải nhận diện từ chính một bài</td></tr>
+<tr><td>Nguồn</td><td>HN 76.698; arXiv 32.131; GitHub 2.203</td><td>Vai trò mention: HN = cộng đồng, arXiv = kỹ thuật, GitHub = kỹ thuật</td></tr>
+<tr><td>Văn bản trung bình</td><td>1.232 ký tự</td><td>Một lời gọi trích xuất đọc hết một bài, không cần chia nhỏ</td></tr>
+<tr><td>Ứng viên qua cổng chủ đề</td><td>khoảng 135 sự kiện/ngày</td><td>Phạm vi trích xuất hợp lý: khoảng 135 lời gọi/ngày</td></tr>
+</table>
+
+<h2 id="khainiem">3. Bốn khái niệm cần tách bạch</h2>
+<figure>
+<svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Quan hệ giữa tài liệu, mention, thực thể và sự kiện">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6678"/></marker></defs>
+<rect x="10" y="90" width="150" height="70" rx="8" fill="#f5f7fa" stroke="#9aa6b8"/><text x="85" y="120" text-anchor="middle" font-size="14" font-weight="600">Tài liệu</text><text x="85" y="140" text-anchor="middle" font-size="12" fill="#5b6678">bài HN, paper, repo</text>
+<rect x="250" y="90" width="150" height="70" rx="8" fill="#eef4ff" stroke="#1f5fbf"/><text x="325" y="120" text-anchor="middle" font-size="14" font-weight="600">Mention</text><text x="325" y="140" text-anchor="middle" font-size="12" fill="#5b6678">một tài liệu nói gì</text>
+<rect x="500" y="20" width="170" height="70" rx="8" fill="#e8f6ee" stroke="#1d7a46"/><text x="585" y="50" text-anchor="middle" font-size="14" font-weight="600">Thực thể</text><text x="585" y="70" text-anchor="middle" font-size="12" fill="#5b6678">cái gì (Nova-7B, vLLM)</text>
+<rect x="500" y="160" width="170" height="70" rx="8" fill="#fff4e3" stroke="#b25e00"/><text x="585" y="190" text-anchor="middle" font-size="14" font-weight="600">Sự kiện</text><text x="585" y="210" text-anchor="middle" font-size="12" fill="#5b6678">chuyện gì xảy ra</text>
+<rect x="740" y="90" width="150" height="70" rx="8" fill="#e8f6ee" stroke="#1d7a46"/><text x="815" y="120" text-anchor="middle" font-size="14" font-weight="600">Quan hệ / thuộc tính</text><text x="815" y="140" text-anchor="middle" font-size="12" fill="#5b6678">có bằng chứng, có thời điểm</text>
+<line x1="160" y1="125" x2="248" y2="125" stroke="#5b6678" marker-end="url(#ar)"/><text x="204" y="117" text-anchor="middle" font-size="11" fill="#5b6678">trích xuất</text>
+<line x1="400" y1="110" x2="498" y2="70" stroke="#5b6678" marker-end="url(#ar)"/><text x="450" y="80" text-anchor="middle" font-size="11" fill="#5b6678">nhận diện</text>
+<line x1="400" y1="140" x2="498" y2="180" stroke="#5b6678" marker-end="url(#ar)"/><text x="450" y="176" text-anchor="middle" font-size="11" fill="#5b6678">đã có</text>
+<line x1="670" y1="55" x2="738" y2="105" stroke="#5b6678" marker-end="url(#ar)"/>
+<line x1="585" y1="90" x2="585" y2="158" stroke="#5b6678" stroke-dasharray="4 3" marker-end="url(#ar)"/><text x="640" y="128" text-anchor="middle" font-size="11" fill="#5b6678">chủ thể của</text>
+</svg>
+<figcaption>Một sự kiện về một thực thể; mọi tài liệu vẫn được giữ lại dưới dạng mention có vai trò. "Sự kiện" và "tài liệu" đã có sẵn trong hệ thống; phần mới là mention, thực thể và quan hệ.</figcaption>
+</figure>
+
+<h2 id="ontology">4. Ontology v1: loại thực thể</h2>
+<p>Giữ đúng 8 loại của spec. Ontology nhỏ và cố định; LLM không tự đặt loại.</p>
+<table>
+<tr><th>Loại</th><th>Ví dụ trong lĩnh vực của bạn</th><th>Ghi chú</th></tr>
+<tr><td>Organization</td><td>Anthropic, một lab nghiên cứu, một công ty công cụ</td><td></td></tr>
+<tr><td>Person</td><td>người sáng lập, tác giả được nhắc nhiều</td><td><b>Mặc định không tạo Person cho tác giả arXiv</b> (32.000 bài, nhiễu rất lớn); chỉ tạo khi người đó là người của công chúng hoặc được nhắc ở HN/báo. Đây là chi tiết nhỏ, mình tự quyết theo spec ("chỉ khi là người của công chúng")</td></tr>
+<tr><td>Model</td><td>Qwen3-0.6B, Llama-x và các bản biến thể</td><td>Biến thể (<code>-instruct</code>, <code>-Q4</code>) là thực thể riêng, nối với bản gốc bằng quan hệ</td></tr>
+<tr><td>Product</td><td>một API, một dịch vụ</td><td></td></tr>
+<tr><td>Library</td><td>vLLM, llama.cpp, một repo công cụ</td><td>Repo GitHub mới và Trending sẽ nằm nhiều ở loại này</td></tr>
+<tr><td>Technique</td><td>sparse attention, speculative decoding</td><td>Gần với mục "nguyên lý khoa học" trong gu của bạn</td></tr>
+<tr><td>Dataset / Benchmark</td><td>một bộ đánh giá</td><td></td></tr>
+</table>
+<p><b>Loại sự kiện</b> (đi riêng, không phải thực thể): <code>release</code>, <code>update</code>, <code>deprecation</code>, <code>paper</code>, <code>benchmark_result</code>, <code>funding</code>, <code>acquisition</code>, <code>partnership</code>, <code>incident</code>, <code>people_move</code>. Một bài arXiv là <i>tài liệu</i> và (thường) một sự kiện <code>paper</code>; kỹ thuật nó giới thiệu mới là thực thể.</p>
+<h3>Vai trò và thái độ của mention</h3>
+<table>
+<tr><th>Vai trò</th><th>Nguồn điển hình</th><th>Vai trò mặc định lấy từ</th></tr>
+<tr><td>chính chủ</td><td>blog, changelog, docs của chính tổ chức</td><td rowspan="5"><code>sources.default_role</code>; LLM chỉ sửa khi rõ ràng (ví dụ blog cá nhân của chính tác giả model)</td></tr>
+<tr><td>kỹ thuật</td><td>arXiv, repo GitHub, model card</td></tr>
+<tr><td>báo chí</td><td>trang tin công nghệ</td></tr>
+<tr><td>cộng đồng</td><td>HN, Reddit</td></tr>
+<tr><td>tổng hợp</td><td>newsletter</td></tr>
+</table>
+<p>Thái độ (<i>ủng hộ / trung lập / hoài nghi</i>) chỉ lưu cho vai trò cộng đồng và báo chí, để hiện "cộng đồng nói gì" và phát hiện tranh cãi.</p>
+
+<h2 id="quanhe">5. Quan hệ</h2>
+<h3>Đóng, mở hay lai?</h3>
+<p>Spec chọn <b>lai</b>: lõi có kiểu và kiểm tra chặt, cộng một kênh mở có kiểm soát. Nghiên cứu gần đây về dựng graph tri thức bằng LLM nghiêng về hướng này: dẫn LLM bằng ontology/schema giúp cải thiện rõ độ chính xác và độ tuân thủ so với để LLM tự do, và việc đánh giá ở mức "đồ thị có kiểu hoàn chỉnh" vẫn còn là bài toán mở (xem mục Nguồn). Mình giữ nguyên lai.</p>
+<ul>
+<li>Loại quan hệ là <b>dữ liệu</b> trong bảng <code>relation_types</code>, không phải enum trong code. Thêm loại = thêm một dòng.</li>
+<li>Quan hệ ngoài danh sách lưu với <code>type = other</code> kèm <code>predicate_raw</code>. Hằng tuần gom cụm; cụm có ≥ 10 cạnh từ ≥ 3 nguồn thì hiện để bạn duyệt thêm loại mới.</li>
+<li>Cạnh <code>candidate</code> chỉ hiện nét đứt, không tính vào biểu đồ, không dùng để alert.</li>
+</ul>
+
+<h3>Danh sách v1</h3>
+<table>
+<tr><th>Nhóm</th><th>Quan hệ</th><th>Câu hỏi trả lời được</th><th>Trạng thái</th></tr>
+<tr><td>Phả hệ model</td><td><code>successor_of</code> · <code>variant_of</code> · <code>fine_tuned_from</code></td><td>"Model này phát triển từ đâu, có biến thể nào?"</td><td><span class="tag ok">spec v1</span></td></tr>
+<tr><td>Phả hệ model</td><td><code>quantized_from</code> · <code>distilled_from</code></td><td>"Bản lượng tử hoá nào của model này chạy được trên máy cá nhân?"</td><td><span class="tag warn">đề xuất thêm vào v1</span></td></tr>
+<tr><td>Phả hệ code</td><td><code>depends_on</code></td><td>"Thư viện này dựa trên gì?"</td><td><span class="tag ok">spec v1</span></td></tr>
+<tr><td>Tổ chức</td><td><code>developed_by</code> · <code>maintained_by</code> · <code>acquired</code></td><td>"Lab Alpha có những sản phẩm nào?"</td><td><span class="tag ok">spec v1</span></td></tr>
+<tr><td>Con người</td><td><code>authored_by</code></td><td>"Ai viết paper này?"</td><td><span class="tag ok">spec v1</span></td></tr>
+<tr><td>Kỹ thuật</td><td><code>implements</code> · <code>introduces</code> · <code>improves_on</code></td><td>"Model nào dùng sparse attention? Paper nào giới thiệu nó?"</td><td><span class="tag ok">spec v1</span></td></tr>
+<tr><td>Đánh giá</td><td><code>evaluated_on</code> (qualifier: điểm, split, ngày)</td><td>"Model nhỏ nào điểm cao nhất ở benchmark Y?"</td><td><span class="tag ok">spec v1</span></td></tr>
+<tr><td>Hệ sinh thái</td><td><code>integrates_with</code> · <code>available_on</code> (qualifier: giá)</td><td>"Chạy model này bằng gì, ở đâu?"</td><td><span class="tag ok">spec v1</span></td></tr>
+</table>
+<p>Tổng: 14 loại theo spec, thêm 2 loại đề xuất = 16. Các loại còn lại của spec (<code>forked_from</code>, <code>merged_from</code>, <code>invested_in</code>, <code>licensed_under</code>, <code>replaced_by</code>, <code>competes_with</code>...) vào kênh mở rồi lên chính thức khi đủ bằng chứng.</p>
+
+<div class="box dec">
+<b>Vì sao đề xuất thêm <code>quantized_from</code> và <code>distilled_from</code> vào v1.</b>
+Hệ sinh thái Hugging Face ghi lại phả hệ model bằng đúng các loại <i>finetune, quantized, adapter, merge</i> (qua trường <code>base_model</code> trong model card). Một nghiên cứu trên 2 triệu model thấy các cây phả hệ có rất nhiều bản lượng tử hoá: ví dụ cây IBM Granite 3.1 có 147 model, trong 18 con trực tiếp của model gốc có 5 bản tinh chỉnh còn lại chủ yếu là lượng tử hoá. Gu đọc của bạn có mục "giải pháp tối ưu cho AI" và nhiều bài HN về chạy LLM cục bộ (GGUF, llama.cpp), nên quan hệ này sẽ xuất hiện thường xuyên. <span class="small">Lưu ý nguồn: đây là kết quả từ tóm tắt trang tìm kiếm, mình chưa đọc toàn văn bài báo.</span><br>
+<b>Đánh đổi:</b> thêm 2 loại thì prompt trích xuất dài hơn một chút và phải đo thêm độ chính xác cho hai loại này.
+</div>
+
+<div class="box risk">
+<b>Chuyện cần lưu ý từ phía Hugging Face:</b> mỗi model card chỉ khai được một quan hệ gốc, nên "bản lượng tử hoá của một bản merge" không biểu diễn được cả hai. Bảng <code>relations</code> của radard mỗi cạnh là một dòng riêng nên không bị giới hạn này; nhiều cạnh cho cùng một model là bình thường.
+</div>
+
+<h2 id="nhandien">6. Nhận diện thực thể: "Nova-7B" = "nova-7b-instruct"?</h2>
+<p>Đây là rủi ro lớn nhất của cả mô hình: gộp nhầm hai thực thể khác nhau (hai model cùng tên) sẽ làm hỏng graph âm thầm. Các tầng, rẻ trước đắt sau (đúng spec):</p>
+<ol>
+<li><b>Chuẩn hoá tên:</b> chữ thường, bỏ khoảng trắng và dấu nối thừa, tách hậu tố biến thể (<code>-instruct</code>, <code>-chat</code>, <code>-q4</code>).</li>
+<li><b>Khớp alias chính xác</b> trong <code>entity_aliases</code> (cùng loại) → nối ngay.</li>
+<li><b>Trigram gần giống</b> + cùng loại + cùng tổ chức → nối, độ tin cậy trung bình.</li>
+<li><b>Vùng xám</b> (vài ứng viên, tên mơ hồ) → LLM chọn, kèm trích đoạn ngữ cảnh.</li>
+<li><b>Không khớp</b> → tạo thực thể <i>tạm</i>; thành chính thức khi có nguồn chính chủ/kỹ thuật hoặc ≥ 2 nguồn.</li>
+</ol>
+<div class="box dec">
+<b>Bổ sung từ research cho tầng 4 (LLM ở vùng xám):</b> nghiên cứu về entity resolution bằng LLM cho thấy chi phí tỉ lệ với <i>số cặp ứng viên phải hỏi</i>, nên chất lượng "blocking" (lọc ứng viên trước) quyết định cả giá và độ chính xác. Với mỗi tên mơ hồ, cách <b>"chọn" một trong K ứng viên</b> trong một lời gọi thường tiết kiệm hơn hỏi từng cặp, nhưng độ chính xác phụ thuộc vị trí của đáp án trong danh sách, nên cần <b>xáo thứ tự ứng viên</b> và đo lại. Một nghiên cứu khác báo cáo gom cụm trong ngữ cảnh giảm số lời gọi 12–108 lần so với hỏi từng cặp (số liệu từ tóm tắt tìm kiếm, mình chưa kiểm chứng toàn văn).<br>
+<b>Đề xuất:</b> vùng xám dùng kiểu "chọn 1 trong tối đa 5 ứng viên hoặc 'không có'", xáo thứ tự ứng viên, ứng viên lấy từ top-K của embedding + trigram. Đo bằng eval 150 cặp (mục 9).
+</div>
+<h3>Biến thể là thực thể riêng hay alias?</h3>
+<ul>
+<li><code>Nova-7B-Instruct</code>, <code>Nova-7B-Q4</code> là <b>thực thể riêng</b>, nối với <code>Nova-7B</code> bằng <code>variant_of</code> hoặc <code>quantized_from</code>.</li>
+<li>"Nova 7B", "nova-7b" là <b>alias</b> của cùng một thực thể.</li>
+<li>Trang của <code>Nova-7B</code> mặc định gộp mention của các biến thể, có công tắc tách ra.</li>
+</ul>
+<h3>Gộp và tách an toàn</h3>
+<p>Gộp A vào B: A có <code>merged_into = B</code>, ghi <code>entity_merges</code> (ai gộp, vì sao, lúc nào); mọi truy vấn tự đi theo chuyển hướng. Tách: đảo lại bản ghi gộp, chạy lại bước nhận diện cho các mention liên quan. Watch và brief trỏ tới <i>thực thể</i> nên không mất khi gộp.</p>
+
+<h2 id="thoigian">7. Thời gian, bằng chứng và mâu thuẫn</h2>
+<p>Quy tắc của spec, giữ nguyên:</p>
+<ul>
+<li>Mỗi quan hệ và thuộc tính lưu <b>kèm mention làm bằng chứng</b> (<code>mention_ids</code>) và thời điểm (<code>as_of</code>, <code>valid_from</code>, <code>valid_to</code>).</li>
+<li>Giá trị hiển thị mặc định theo thứ tự ưu tiên: chính chủ &gt; kỹ thuật &gt; báo chí &gt; cộng đồng; cùng mức thì mới hơn thắng.</li>
+<li>Hai giá trị khác nhau từ hai nguồn thì <b>không chọn bừa</b>: hiện cả hai, gắn ⚠.</li>
+</ul>
+<div class="box dec">
+<b>Bổ sung từ research (đề xuất nhỏ):</b> các hệ thống bộ nhớ dạng graph theo thời gian (như Zep/Graphiti) dùng hai trục thời gian: thời điểm sự thật có hiệu lực ngoài đời (<code>valid_at</code>, <code>invalid_at</code>) và thời điểm hệ thống ghi nhận (<code>created_at</code>), và khi có sự thật mới thay thế thì <b>đóng cạnh cũ bằng dấu thời gian chứ không xóa</b>; mọi sự thật dẫn ngược về bản gốc đã nạp. Đây gần như đã là thiết kế của radard (bản thô bất biến, mention làm bằng chứng). Điều chỉnh duy nhất đề xuất: thêm cột <code>recorded_at</code> (radard biết sự thật này từ lúc nào) bên cạnh <code>valid_from/valid_to</code>, để trả lời được cả "model này ra khi nào" lẫn "radard biết từ khi nào" và để đóng cạnh cũ thay vì xóa. Chi phí gần bằng 0.
+</div>
+
+<h2 id="pipeline">8. Pipeline và chi phí</h2>
+<table>
+<tr><th>Bước</th><th>Chạy với</th><th>Cách làm</th><th>Giai đoạn</th></tr>
+<tr><td>1. Trích mention</td><td>mỗi sự kiện qua cổng (~135/ngày), mọi vai trò nguồn</td><td>Haiku 5.5, schema zod, JSON tiếng Anh: tên, loại, vai trò, thái độ</td><td>A</td></tr>
+<tr><td>2. Nhận diện</td><td>mỗi mention</td><td>alias → trigram → LLM vùng xám → thực thể tạm</td><td>A</td></tr>
+<tr><td>3. Gộp sự kiện</td><td>(đã có)</td><td>có thể thêm tín hiệu "cùng thực thể chính"</td><td>A, tuỳ chọn</td></tr>
+<tr><td>4. Quan hệ và thuộc tính</td><td>chỉ nguồn chính chủ và kỹ thuật</td><td>Haiku 5.5, schema sinh từ <code>relation_types</code></td><td>B</td></tr>
+<tr><td>5. Hợp nhất, mâu thuẫn</td><td>thực thể bị chạm tới</td><td>SQL thuần</td><td>B</td></tr>
+</table>
+<h3>Ước tính chi phí (thô, theo bảng giá trong thiết kế gốc)</h3>
+<table>
+<tr><th>Hạng mục</th><th>Phép tính</th><th>Kết quả</th></tr>
+<tr><td>A: trích mention mỗi ngày</td><td>135 × (1,5k vào + 150 ra) ≈ 135 × 0,00023 USD</td><td>≈ 0,03 USD/ngày</td></tr>
+<tr><td>A: backfill 28 ngày</td><td>3.300 sự kiện × 0,00023 USD</td><td>≈ 0,75 USD một lần</td></tr>
+<tr><td>B: quan hệ và thuộc tính</td><td>~60 tài liệu chính chủ/kỹ thuật/ngày × (4k vào + 800 ra) ≈ 60 × 0,0008 USD</td><td>≈ 0,05 USD/ngày</td></tr>
+<tr><td>Nhận diện, vùng xám</td><td>~50 lời gọi × (1k, 50) nhỏ</td><td>≈ 0,01 USD/ngày</td></tr>
+</table>
+<p class="small">Đây là phép tính từ giá niêm yết và kích thước bài trung bình, chưa đo thực tế. Đợt chạy thử 100 sự kiện sẽ cho số thật trước khi backfill.</p>
+
+<h2 id="schema">9. Schema đề xuất</h2>
+<p>Đúng theo spec; sổ thực thể và quan hệ dùng chung cho mọi hồ sơ (là kiến thức công khai), còn watch, brief, phản hồi vẫn theo từng hồ sơ.</p>
+<pre>entities        (id, type, canonical_name, merged_into, embedding halfvec(1024), embedding_model, status temp|official)
+entity_aliases  (entity_id, alias, lang, source)
+entity_merges   (from_id, into_id, reason, by, at)
+mentions        (id, document_id, entity_id, event_id, role, stance, span, confidence)
+relation_types  (name, domain, range, symmetric, inverse, temporal, description)
+relations       (id, src_id, type, predicate_raw, status canonical|candidate, dst_id, attrs jsonb,
+                 valid_from, valid_to, recorded_at, mention_ids bigint[], confidence)
+facts           (id, entity_id, attribute, value, unit, as_of, mention_ids bigint[], status)</pre>
+<p>Chỉ mục: GIN trên <code>entity_aliases.alias</code> với trigram (<code>pg_trgm</code>), HNSW trên <code>entities.embedding</code>, B-tree trên <code>relations(src_id, type)</code> và <code>relations(dst_id, type)</code>. Truy vấn dòng họ dùng <code>WITH RECURSIVE</code> trên <code>relations</code>.</p>
+
+<h2 id="eval">10. Đo chất lượng trước khi tin</h2>
+<table>
+<tr><th>Eval</th><th>Bộ nhãn</th><th>Ngưỡng đề xuất</th></tr>
+<tr><td>Nhận diện thực thể</td><td>150 cặp tên "cùng / khác thực thể" từ dữ liệu thật, gồm cả cặp cố tình dễ nhầm (cùng tên, khác tổ chức)</td><td><b>precision ≥ 0,95</b>, recall ≥ 0,80. Gộp nhầm nặng hơn tách nhầm, vì tách lại dễ hơn gỡ gộp</td></tr>
+<tr><td>Trích xuất mention</td><td>100 sự kiện gán tay: thực thể và loại đúng chưa</td><td>precision ≥ 0,90 theo loại</td></tr>
+<tr><td>Quan hệ (giai đoạn B)</td><td>50 tài liệu chính chủ/kỹ thuật gán tay, ≥ 10 không phải tiếng Anh</td><td>precision theo từng loại quan hệ; loại nào dưới ngưỡng thì giữ ở <code>candidate</code></td></tr>
+<tr><td>Mâu thuẫn</td><td>30 ca</td><td>phát hiện đúng ca có hai giá trị khác nhau</td></tr>
+</table>
+<div class="box dec">
+<b>Về việc gán nhãn (tiết kiệm thời gian của bạn):</b> spec dự kiến bạn gán tay 150 cặp. Đề xuất: Claude <b>tiền gán</b> (hai model độc lập, ví dụ Sonnet và Haiku), bạn chỉ xem những cặp hai model <b>bất đồng</b> và một mẫu ngẫu nhiên khoảng 30 cặp đồng ý để kiểm. Khoảng 150 cặp có thể giảm xuống 40–60 cặp cần bạn quyết. <b>Đánh đổi:</b> nhãn tiền gán có thể mang cùng thiên lệch của model; vì vậy bạn xem mẫu ngẫu nhiên để phát hiện thiên lệch hệ thống. Chỉ dùng cách này nếu bạn đồng ý; nếu không, bạn gán đủ 150.
+</div>
+
+<h2 id="rui-ro">Rủi ro</h2>
+<div class="box risk"><ul>
+<li><b>Gộp nhầm thực thể:</b> đo sớm bằng eval 150 cặp, có log gộp/tách hoàn tác được.</li>
+<li><b>Graph nhiễu nếu nhận mọi quan hệ LLM đưa ra:</b> cạnh <code>candidate</code> không tính vào biểu đồ; chỉ lên chính thức khi có ngưỡng tin cậy và số nguồn tối thiểu.</li>
+<li><b>Prompt injection từ nội dung cào:</b> văn bản tài liệu luôn bọc thẻ dữ liệu khi đưa vào prompt trích xuất, và đầu ra phải qua schema zod (loại, vai trò nằm trong danh sách đóng).</li>
+<li><b>Chi phí ước tính chưa đo:</b> chạy thử 100 sự kiện trước, báo số thật.</li>
+<li><b>Research của mình dừng ở tóm tắt:</b> mình chưa đọc toàn văn các bài báo ở mục Nguồn; các số liệu trích từ đó cần kiểm chứng nếu bạn dựa vào chúng để quyết định.</li>
+</ul></div>
+
+<h2 id="duyet">11. Những điều cần bạn duyệt</h2>
+<table>
+<tr><th>#</th><th>Quyết định</th><th>Khác spec?</th><th>Đề xuất</th></tr>
+<tr><td>K1</td><td>Thêm <code>quantized_from</code> và <code>distilled_from</code> vào quan hệ v1 (14 → 16)</td><td>Có (spec để hai loại này ngoài v1)</td><td>Đồng ý</td></tr>
+<tr><td>K2</td><td>Thêm cột <code>recorded_at</code> vào <code>relations</code>, đóng cạnh cũ thay vì xóa</td><td>Có, nhỏ</td><td>Đồng ý</td></tr>
+<tr><td>K3</td><td>Ngưỡng nhận diện thực thể: precision ≥ 0,95, recall ≥ 0,80 trên 150 cặp</td><td>Spec chưa nêu ngưỡng</td><td>Đồng ý</td></tr>
+<tr><td>K4</td><td>Gán nhãn: Claude tiền gán bằng hai model, bạn xem cặp bất đồng + mẫu ngẫu nhiên</td><td>Có (spec: gán tay)</td><td>Đồng ý, nếu không thì bạn gán đủ 150</td></tr>
+<tr><td>K5</td><td>Chia hai giai đoạn: A (thực thể) trước, B (quan hệ) sau khi A qua eval; trích xuất chỉ cho sự kiện qua cổng</td><td>Có (đã ghi trong kế hoạch)</td><td>Đồng ý</td></tr>
+<tr><td>K6</td><td>Không tạo Person cho tác giả arXiv</td><td>Không (chi tiết nhỏ trong phạm vi spec)</td><td>Mình tự quyết, nêu để bạn biết</td></tr>
+</table>
+
+<h2 id="nguon">Nguồn research</h2>
+<p class="small">Mình chỉ đọc phần tóm tắt từ kết quả tìm kiếm, chưa đọc toàn văn; không tìm thấy nghiên cứu riêng cho lĩnh vực tin tức công nghệ AI. Số liệu trích từ đó cần kiểm chứng nếu dùng làm căn cứ.</p>
+<ul class="small">
+<li>Dựng graph tri thức dẫn bằng ontology với LLM: <a href="https://arxiv.org/html/2412.20942v1">arXiv 2412.20942</a>, <a href="https://arxiv.org/pdf/2403.08345">arXiv 2403.08345</a></li>
+<li>Entity resolution với LLM: <a href="https://arxiv.org/pdf/2405.16884">Match, Compare, or Select? (arXiv 2405.16884)</a>, <a href="https://arxiv.org/pdf/2506.02509">In-context clustering ER (arXiv 2506.02509)</a></li>
+<li>Phả hệ model trên Hugging Face: <a href="https://arxiv.org/html/2508.06811v1">Anatomy of a Machine Learning Ecosystem (arXiv 2508.06811)</a>, <a href="https://arxiv.org/html/2507.14240v1">HuggingGraph (arXiv 2507.14240)</a></li>
+<li>Graph tri thức theo thời gian: <a href="https://arxiv.org/html/2501.13956">Zep (arXiv 2501.13956)</a>, <a href="https://github.com/getzep/graphiti">Graphiti</a></li>
+</ul>
+<p class="small">radard · docs/mo-hinh-tri-thuc.html · 10/12/2026 · chờ duyệt. Chưa có dòng code nào cho phần này.</p>
+</main>
+</body>
+</html>
