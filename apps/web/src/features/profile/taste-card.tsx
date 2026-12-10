@@ -1,4 +1,4 @@
-/** "Prompt chấm điểm" (project owner only): the rubric behind the L score, plus the fixed part code adds to it. */
+/** "Prompt chấm điểm" (project owner only): the editable rubric behind the L score. */
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
@@ -10,7 +10,6 @@ import type { Taste } from "./types.ts";
 export function TasteCard({ taste, onSaved }: { taste: Taste; onSaved(): void }) {
   const t = strings.profile.taste;
   const [text, setText] = useState(taste.text);
-  const [fixed, setFixed] = useState(false);
   const save = useMutation({
     mutationFn: () => profileClient().saveTaste(text.trim()),
     onSuccess: onSaved,
@@ -32,20 +31,11 @@ export function TasteCard({ taste, onSaved }: { taste: Taste; onSaved(): void })
         <Button disabled={!text.trim() || !changed || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? t.saving : t.save}
         </Button>
-        <Button variant="ghost" aria-expanded={fixed} onClick={() => setFixed((v) => !v)}>
-          {fixed ? t.hideFixed : t.showFixed}
-        </Button>
       </div>
       {note ? (
         <p className="pf-note" role="status">
           {note}
         </p>
-      ) : null}
-      {fixed ? (
-        <>
-          <p className="pf-english pf-fixed">{taste.instruction}</p>
-          <p className="pf-note">{t.perItem(taste.textChars)}</p>
-        </>
       ) : null}
     </Card>
   );

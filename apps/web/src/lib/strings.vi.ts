@@ -295,10 +295,6 @@ export const strings = {
       save: "Lưu prompt",
       saving: "Đang lưu…",
       saved: "Đã lưu prompt.",
-      showFixed: "Xem phần cố định",
-      hideFixed: "Ẩn phần cố định",
-      perItem: (chars: number) =>
-        `Mỗi tin gửi kèm: nguồn, tiêu đề, độ dài và ${chars} ký tự đầu của nội dung.`,
     },
     about: {
       label: "Về bạn",
