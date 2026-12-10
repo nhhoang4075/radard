@@ -182,15 +182,10 @@
 .ch-sonar-eye {
   fill: var(--rd-color-text);
 }
-.ch-sonar-lens,
-.ch-sonar-cord {
+.ch-sonar-lens {
   fill: none;
   stroke: var(--rd-color-text);
   stroke-width: 4;
-  stroke-linecap: round;
-}
-.ch-sonar-cord {
-  stroke-width: 3;
 }
 .ch-examples {
   margin: 0;

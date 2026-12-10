@@ -7,7 +7,6 @@ export function SonarFigure({ size = 96 }: { size?: number }) {
       <circle className="ch-sonar-eye" cx="58" cy="82" r="8" />
       <circle className="ch-sonar-eye" cx="100" cy="82" r="8" />
       <circle className="ch-sonar-lens" cx="100" cy="82" r="17" />
-      <path className="ch-sonar-cord" d="M112 94Q120 104 110 114" />
     </svg>
   );
 }
