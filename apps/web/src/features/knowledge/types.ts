@@ -72,6 +72,10 @@ export type EntityOverview = {
   mentions7d: number;
   new7d: number;
   rising: (EntityRef & { mentions7d: number; mentionsPrev7d: number })[];
+  /** First mentioned in the last 7 days, most mentioned first. */
+  newest: (EntityRef & { mentions7d: number })[];
+  /** Mentions per Vietnam day for the last 28 days, oldest first. */
+  daily: { date: string; mentions: number }[];
   extractedEvents: number;
   lastExtractedAt: string | null;
 };

@@ -5,6 +5,7 @@ import { Seg } from "../../ui/index.ts";
 import { EntityListPage, type EntitySearch } from "./entity-list-page.tsx";
 import "./knowledge.css";
 
+const Overview = lazy(() => import("./entity-overview.tsx").then((m) => ({ default: m.Overview })));
 const WeekMap = lazy(() => import("./week-map.tsx").then((m) => ({ default: m.WeekMap })));
 
 export function EntitiesPage({
@@ -23,11 +24,22 @@ export function EntitiesPage({
         options={[
           { value: "list", label: t.map.list },
           { value: "map", label: t.map.title },
+          { value: "overview", label: t.overview.label },
         ]}
-        onChange={(v) => onSearch(v === "map" ? { view: "map" } : {})}
+        onChange={(v) => onSearch(v === "list" ? {} : { view: v })}
       />
     </div>
   );
+  if (search.view === "overview") {
+    return (
+      <div className="kn-page">
+        {tabs}
+        <Suspense fallback={null}>
+          <Overview />
+        </Suspense>
+      </div>
+    );
+  }
   if (search.view !== "map") {
     return <EntityListPage tabs={tabs} search={search} onSearch={onSearch} />;
   }
