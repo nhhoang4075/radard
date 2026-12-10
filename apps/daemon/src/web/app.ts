@@ -19,6 +19,7 @@ import type { SocialProviderId } from "./auth-config.ts";
 import { originGuard } from "./middleware/origin.ts";
 import { type SessionEnv, sessionMiddleware } from "./middleware/session.ts";
 import { type ChatConfig, chatRoute } from "./routes/chat.ts";
+import { entitiesRoute } from "./routes/entities.ts";
 import { eventsRoute } from "./routes/events.ts";
 import { feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
@@ -163,6 +164,7 @@ export function buildApi(deps: {
         }),
       )
       .route("/impressions", impressionsRoute({ db: deps.db }))
+      .route("/entities", entitiesRoute({ db: deps.db }))
       // Owners only in v1 (applied inside the route file).
       .route(
         "/chat",

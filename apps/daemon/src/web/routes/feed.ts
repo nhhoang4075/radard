@@ -16,6 +16,7 @@ import {
 } from "@radard/db";
 import { Hono } from "hono";
 import { z } from "zod";
+import { type EntityRef, entitiesOfFeedItems } from "../../jobs/knowledge-read.ts";
 import type { SessionEnv } from "../middleware/session.ts";
 
 const query = z.object({
@@ -65,12 +66,21 @@ export function feedRoute(deps: { db: Database }) {
         ...(cursor ? { after: cursor.after } : {}),
         limit: q.data.limit ?? 10,
       });
+      const entities = await entitiesOfFeedItems(
+        deps.db,
+        profileId,
+        page.items.map((i) => i.feedItemId),
+      );
       return c.json({
         snapshotId: snap.id,
         date: vnDate(snap.periodEnd),
         total: snap.itemCount ?? 0,
         ...snapshotIntroMeta(snap),
-        items: page.items,
+        // Always sent; optional in the client type, which also covers pages without knowledge data.
+        items: page.items.map((i): typeof i & { entities?: EntityRef[] } => ({
+          ...i,
+          entities: entities.get(i.feedItemId) ?? [],
+        })),
         nextCursor: page.nextAfter === null ? null : encodeCursor(snap.id, page.nextAfter),
       });
     })

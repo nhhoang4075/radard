@@ -34,7 +34,7 @@ export async function lockRegistry(tx: Tx): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
 }
 
-const bigints = (ids: readonly number[]) => sql`${`{${ids.join(",")}}`}::bigint[]`;
+export const bigints = (ids: readonly number[]) => sql`${`{${ids.join(",")}}`}::bigint[]`;
 
 /** Entity id → the entity it redirects to (itself when never merged). */
 export async function rootsOf(db: Conn, ids: readonly number[]): Promise<Map<number, number>> {
