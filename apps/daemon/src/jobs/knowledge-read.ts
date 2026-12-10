@@ -114,6 +114,24 @@ export interface EntityCursor {
 }
 
 /** One page of entities; `q` matches the canonical name or any alias of the cluster, with or without diacritics. */
+/** Totals for the entity list header. Merged entities are counted once, under the one they point to. */
+export async function entityCounts(db: Database) {
+  const rows = await db.execute<{ type: EntityType; status: string; n: number }>(sql`
+    select type, status, count(*)::int as n from entities where merged_into is null group by type, status`);
+  const [m] = await db.execute<{ mentions: number }>(
+    sql`select count(*)::int as mentions from mentions`,
+  );
+  const byType: Partial<Record<EntityType, number>> = {};
+  let total = 0;
+  let official = 0;
+  for (const r of Array.from(rows) as { type: EntityType; status: string; n: number }[]) {
+    byType[r.type] = (byType[r.type] ?? 0) + r.n;
+    total += r.n;
+    if (r.status === "official") official += r.n;
+  }
+  return { total, official, temp: total - official, mentions: m?.mentions ?? 0, byType };
+}
+
 export async function listEntities(
   db: Database,
   o: { q: string; type: EntityType | null; after: EntityCursor | null },

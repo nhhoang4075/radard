@@ -20,6 +20,10 @@ Status: proposed by the web UI; the backend does not exist yet. Source design: `
   "firstSeenAt": "2026-12-03T01:00:00Z", "mentionCount": 7, "sourceCount": 6 } ], "nextCursor": null }
 ```
 
+## `GET /api/entities/summary`
+
+Totals for the list header: `{ "total": 3036, "official": 410, "temp": 2626, "mentions": 6195, "byType": { "model": 300, "product": 900 } }`. Merged entities are not counted separately; a type with no entity is absent from `byType`.
+
 ## `GET /api/entities/:id`
 
 The summary above plus `aliases: string[]` and `events`:

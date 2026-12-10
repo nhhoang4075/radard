@@ -3,6 +3,7 @@
  * profiles, so any session may read them.
  *
  *   GET /api/entities?q=&type=&cursor=  → 200 { items[], nextCursor } · 400 bad_request | invalid_cursor
+ *   GET /api/entities/summary         → 200 { total, official, temp, mentions, byType }
  *   GET /api/entities/map             → 200 { nodes[], edges[] } (last 7 days, co-mentions)
  *   GET /api/entities/:id               → 200 entity (a merged id returns its target) with aliases, events · 404 not_found
  */
@@ -12,6 +13,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import {
   type EntityCursor,
+  entityCounts,
   entityDetail,
   entityMap,
   listEntities,
@@ -47,6 +49,7 @@ export function entitiesRoute(deps: { db: Database }) {
       });
       return c.json({ items: page.items, nextCursor: page.next ? encodeCursor(page.next) : null });
     })
+    .get("/summary", async (c) => c.json(await entityCounts(deps.db)))
     .get("/map", async (c) => c.json(await entityMap(deps.db)))
     .get("/:id", async (c) => {
       const raw = c.req.param("id");

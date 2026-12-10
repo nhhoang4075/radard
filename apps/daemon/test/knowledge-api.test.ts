@@ -20,7 +20,7 @@ import {
 } from "@radard/db";
 import { testUtils } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
-import { entityMap } from "../src/jobs/knowledge-read.ts";
+import { entityCounts, entityMap } from "../src/jobs/knowledge-read.ts";
 import { createWebApp } from "../src/web/app.ts";
 import { createAuth } from "../src/web/auth.ts";
 
@@ -275,5 +275,17 @@ describe("GET /api/entities/map", () => {
     const res = await get("/api/entities/map");
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.nodes)).toBe(true);
+  });
+});
+
+describe("GET /api/entities/summary", () => {
+  test("totals match the entities that are not merged away", async () => {
+    const [row] = await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from entities where merged_into is null`,
+    );
+    const body = await entityCounts(db);
+    expect(body.total).toBe(row?.n ?? -1);
+    expect(body.official + body.temp).toBe(body.total);
+    expect(Object.values(body.byType).reduce((a, b) => a + b, 0)).toBe(body.total);
   });
 });
