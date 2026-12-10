@@ -1,4 +1,5 @@
 import { strings } from "../../lib/strings.vi.ts";
+import { Disclosure } from "./disclosure.tsx";
 import { ROLE_ORDER, type roleActivity } from "./entity-view.ts";
 
 /** Stacked columns, one per 4 hours. The table below carries the same numbers without colour. */
@@ -45,9 +46,8 @@ export function ActivityChart({ buckets }: { buckets: ReturnType<typeof roleActi
         ))}
       </div>
       <p className="kn-axis">{t.activity.axis}</p>
-      <details className="kn-data">
-        <summary>{t.activity.table}</summary>
-        <table>
+      <Disclosure label={t.activity.table}>
+        <table className="kn-data">
           <thead>
             <tr>
               <th />
@@ -67,7 +67,7 @@ export function ActivityChart({ buckets }: { buckets: ReturnType<typeof roleActi
             ))}
           </tbody>
         </table>
-      </details>
+      </Disclosure>
     </section>
   );
 }

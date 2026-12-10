@@ -300,15 +300,19 @@
   margin: 4px 0 0;
   text-align: center;
 }
+.kn-more-block .rd-btn {
+  padding-left: 0;
+}
+.kn-more-block .rd-btn svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--rd-duration-fast);
+}
+.kn-more-block .rd-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
 .kn-data {
-  margin-top: 8px;
   font-size: 12px;
-}
-.kn-data summary {
-  cursor: pointer;
-  color: var(--rd-color-text-muted);
-}
-.kn-data table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;

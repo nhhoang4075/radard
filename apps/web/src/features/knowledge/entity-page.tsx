@@ -9,6 +9,7 @@ import { safeUrl } from "../../lib/url.ts";
 import { Badge, Skeleton, State } from "../../ui/index.ts";
 import { ActivityChart } from "./activity-chart.tsx";
 import { AppLink } from "./app-link.tsx";
+import { Disclosure } from "./disclosure.tsx";
 import { mentionsByRole, roleActivity, showsStance, sortTimeline } from "./entity-view.ts";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
 import type { Mention } from "./types.ts";
@@ -137,14 +138,13 @@ export function EntityPage({
                       ))}
                     </ul>
                     {g.mentions.length > SHOWN ? (
-                      <details className="kn-data">
-                        <summary>{t.moreMentions(g.mentions.length - SHOWN)}</summary>
+                      <Disclosure label={t.moreMentions(g.mentions.length - SHOWN)}>
                         <ul>
                           {g.mentions.slice(SHOWN).map((m) => (
                             <MentionRow key={m.documentId} m={m} />
                           ))}
                         </ul>
-                      </details>
+                      </Disclosure>
                     ) : null}
                   </div>
                 ))}

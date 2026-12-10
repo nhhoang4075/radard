@@ -199,6 +199,7 @@ export const strings = {
       people_move: "Nhân sự",
     },
     temp: "Tạm",
+    collapse: "Thu gọn",
     moreMentions: (n: number) => `Xem thêm ${n}`,
     activity: {
       title: "Ai đang nói về nó · 24 giờ đầu",
