@@ -86,8 +86,6 @@ export function CitationsPanel({
       </header>
       {eventId !== null ? (
         <EventView eventId={eventId} onBack={onBack} />
-      ) : citations.length === 0 ? (
-        <State>{t.empty}</State>
       ) : (
         <ul className="ch-cites">
           {citations.map((c) => {

@@ -219,7 +219,6 @@ export const strings = {
     notice: "Lưu ý",
     citations: {
       title: "Nguồn trích dẫn",
-      empty: "Nguồn của câu trả lời sẽ hiện ở đây.",
       sources: (n: number) => `${n} nguồn`,
       openOriginal: "Mở bài gốc",
       back: "Quay lại danh sách",
