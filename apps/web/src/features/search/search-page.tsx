@@ -11,12 +11,24 @@ import { strings } from "../../lib/strings.vi.ts";
 import { safeUrl } from "../../lib/url.ts";
 import { ShellPanel, useShellPanel } from "../../shell/app-shell.tsx";
 import { Button, IconButton, Select, Skeleton, State } from "../../ui/index.ts";
-import { EventView } from "../chat/citations-panel.tsx";
+import { type EventBrief, EventView } from "../chat/citations-panel.tsx";
 import { useFeedKeys } from "../feed/use-feed-keys.ts";
 import { type SearchHit, searchHits } from "./search-client.ts";
 import { MAX_QUERY, RANGES, type SearchState, SOURCES, searchQuery } from "./search-params.ts";
 import "../chat/chat.css";
 import "./search.css";
+
+const metaOf = (h: SearchHit): string =>
+  [h.source, dayLabel(h.date.slice(0, 10)), strings.search.nSources(h.nSources)]
+    .filter(Boolean)
+    .join(" · ");
+
+const briefOf = (h: SearchHit): EventBrief => ({
+  title: h.title,
+  text: h.snippet,
+  meta: metaOf(h),
+  url: h.url,
+});
 
 export function SearchPage({
   search,
@@ -153,11 +165,7 @@ export function SearchPage({
               >
                 <span className="sr-title">{h.title}</span>
                 {h.snippet ? <span className="sr-snippet">{h.snippet}</span> : null}
-                <span className="sr-meta">
-                  {[h.source, dayLabel(h.date.slice(0, 10)), t.nSources(h.nSources)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
+                <span className="sr-meta">{metaOf(h)}</span>
               </button>
             </li>
           ))}
@@ -174,7 +182,13 @@ export function SearchPage({
               </IconButton>
             </span>
           </header>
-          {selected ? <EventView key={selected.eventId} eventId={selected.eventId} /> : null}
+          {selected ? (
+            <EventView
+              key={selected.eventId}
+              eventId={selected.eventId}
+              brief={briefOf(selected)}
+            />
+          ) : null}
         </section>
       </ShellPanel>
     </div>

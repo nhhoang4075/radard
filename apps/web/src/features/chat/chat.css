@@ -795,3 +795,6 @@
   width: 14px;
   height: 14px;
 }
+.ch-ev > a {
+  color: var(--rd-color-info);
+}
