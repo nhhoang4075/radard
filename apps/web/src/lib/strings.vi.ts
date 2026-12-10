@@ -546,11 +546,23 @@ export const strings = {
     temp: "Tạm",
     loading: "Đang tải…",
     overview: {
-      label: "Tổng quan thực thể",
-      totals: (total: string, official: string, temp: string) =>
-        `${total} thực thể · ${official} chính thức · ${temp} tạm`,
-      week: (fresh: string, mentions: string) => `7 ngày: ${fresh} mới · ${mentions} lần nhắc`,
-      fresh: (events: string, at: string | null) =>
+      label: "Tổng quan",
+      loadError: "Không tải được tổng quan.",
+      total: "Thực thể",
+      official: "Chính thức",
+      split: (official: string, temp: string) => `${official} chính thức · ${temp} tạm`,
+      share: (part: number) => `${Math.round(part * 100)}% tổng số`,
+      fresh: "Mới",
+      week: "trong 7 ngày qua",
+      mentions: "Lần nhắc 7 ngày",
+      allTime: (n: string) => `${n} lần từ trước đến nay`,
+      daily: "Lần nhắc theo ngày, 28 ngày qua",
+      byType: "Theo loại",
+      newest: "Mới trong tuần",
+      series: "Lần nhắc",
+      times: (n: string) => `${n} lần nhắc`,
+      none: "Chưa có.",
+      freshness: (events: string, at: string | null) =>
         at ? `Đã trích ${events} sự kiện · cập nhật ${at}` : "Chưa trích sự kiện nào",
       rising: "Đang nổi",
       change: (now: string, before: string) => `${now} lần nhắc · trước ${before}`,

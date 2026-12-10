@@ -206,12 +206,22 @@ export const fixtureKnowledge: KnowledgeClient = {
       mentions: 6195,
       mentions7d: 1800,
       new7d: 700,
-      rising: ENTITIES.slice(0, 5).map((e, i) => ({
+      rising: ENTITIES.slice(0, 10).map((e, i) => ({
         id: e.id,
         type: e.type,
         name: e.name,
-        mentions7d: 40 - i * 6,
-        mentionsPrev7d: 8 - i,
+        mentions7d: 60 - i * 5,
+        mentionsPrev7d: 10 - i,
+      })),
+      newest: ENTITIES.slice(0, 10).map((e, i) => ({
+        id: e.id,
+        type: e.type,
+        name: e.name,
+        mentions7d: 24 - i * 2,
+      })),
+      daily: Array.from({ length: 28 }, (_, i) => ({
+        date: new Date(Date.UTC(2026, 10, 13 + i)).toISOString().slice(0, 10),
+        mentions: 120 + ((i * 53) % 170),
       })),
       extractedEvents: 1266,
       lastExtractedAt: "2026-12-10T07:14:05.000Z",

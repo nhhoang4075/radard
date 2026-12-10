@@ -11,11 +11,11 @@ const Preview = import.meta.env.DEV
 export const Route = createFileRoute("/_design/knowledge")({
   validateSearch: (
     s: Record<string, unknown>,
-  ): { entity?: string; q?: string; type?: string; view?: "map" } => ({
+  ): { entity?: string; q?: string; type?: string; view?: "map" | "overview" } => ({
     ...(s.entity !== undefined ? { entity: String(s.entity) } : {}),
     ...(typeof s.q === "string" ? { q: s.q } : {}),
     ...(typeof s.type === "string" ? { type: s.type } : {}),
-    ...(s.view === "map" ? { view: "map" as const } : {}),
+    ...(s.view === "map" || s.view === "overview" ? { view: s.view } : {}),
   }),
   component: () =>
     Preview ? (

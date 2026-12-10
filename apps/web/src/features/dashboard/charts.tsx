@@ -1,4 +1,4 @@
-/** The two charts of the dashboard. Library: Apache ECharts (design, stack table), SVG renderer. */
+/** The charts of the dashboard and of the entity overview. Library: Apache ECharts (design, stack table), SVG renderer. */
 import { HeatmapChart, LineChart } from "echarts/charts";
 import {
   GridComponent,
@@ -61,6 +61,48 @@ const tooltip = () => ({
   textStyle: { color: token("--rd-color-text"), fontSize: 12 },
 });
 const axisText = () => ({ color: token("--rd-color-text-subtle"), fontSize: 11 });
+
+/** One series over days, in the style of the dashboard's lines. */
+export function DailyChart({
+  points,
+  label,
+}: {
+  points: readonly { date: string; mentions: number }[];
+  label: string;
+}) {
+  const option = () =>
+    ({
+      color: [token("--rd-color-series-1")],
+      animation: false,
+      tooltip: { ...tooltip(), trigger: "axis" as const },
+      grid: { top: 10, left: 4, right: 8, bottom: 4, containLabel: true },
+      xAxis: {
+        type: "category" as const,
+        boundaryGap: false,
+        data: points.map((p) => bucketLabel(p.date)),
+        axisLabel: axisText(),
+        axisLine: { lineStyle: { color: token("--rd-color-border") } },
+        axisTick: { show: false },
+      },
+      yAxis: {
+        type: "value" as const,
+        minInterval: 1,
+        axisLabel: axisText(),
+        splitLine: { lineStyle: { color: token("--rd-color-hairline") } },
+      },
+      series: [
+        {
+          name: strings.knowledge.overview.series,
+          type: "line" as const,
+          data: points.map((p) => p.mentions),
+          symbol: "circle",
+          symbolSize: 6,
+          lineStyle: { width: 2 },
+        },
+      ],
+    }) satisfies Option;
+  return <Chart option={option} height={220} label={label} />;
+}
 
 export function TopicsChart({ stats }: { stats: Stats }) {
   const option = () => {
