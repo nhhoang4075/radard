@@ -439,12 +439,12 @@
   font-size: 11.5px;
   color: var(--rd-color-text-muted);
 }
-.fd-cal-key span {
+.fd-cal-mark {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.fd-cal-key span::before {
+.fd-cal-mark::before {
   content: "";
   box-sizing: border-box;
   width: 6px;
@@ -452,7 +452,7 @@
   border-radius: 50%;
   background: var(--rd-color-info);
 }
-.fd-cal-key span[data-key="today"]::before {
+.fd-cal-mark[data-key="today"]::before {
   width: 11px;
   height: 11px;
   border: 2px solid var(--rd-color-info);

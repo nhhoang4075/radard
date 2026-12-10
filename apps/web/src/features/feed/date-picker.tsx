@@ -89,8 +89,12 @@ export function DatePicker({
             )}
           </div>
           <div className="fd-cal-key" aria-hidden="true">
-            <span data-key="digest">{t.hasDigest}</span>
-            <span data-key="today">{t.today}</span>
+            <span className="fd-cal-mark" data-key="digest">
+              {t.hasDigest}
+            </span>
+            <span className="fd-cal-mark" data-key="today">
+              {t.today}
+            </span>
           </div>
         </Popover.Content>
       </Popover.Portal>
