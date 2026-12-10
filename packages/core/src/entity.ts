@@ -245,11 +245,11 @@ export const EXTRACT_SYSTEM = `You extract entity mentions from news about AI an
 Reply with JSON only:
 {"mentions":[{"doc":1,"name":"...","type":"model","org":null,"role":null,"stance":null,"span":"...","confidence":0.9}]}
 
-- name: as written in the document (keep variant suffixes such as -instruct or -Q4: a variant is a different entity).
+- name: the full name as written, including family, tier and version ("Claude Sonnet 5.5", "Qwen3-32B-instruct"). Never shorten it to the family name and never add a version the text does not give.
 - type: exactly one of ${ENTITY_TYPES.join(", ")}. Skip anything that fits none. Never invent a type.
-- Choosing the type (give one name the same type every time):
-  - model: a trained AI model or model family (Claude, Gemini, GPT-5, Qwen3, qwen3.8:27b). A bare family name (Claude, Gemini, DeepSeek, Qwen, Llama) is ALWAYS model, also when the text talks about the assistant or app of that name; product is only for a distinct app name (Claude Code, Gemini CLI, ChatGPT).
-  - product: an app, service or tool people use (ChatGPT, Claude Code, Canva, a hosted API).
+- Choosing the type (decide by what the sentence talks about):
+  - model: a trained AI model, or a model family when the name has no version (Claude, Gemini, Qwen): capabilities, benchmarks, training, API model, releases.
+  - product: an app, service or tool people use (ChatGPT, Claude Code, Canva). A family name is a product only when the sentence is about the app: subscription, plan, desktop or mobile app, a feature in its interface.
   - organization: a company, lab or community, only when the text means the organisation itself (OpenAI released ...).
   - library: code others import or run as an engine or dependency (vLLM, llama.cpp, three.js).
   - technique: a method or protocol (RAG, LoRA, MCP).
