@@ -10,7 +10,14 @@
  * Fail-closed: without `LINK_SECRET`, `/o/*` always returns 404. The target URL is taken only from `deliveries.meta`,
  * never from the request. Every error (wrong token, not found, odd URL) is a plain 404, with no reason given.
  */
-import { createLogger, type FeedbackState, type LlmProvider, type Notifier } from "@radard/core";
+import {
+  createLogger,
+  type DecisionProvider,
+  type EmbeddingProvider,
+  type FeedbackState,
+  type LlmProvider,
+  type Notifier,
+} from "@radard/core";
 import { type Database, deliveries, telegramMessagesOfFeedItem } from "@radard/db";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -25,6 +32,7 @@ import { feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
 import { impressionsRoute } from "./routes/impressions.ts";
 import { meRoute } from "./routes/me.ts";
+import { profileRoute } from "./routes/profile.ts";
 import { searchRoute } from "./routes/search.ts";
 import { statsRoute } from "./routes/stats.ts";
 import { createStaticHandler, DEFAULT_WEB_DIST } from "./static.ts";
@@ -46,6 +54,9 @@ export interface WebOptions {
   llm?: LlmProvider | null;
   /** Quota for "Với tôi?" per profile per day. */
   forMeDailyLimit?: number;
+  /** Embedder and decision model of the Profile page; without them, suggestions return 503. */
+  embedder?: EmbeddingProvider | null;
+  decider?: DecisionProvider | null;
   /** Clock, injected so tests can simulate time. */
   now?: () => Date;
   /** Delivery channel (Telegram); if missing, web feedback does not refresh buttons of sent messages. */
@@ -145,6 +156,8 @@ export function buildApi(deps: {
   auth: Auth;
   providers: SocialProviderId[];
   llm?: LlmProvider | null;
+  embedder?: EmbeddingProvider | null;
+  decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
   now?: () => Date;
   onFeedbackRecorded?: (e: { profileId: number; feedItemId: number; state: FeedbackState }) => void;
@@ -157,6 +170,16 @@ export function buildApi(deps: {
       .use("*", originGuard(deps.auth.options.baseURL ?? ""))
       .use("*", sessionMiddleware(deps))
       .route("/me", meRoute)
+      .route(
+        "/profile",
+        profileRoute({
+          db: deps.db,
+          llm: deps.llm ?? null,
+          embedder: deps.embedder ?? null,
+          decider: deps.decider ?? null,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
       .route("/feed", feedRoute({ db: deps.db }))
       .route(
         "/feedback",
@@ -261,6 +284,8 @@ export function createWebApp(opts: WebOptions) {
         auth: auth.auth,
         providers: auth.providers,
         llm: opts.llm ?? null,
+        embedder: opts.embedder ?? null,
+        decider: opts.decider ?? null,
         ...(notifier
           ? {
               onFeedbackRecorded: (e: {

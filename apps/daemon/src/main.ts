@@ -81,6 +81,8 @@ async function main(): Promise<void> {
       secret: env.linkSecret,
       auth: env.auth,
       llm: createLlm(deps.db),
+      embedder: createEmbedder(deps.db),
+      decider: createDecider(deps.db),
       forMeDailyLimit: env.forMeDailyLimit,
       notifier: createNotifier(),
       chat: {

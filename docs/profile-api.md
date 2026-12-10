@@ -43,6 +43,7 @@ Mọi trường đều tuỳ chọn. Chủ đề mới chỉ được tạo ở 
 | 413 | `too_large` | body quá 16 KB |
 | 429 | `limit_reached` | hết lượt trong ngày |
 | 503 | `suggest_unavailable`, `draft_unavailable` | không có model hoặc gọi model lỗi |
+| 500 | `save_failed` | lỗi khi ghi; bấm Lưu lại được |
 
 ## Chi phí
 
