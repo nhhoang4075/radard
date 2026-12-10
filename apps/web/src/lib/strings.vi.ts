@@ -291,7 +291,7 @@ export const strings = {
     retry: "Thử lại",
     taste: {
       label: "Prompt chấm điểm",
-      help: "Tiêu chí để mô hình chấm mỗi tin từ 1 đến 5. Bản mới dùng từ lượt xếp hạng 07:00 kế tiếp.",
+      help: "Tiêu chí để mô hình chấm mỗi tin từ 1 đến 5.",
       save: "Lưu prompt",
       saving: "Đang lưu…",
       saved: "Đã lưu prompt.",
