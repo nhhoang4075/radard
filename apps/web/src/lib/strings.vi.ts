@@ -414,7 +414,8 @@ export const strings = {
     nSources: (n: number) => `${n} nguồn`,
     start: {
       title: "Bạn muốn tìm gì?",
-      body: "Gõ từ khoá rồi nhấn Enter. j, k để chuyển; o mở bài gốc.",
+      // Key names between asterisks are shown bold.
+      body: "Gõ từ khoá rồi nhấn *Enter*. *J*, *K* để chuyển; *O* mở bài gốc.",
     },
     loading: "Đang tìm…",
     error: "Không tìm được lúc này",
