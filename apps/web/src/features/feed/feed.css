@@ -398,7 +398,7 @@
   font-size: 13px;
   cursor: pointer;
 }
-.fd-cal-grid button:hover:not(:disabled) {
+.fd-cal-grid button:hover:not(:disabled, [aria-pressed="true"]) {
   background: var(--rd-color-surface-hover);
 }
 .fd-cal-grid button[data-digest] {
