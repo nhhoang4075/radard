@@ -89,6 +89,10 @@
   cursor: pointer;
   transition: background var(--rd-duration-fast);
 }
+/* A little air between rows, so a hovered and a current row never touch. */
+.rd-nav + .rd-nav {
+  margin-top: 4px;
+}
 .rd-nav:hover:not(:disabled) {
   background: var(--rd-color-surface-hover);
 }

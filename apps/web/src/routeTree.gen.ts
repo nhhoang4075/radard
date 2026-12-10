@@ -14,8 +14,10 @@ import { Route as DesignRouteImport } from './routes/[_]design'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as DesignIndexRouteImport } from './routes/[_]design/index'
 import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
+import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboard'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
 import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
 import { Route as AppEntitiesIndexRouteImport } from './routes/_app/entities.index'
@@ -45,6 +47,11 @@ const AppChatRoute = AppChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -53,6 +60,11 @@ const DesignIndexRoute = DesignIndexRouteImport.update({
 const DesignChatRoute = DesignChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => DesignRoute,
+} as any)
+const DesignDashboardRoute = DesignDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => DesignRoute,
 } as any)
 const DesignFeedRoute = DesignFeedRouteImport.update({
@@ -81,7 +93,9 @@ export interface FileRoutesByFullPath {
   '/_design': typeof DesignRouteWithChildren
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
+  '/dashboard': typeof AppDashboardRoute
   '/_design/chat': typeof DesignChatRoute
+  '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/': typeof DesignIndexRoute
@@ -91,7 +105,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
+  '/dashboard': typeof AppDashboardRoute
   '/_design/chat': typeof DesignChatRoute
+  '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/': typeof AppIndexRoute
@@ -105,7 +121,9 @@ export interface FileRoutesById {
   '/_design': typeof DesignRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/chat': typeof AppChatRoute
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_design/chat': typeof DesignChatRoute
+  '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_app/': typeof AppIndexRoute
@@ -120,7 +138,9 @@ export interface FileRouteTypes {
     | '/_design'
     | '/login'
     | '/chat'
+    | '/dashboard'
     | '/_design/chat'
+    | '/_design/dashboard'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/'
@@ -130,7 +150,9 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/chat'
+    | '/dashboard'
     | '/_design/chat'
+    | '/_design/dashboard'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/'
@@ -143,7 +165,9 @@ export interface FileRouteTypes {
     | '/_design'
     | '/login'
     | '/_app/chat'
+    | '/_app/dashboard'
     | '/_design/chat'
+    | '/_design/dashboard'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_app/'
@@ -195,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_design/': {
       id: '/_design/'
       path: '/'
@@ -207,6 +238,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/_design/chat'
       preLoaderRoute: typeof DesignChatRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_design/dashboard': {
+      id: '/_design/dashboard'
+      path: '/dashboard'
+      fullPath: '/_design/dashboard'
+      preLoaderRoute: typeof DesignDashboardRouteImport
       parentRoute: typeof DesignRoute
     }
     '/_design/feed': {
@@ -242,6 +280,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEntitiesRefRoute: typeof AppEntitiesRefRoute
   AppEntitiesIndexRoute: typeof AppEntitiesIndexRoute
@@ -249,6 +288,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppIndexRoute: AppIndexRoute,
   AppEntitiesRefRoute: AppEntitiesRefRoute,
   AppEntitiesIndexRoute: AppEntitiesIndexRoute,
@@ -258,6 +298,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface DesignRouteChildren {
   DesignChatRoute: typeof DesignChatRoute
+  DesignDashboardRoute: typeof DesignDashboardRoute
   DesignFeedRoute: typeof DesignFeedRoute
   DesignKnowledgeRoute: typeof DesignKnowledgeRoute
   DesignIndexRoute: typeof DesignIndexRoute
@@ -265,6 +306,7 @@ interface DesignRouteChildren {
 
 const DesignRouteChildren: DesignRouteChildren = {
   DesignChatRoute: DesignChatRoute,
+  DesignDashboardRoute: DesignDashboardRoute,
   DesignFeedRoute: DesignFeedRoute,
   DesignKnowledgeRoute: DesignKnowledgeRoute,
   DesignIndexRoute: DesignIndexRoute,

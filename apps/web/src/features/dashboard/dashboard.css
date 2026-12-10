@@ -1,0 +1,145 @@
+/* Dashboard, screen 6 of docs/radard-thiet-ke.html. */
+.db-page {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 22px 28px;
+  container-type: inline-size;
+}
+.db-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.db-bar .rd-btn {
+  margin-left: auto;
+}
+.db-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.db-tiles > div,
+.db-charts > section {
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+  padding: 16px;
+}
+.db-tiles > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.db-tiles dt {
+  font-size: 13px;
+  color: var(--rd-color-text-muted);
+}
+.db-tiles dd {
+  margin: 0;
+}
+.db-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.db-note {
+  font-size: 12px;
+  color: var(--rd-color-text-subtle);
+}
+.db-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.db-charts > section {
+  min-width: 0;
+}
+/* Tables need the full width: one card per row. */
+.db-charts[data-table] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.db-charts h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.db-wait {
+  height: 340px;
+}
+.db-chart {
+  width: 100%;
+}
+.db-ramp {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--rd-color-text-subtle);
+}
+.db-ramp i {
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+}
+.db-ramp i[data-step="seq-1"] {
+  background: var(--rd-color-seq-1);
+}
+.db-ramp i[data-step="seq-2"] {
+  background: var(--rd-color-seq-2);
+}
+.db-ramp i[data-step="seq-3"] {
+  background: var(--rd-color-seq-3);
+}
+.db-ramp i[data-step="seq-4"] {
+  background: var(--rd-color-seq-4);
+}
+.db-ramp i[data-step="seq-5"] {
+  background: var(--rd-color-seq-5);
+}
+.db-ramp i[data-step="seq-6"] {
+  background: var(--rd-color-seq-6);
+}
+.db-table {
+  overflow-x: auto;
+  font-size: 12.5px;
+}
+.db-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.db-table th,
+.db-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rd-color-hairline);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.db-table th[scope="row"],
+.db-table th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+.db-table p {
+  margin: 8px 0 0;
+  color: var(--rd-color-text-subtle);
+}
+@container (max-width: 900px) {
+  .db-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 420px) {
+  .db-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
