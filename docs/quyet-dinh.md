@@ -9,6 +9,10 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Điều chỉnh so với thiết kế gốc cho agent và tri thức
+
+Chủ dự án yêu cầu "suy nghĩ kỹ và điều chỉnh nếu tốt hơn". Tám điều chỉnh (tìm kiếm full-text trước, tool `my_history`, bảng hội thoại, tri thức chia hai giai đoạn, trích xuất chỉ cho sự kiện qua cổng, eval bằng máy với đáp án từ SQL, trần chi phí chat theo hồ sơ, SQL của tool chỉ đọc) được ghi cùng lý do và đánh đổi ở `docs/ke-hoach-agent-tri-thuc.md` mục 2. Nguyên tắc gốc giữ nguyên.
+
 ## 10/12/2026 · Agent hỏi đáp và mô hình tri thức: thứ tự và lựa chọn đầu tiên
 
 - **Thứ tự.** Agent hỏi đáp làm trước, chạy trên dữ liệu đã có (sự kiện, tài liệu, chủ đề); sau đó mô hình tri thức (thực thể, quan hệ); sau đó nối các tool thực thể vào agent.
