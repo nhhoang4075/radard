@@ -8,6 +8,7 @@ import {
   documents,
   EMBED_DIMENSIONS,
   entities,
+  entityMerges,
   eventDocuments,
   events,
   mentions,
@@ -15,7 +16,8 @@ import {
   runMigrations,
   sources,
 } from "@radard/db";
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
+import { applyDedupe, loadRoots, planDedupe } from "../src/jobs/knowledge-dedupe.ts";
 import { exportPairs, labelPairs, scoreResolver } from "../src/jobs/knowledge-eval.ts";
 import { runExtraction } from "../src/jobs/knowledge-extract.ts";
 import { knowledgeStats, mergeEntities, splitEntity } from "../src/jobs/knowledge-registry.ts";
@@ -193,6 +195,64 @@ describe("merge, split and eval", () => {
     expect(await run()).toMatchObject({ created: 1, resolveCalls: 1 });
     await addEvent(hn, "[model:beta:Nova-7B] again");
     expect(await run()).toMatchObject({ created: 0, resolveCalls: 0 });
+  });
+
+  test("a name shared by several entities links to the one that leads, without asking the model", async () => {
+    for (const text of ["a", "b", "c"]) await addEvent(hn, `[product:anysphere:Cursor] ${text}`);
+    await run();
+    // Another spelling of the organisation splits off once, through the model (it answers "none").
+    await addEvent(hn, "[product:cursor:Cursor] other");
+    expect(await run()).toMatchObject({ created: 1, resolveCalls: 1 });
+    // From here the bare name has two exact candidates: the leader (3 mentions) beats the runner-up (1).
+    await addEvent(hn, "[product:Cursor] bare");
+    expect(await run()).toMatchObject({ created: 0, resolveCalls: 0 });
+    const [leader, other] = await registry();
+    const held = (id: number | undefined) =>
+      db
+        .select()
+        .from(mentions)
+        .where(eq(mentions.entityId, id as number));
+    expect((await held(leader?.id)).length).toBe(4);
+    expect((await held(other?.id)).length).toBe(1);
+  });
+
+  test("dedupe merges org-less namesakes into the leader and keeps another organisation apart", async () => {
+    for (const text of ["a", "b", "c"]) await addEvent(hn, `[product:anysphere:Cursor] ${text}`);
+    await addEvent(hn, "[product:cursor:Cursor] other");
+    await run();
+    const leader = (await loadRoots(db)).find((r) => r.orgs.includes("anysphere"));
+    const [twin] = await db
+      .insert(entities)
+      .values({ type: "product", canonicalName: "Cursor" })
+      .returning({ id: entities.id });
+    await db.execute(
+      sql`insert into entity_aliases (entity_id, alias, source) values (${twin?.id}, 'cursor', 'extract')`,
+    );
+    const plan = planDedupe(await loadRoots(db));
+    expect(plan).toHaveLength(1);
+    expect(plan[0]).toMatchObject({ key: "cursor", leader: { id: leader?.id, mentions: 3 } });
+    expect(plan[0]?.merge.map((r) => r.id)).toEqual([twin?.id as number]);
+    expect(plan[0]?.keep).toHaveLength(1);
+    expect(await applyDedupe(db, plan)).toBe(1);
+    expect(planDedupe(await loadRoots(db))).toEqual([]);
+    const log = await db.select().from(entityMerges);
+    expect(log).toMatchObject([{ fromId: twin?.id, intoId: leader?.id, by: "dedupe" }]);
+  });
+
+  test("dedupe plan: the larger side leads, a tie goes to the one with an organisation", () => {
+    const root = (id: number, mentionsHeld: number, orgs: string[] = []) => ({
+      id,
+      type: "model" as const,
+      name: "GLM 5.3",
+      orgs,
+      mentions: mentionsHeld,
+    });
+    const [g] = planDedupe([root(1, 1), root(2, 1, ["z.ai"]), root(3, 1, ["zhipu-ai"])]);
+    expect(g?.leader.id).toBe(2);
+    expect(g?.merge.map((r) => r.id)).toEqual([1]);
+    expect(g?.keep.map((r) => r.id)).toEqual([3]);
+    expect(planDedupe([root(1, 5), { ...root(2, 1), name: "GLM-5.3" }])[0]?.merge).toHaveLength(1);
+    expect(planDedupe([root(1, 1), { ...root(2, 1), type: "product" as const }])).toEqual([]);
   });
 
   test("pairs are exported, labelled by two models and scored", async () => {

@@ -21,7 +21,7 @@ import {
   splitAlias,
 } from "@radard/core";
 import { type Database, entities, entityAliases, entityMerges, mentions } from "@radard/db";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type Conn = Database | Tx;
@@ -78,17 +78,26 @@ async function toHits(db: Conn, type: EntityType, raw: readonly RawHit[]): Promi
     .from(entities)
     .where(and(inArray(entities.id, rootIds), eq(entities.type, type)));
   const orgs = new Map<number, string[]>();
+  const held = new Map<number, number>();
   for (const { id } of typed) {
+    const cluster = await clusterOf(db, id);
     const rows = await db
       .select({ alias: entityAliases.alias })
       .from(entityAliases)
-      .where(inArray(entityAliases.entityId, await clusterOf(db, id)));
+      .where(inArray(entityAliases.entityId, cluster));
     orgs.set(id, [...new Set(rows.flatMap((r) => splitAlias(r.alias).org ?? []))]);
+    const [row] = await db
+      .select({ n: count() })
+      .from(mentions)
+      .where(inArray(mentions.entityId, cluster));
+    held.set(id, Number(row?.n ?? 0));
   }
   return raw.flatMap((r) => {
     const rootId = roots.get(r.entityId);
     const known = rootId === undefined ? undefined : orgs.get(rootId);
-    return rootId === undefined || !known ? [] : [{ ...r, rootId, orgs: known }];
+    return rootId === undefined || !known
+      ? []
+      : [{ ...r, rootId, orgs: known, mentions: held.get(rootId) ?? 0 }];
   });
 }
 

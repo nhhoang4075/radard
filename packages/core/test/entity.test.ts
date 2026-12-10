@@ -45,6 +45,18 @@ describe("cascade", () => {
     });
   });
 
+  test("namesakes: a clear leader wins, a tie still goes to the model", () => {
+    const bare = parseName("Cursor", "product");
+    const held = (id: number, mentions: number): NameHit => ({ ...hit(id, "cursor", 1), mentions });
+    expect(resolveName(bare, [held(1, 1), held(2, 97), held(3, 1)])).toMatchObject({
+      kind: "link",
+      via: "exact",
+      hit: { rootId: 2 },
+    });
+    expect(resolveName(bare, [held(1, 3), held(2, 2)])).toMatchObject({ kind: "ask" });
+    expect(resolveName(bare, [held(1, 1), held(2, 0)])).toMatchObject({ kind: "ask" });
+  });
+
   test("trigram links only with the same organisation", () => {
     const p = parseName("Nova7B", "model", "alpha");
     expect(resolveName(p, [hit(1, "nova-7", 0.7, ["alpha"])])).toMatchObject({ via: "trigram" });

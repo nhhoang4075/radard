@@ -157,6 +157,25 @@ export interface NameHit {
   similarity: number;
   /** Cosine similarity of the embeddings, when found that way. */
   cosine?: number;
+  /** Mentions held by the root, used to pick the leader among entities that share an exact name. */
+  mentions?: number;
+}
+
+/** An entity leads its namesakes when it holds at least this many times the mentions of the runner-up. */
+export const DOMINANCE = 2;
+
+/**
+ * The one root that clearly leads: two or more mentions and at least `DOMINANCE` times the runner-up's. Several
+ * entities that share an exact name are duplicates in practice (the model writes the organisation differently each
+ * time); asking a model to choose among identical names only creates one more of them.
+ */
+function dominant(hits: readonly NameHit[]): NameHit | null {
+  const [first, second] = [...hits].sort(
+    (a, b) => (b.mentions ?? 0) - (a.mentions ?? 0) || a.rootId - b.rootId,
+  );
+  if (!first || !second) return null;
+  const lead = first.mentions ?? 0;
+  return lead >= 2 && lead >= DOMINANCE * (second.mentions ?? 0) ? first : null;
 }
 
 export type Resolution =
@@ -189,6 +208,8 @@ export function resolveName(p: ParsedName, hits: readonly NameHit[]): Resolution
   const exactOrg = exact.filter(sameOrg);
   const winner = exactOrg.length === 1 ? exactOrg : exact;
   if (winner.length === 1) return { kind: "link", hit: winner[0] as NameHit, via: "exact" };
+  const lead = winner.length > 1 ? dominant(winner) : null;
+  if (lead) return { kind: "link", hit: lead, via: "exact" };
 
   const compatible = hits.filter((h) => compatibleNames(p, h.key));
   if (exact.length === 0) {

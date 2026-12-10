@@ -51,6 +51,7 @@ import { loadDays } from "./eval/load-days.ts";
 import { runBaselines } from "./jobs/baselines.ts";
 import { buildPlan, type DigestPlan, digestSlot, runDigestAll } from "./jobs/digest.ts";
 import { type FetchDeps, runFetch } from "./jobs/fetch.ts";
+import { applyDedupe, loadRoots, planDedupe } from "./jobs/knowledge-dedupe.ts";
 import {
   exportPairs,
   labelPairs,
@@ -131,6 +132,8 @@ radard — CLI
                              Trích thực thể cho sự kiện trong bể ứng viên; không có --apply thì chỉ
                              đếm sự kiện và ước chi phí, không gọi model
   knowledge stats            Số thực thể, alias, mention
+  knowledge dedupe [--apply]  Gộp các thực thể trùng tên chính xác (cùng loại); không có --apply thì
+                             chỉ liệt kê kế hoạch
   knowledge merge <from> <into> --reason="..."   Gộp thực thể from vào into (có log)
   knowledge split <id> [--reason="..."]          Tách thực thể đã gộp, nhận diện lại mention
   knowledge eval export --model-a=ID --model-b=ID --out=FILE [--n=150] [--apply]
@@ -617,6 +620,19 @@ const COMMANDS: Record<string, Command> = {
     console.log(
       `đã gộp ${totals.merged}, alias ${totals.aliases}, mention ${totals.mentions}, sự kiện đã trích ${totals.extractedEvents}`,
     );
+  },
+
+  "knowledge dedupe": async ({ db }) => {
+    const plan = planDedupe(await loadRoots(db));
+    const roots = plan.reduce((n, g) => n + g.merge.length, 0);
+    const mentions = plan.reduce((n, g) => n + g.merge.reduce((m, r) => m + r.mentions, 0), 0);
+    for (const g of plan.slice(0, 15))
+      console.log(
+        `${g.type} "${g.leader.name}" #${g.leader.id} (${g.leader.mentions} mention): gộp ${g.merge.length} thực thể, giữ riêng ${g.keep.length}`,
+      );
+    console.log(`${plan.length} tên, ${roots} thực thể sẽ gộp (${mentions} mention được nối lại)`);
+    if (!process.argv.includes("--apply")) return console.log("chưa ghi gì (thêm --apply)");
+    console.log(`đã gộp ${await applyDedupe(db, plan)} thực thể`);
   },
 
   "knowledge merge": async ({ db }) => {
