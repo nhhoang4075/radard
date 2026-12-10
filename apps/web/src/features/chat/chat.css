@@ -169,6 +169,7 @@
 .ch-sonar {
   display: block;
   margin: 0 auto;
+  overflow: visible;
 }
 .ch-sonar-ring {
   fill: none;
@@ -181,6 +182,76 @@
 }
 .ch-sonar-eye {
   fill: var(--rd-color-text);
+}
+.ch-sonar-ping {
+  fill: none;
+  stroke: var(--rd-color-about);
+  stroke-width: 3;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ch-sonar-ring {
+    stroke-dasharray: 1 1;
+    animation: ch-sonar-draw 0.9s ease-out both;
+  }
+  .ch-sonar-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ch-sonar-ping 2.8s ease-out 0.9s infinite;
+  }
+  .ch-sonar-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ch-sonar-blink 4.5s infinite;
+  }
+  .ch-sonar-look {
+    animation: ch-sonar-look 9s ease-in-out infinite;
+  }
+}
+@keyframes ch-sonar-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ch-sonar-ping {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes ch-sonar-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes ch-sonar-look {
+  0%,
+  40%,
+  70%,
+  100% {
+    transform: translateX(0);
+  }
+  45%,
+  52% {
+    transform: translateX(-7px);
+  }
+  57%,
+  65% {
+    transform: translateX(7px);
+  }
 }
 .ch-examples {
   margin: 0;
