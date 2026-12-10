@@ -1,0 +1,129 @@
+/* Sources, screen 5 of docs/radard-thiet-ke.html. */
+.src-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 18px 22px 28px;
+}
+.src-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--rd-color-text-muted);
+}
+.src-table {
+  overflow-x: auto;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+}
+.src-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.src-table th,
+.src-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rd-color-hairline);
+  text-align: left;
+  white-space: nowrap;
+}
+.src-table tr:last-child > * {
+  border-bottom: 0;
+}
+.src-table thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rd-color-text-subtle);
+}
+.src-table tbody th button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+.src-table tr[data-current] {
+  background: var(--rd-color-surface-sunken);
+}
+.src-table .src-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.src-switch {
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--rd-color-border-strong);
+  cursor: pointer;
+}
+.src-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--rd-color-surface-panel);
+  transition: transform var(--rd-duration-fast);
+}
+.src-switch:checked {
+  background: var(--rd-color-action);
+}
+.src-switch:checked::after {
+  transform: translateX(12px);
+}
+.src-rows {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+}
+.src-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 3px 0;
+}
+.src-rows dt {
+  color: var(--rd-color-text-subtle);
+}
+.src-rows dd {
+  margin: 0;
+  text-align: right;
+}
+.src-form {
+  display: grid;
+  gap: 12px;
+}
+.src-field {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+.src-field .rd-field,
+.src-field .rd-textarea {
+  width: 100%;
+}
+.src-field small,
+.src-note {
+  font-size: 12.5px;
+  color: var(--rd-color-text-subtle);
+}
+.src-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--rd-color-danger);
+  overflow-wrap: anywhere;
+}
+.src-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}

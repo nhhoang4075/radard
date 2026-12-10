@@ -1,4 +1,5 @@
 export const queryKeys = {
+  sources: ["sources"] as const,
   me: ["me"] as const,
   providers: ["providers"] as const,
   feed: (date: string | undefined) => ["feed", date ?? "latest"] as const,
