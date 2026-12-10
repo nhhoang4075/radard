@@ -32,8 +32,7 @@
   padding: 0;
   list-style: none;
 }
-.kn-chip,
-.kn-pill {
+.kn-chip {
   display: inline-block;
   border: 1px solid var(--rd-color-border);
   border-radius: 999px;
@@ -41,6 +40,19 @@
   font-size: 12px;
   color: var(--rd-color-text-muted);
   text-decoration: none;
+}
+/* Entity type: same look as the topic pill of the feed detail. */
+.kn-pill {
+  display: inline-block;
+  border: 1px solid var(--rd-color-hairline);
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--rd-color-surface-sunken);
+  font-family: var(--rd-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rd-color-text-muted);
 }
 .kn-chip:hover {
   border-color: var(--rd-color-border-strong);
@@ -122,21 +134,6 @@
   font-weight: 600;
   color: var(--rd-color-info);
 }
-.kn-role {
-  display: inline-flex;
-  gap: 6px;
-  border-radius: 6px;
-  padding: 1px 8px;
-  background: var(--rd-color-hairline);
-  font-size: 12px;
-}
-.kn-role i {
-  font-style: normal;
-  color: var(--rd-color-text-muted);
-}
-.kn-role i[data-stance="skeptical"] {
-  color: var(--rd-color-danger);
-}
 .kn-group h3,
 .kn-sketch h3 {
   margin: 14px 0 6px;
@@ -153,7 +150,7 @@
   flex-basis: 100%;
 }
 /* No quote: the source sits on the same line as the stance. */
-.kn-group .kn-role + .kn-src {
+.kn-group .rd-badge + .kn-src {
   flex-basis: auto;
 }
 .kn-src a {

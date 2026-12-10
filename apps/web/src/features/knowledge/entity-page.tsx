@@ -14,13 +14,16 @@ import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
 import type { Mention } from "./types.ts";
 import "./knowledge.css";
 
+const STANCE_STATUS = { supportive: "ok", neutral: "off", skeptical: "bad" } as const;
+
+/** Role (and stance, for community and press) in the app's badge style. */
 function Role({ m }: { m: Pick<Mention, "role" | "stance"> }) {
   const t = strings.knowledge;
+  const stance = showsStance(m) ? m.stance : null;
   return (
-    <span className="kn-role">
-      {t.roles[m.role]}
-      {showsStance(m) && m.stance ? <i data-stance={m.stance}>{t.stances[m.stance]}</i> : null}
-    </span>
+    <Badge status={stance ? STANCE_STATUS[stance] : "off"}>
+      {stance ? `${t.roles[m.role]} · ${t.stances[stance]}` : t.roles[m.role]}
+    </Badge>
   );
 }
 
@@ -37,9 +40,7 @@ function MentionRow({ m }: { m: Mention }) {
   return (
     <li>
       {showsStance(m) && m.stance ? (
-        <span className="kn-role">
-          <i data-stance={m.stance}>{t.stances[m.stance]}</i>
-        </span>
+        <Badge status={STANCE_STATUS[m.stance]}>{t.stances[m.stance]}</Badge>
       ) : null}
       {m.quote ? <q>{m.quote}</q> : null}
       <span className="kn-src">
