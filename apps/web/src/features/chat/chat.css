@@ -27,12 +27,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  /* Keeps room for the column buttons that sit on this row. */
+  min-height: 46px;
   padding: 14px 22px 0;
-}
-.ch-bar h1 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
 }
 .ch-loading {
   padding: 24px 22px;
