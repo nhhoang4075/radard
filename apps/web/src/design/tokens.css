@@ -59,6 +59,12 @@
   --rd-color-warning-soft: var(--rd-amber-100);
   --rd-color-danger: var(--rd-red-700);
   --rd-color-danger-soft: var(--rd-red-100);
+  /* Mention roles, from the entity page mockup (docs/radard-thiet-ke.html). */
+  --rd-color-role-official: #2a78d6;
+  --rd-color-role-technical: #eb6834;
+  --rd-color-role-press: #1baf7a;
+  --rd-color-role-community: #eda100;
+  --rd-color-role-aggregator: #e87ba4;
   --rd-color-info: var(--rd-blue-700);
   --rd-color-info-soft: var(--rd-blue-100);
   --rd-color-about: var(--rd-violet-700);

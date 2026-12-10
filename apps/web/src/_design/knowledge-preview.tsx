@@ -7,7 +7,7 @@ import { validateEntitySearch } from "../features/knowledge/entity-search.ts";
 import { entitySegment, parseEntityId } from "../features/knowledge/entity-view.ts";
 import { fixtureKnowledge } from "../features/knowledge/fixtures.ts";
 import { resetKnowledge, setKnowledge } from "../features/knowledge/knowledge-client.ts";
-import { RelationsSketch } from "../features/knowledge/relations-sketch.tsx";
+import { AttributesSketch, LinksSketch } from "../features/knowledge/relations-sketch.tsx";
 import { strings } from "../lib/strings.vi.ts";
 import { AppShell } from "../shell/app-shell.tsx";
 
@@ -33,7 +33,8 @@ export function KnowledgePreview() {
         <EntityPage
           key={search.entity}
           id={parseEntityId(search.entity)}
-          extra={<RelationsSketch />}
+          attributes={<AttributesSketch />}
+          links={(name) => <LinksSketch name={name} />}
         />
       ) : (
         <EntityListPage

@@ -4,6 +4,7 @@ import {
   entitySegment,
   mentionsByRole,
   parseEntityId,
+  roleActivity,
   showsStance,
   sortTimeline,
 } from "../src/features/knowledge/entity-view.ts";
@@ -48,6 +49,31 @@ describe("entity view", () => {
     expect(byAlias.items.map((x) => x.name)).toEqual(["Sparse attention"]);
     const libs = await fixtureKnowledge.listEntities({ q: "", type: "library", cursor: null });
     expect(libs.items.map((x) => x.name)).toEqual(["vLLM", "llama.cpp"]);
+  });
+
+  test("biểu đồ: đếm theo vai trò trong 24 giờ đầu, mỗi cột 4 giờ", () => {
+    const mention = (role: "official" | "community", hours: number) => ({
+      documentId: hours,
+      role,
+      stance: null,
+      sourceName: "s",
+      title: "t",
+      url: "https://example.com",
+      quote: null,
+      publishedAt: new Date(Date.UTC(2026, 0, 1, hours)).toISOString(),
+    });
+    const events = [
+      {
+        eventId: 1,
+        title: "e",
+        kind: null,
+        occurredAt: "2026-01-01T00:00:00.000Z",
+        mentions: [mention("official", 0), mention("community", 4), mention("community", 24)],
+      },
+    ];
+    const b = roleActivity(events, "2026-01-01T00:00:00.000Z");
+    expect(b.map((x) => x.total)).toEqual([1, 1, 0, 0, 0, 0]);
+    expect(b[1]?.counts.community).toBe(1);
   });
 
   test("tham số URL sai bị bỏ", () => {

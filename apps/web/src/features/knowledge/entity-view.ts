@@ -50,3 +50,27 @@ export function mentionsByRole(events: readonly EntityEvent[]) {
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
   })).filter((g) => g.mentions.length > 0);
 }
+
+const HOUR = 3_600_000;
+export const BUCKET_HOURS = 4;
+
+/**
+ * "Who is talking about it": mentions per role in the first 24 hours after the entity was first seen, in
+ * 4-hour buckets (design mockup). Mentions outside that window are not counted.
+ */
+export function roleActivity(events: readonly EntityEvent[], firstSeenAt: string) {
+  const start = Date.parse(firstSeenAt);
+  const buckets = Array.from({ length: 24 / BUCKET_HOURS }, (_, i) => ({
+    from: i * BUCKET_HOURS,
+    to: (i + 1) * BUCKET_HOURS,
+    counts: Object.fromEntries(ROLE_ORDER.map((r) => [r, 0])) as Record<MentionRole, number>,
+    total: 0,
+  }));
+  for (const m of events.flatMap((e) => e.mentions)) {
+    const b = buckets[Math.floor((Date.parse(m.publishedAt) - start) / HOUR / BUCKET_HOURS)];
+    if (!b) continue;
+    b.counts[m.role] += 1;
+    b.total += 1;
+  }
+  return buckets;
+}

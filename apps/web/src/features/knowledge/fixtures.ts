@@ -65,6 +65,32 @@ const NOVA: EntityEvent[] = [
         "Đưa tin phát hành",
         at(3, 17),
       ),
+      ...(
+        [
+          ["official", 8],
+          ["press", 13],
+          ["community", 13],
+          ["community", 14],
+          ["community", 14],
+          ["technical", 16],
+          ["press", 17],
+          ["community", 18],
+          ["community", 19],
+          ["press", 21],
+          ["community", 22],
+          ["community", 23],
+          ["aggregator", 29],
+        ] as const
+      ).map(([role, hour], i) =>
+        m(
+          role,
+          role === "community" || role === "press" ? "neutral" : null,
+          `Nguồn ${i + 1}`,
+          "Nhắc đến Nova-7B",
+          null,
+          at(3, hour),
+        ),
+      ),
     ],
   },
   {
@@ -110,7 +136,16 @@ const summary = (
 ): EntitySummary => ({ id, type, name, status, firstSeenAt: at(3, 8), mentionCount, sourceCount });
 
 const ENTITIES: (EntitySummary & { aliases: string[] })[] = [
-  { ...summary(1207, "model", "Nova-7B", 7, 6), aliases: ["nova-7b", "Nova 7B", "Alpha 7B"] },
+  {
+    ...summary(
+      1207,
+      "model",
+      "Nova-7B",
+      NOVA.flatMap((e) => e.mentions).length,
+      new Set(NOVA.flatMap((e) => e.mentions).map((x) => x.sourceName)).size,
+    ),
+    aliases: ["nova-7b", "Nova 7B", "Alpha 7B"],
+  },
   { ...summary(1208, "model", "Nova-7B-Instruct", 2, 2), aliases: ["nova-7b-instruct"] },
   { ...summary(31, "organization", "Lab Alpha", 11, 5), aliases: ["Alpha Labs"] },
   { ...summary(88, "library", "vLLM", 24, 9), aliases: ["vllm-project"] },
