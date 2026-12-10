@@ -12,7 +12,7 @@ import type { ComponentType } from "react";
 
 export type NavItem = {
   id: "feed" | "chat" | "entities" | "search" | "profile" | "sources" | "dashboard" | "engine";
-  to: "/" | "/chat" | "/entities" | "/search" | "/engine" | "/dashboard" | null; // null = no page yet
+  to: "/" | "/chat" | "/entities" | "/search" | "/profile" | "/engine" | "/dashboard" | null; // null = no page yet
   Icon: ComponentType<{ "aria-hidden"?: boolean }>;
   group: "main" | "owner";
   ownerOnly?: boolean; // hidden unless the server says this user is the project owner
@@ -24,7 +24,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "chat", to: "/chat", Icon: MessageCircle, group: "main" },
   { id: "entities", to: "/entities", Icon: Shapes, group: "main" },
   { id: "search", to: "/search", Icon: Search, group: "main" },
-  { id: "profile", to: null, Icon: UserRound, group: "main" },
+  { id: "profile", to: "/profile", Icon: UserRound, group: "main" },
   { id: "sources", to: null, Icon: Rss, group: "owner" },
   { id: "dashboard", to: "/dashboard", Icon: ChartLine, group: "owner", ownerOnly: true },
   { id: "engine", to: "/engine", Icon: GitBranch, group: "owner", ownerOnly: true },
