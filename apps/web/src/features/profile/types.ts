@@ -12,8 +12,8 @@ export type Profile = {
   taste?: Taste;
 };
 
-/** The scoring prompt: `text` is editable; `instruction` and the per-item part are fixed in code. */
-export type Taste = { text: string; instruction: string; textChars: number; maxChars: number };
+/** The editable part of the scoring prompt. */
+export type Taste = { text: string; maxChars: number };
 
 export type Tier = "preselect" | "maybe" | "followed";
 export type Suggestions = {

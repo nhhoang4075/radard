@@ -290,15 +290,11 @@ export const strings = {
   profile: {
     retry: "Thử lại",
     taste: {
-      label: "Prompt chấm điểm",
-      help: "Tiêu chí để mô hình chấm mỗi tin từ 1 đến 5. Bản mới dùng từ lượt xếp hạng 07:00 kế tiếp.",
-      save: "Lưu prompt",
+      label: "Hướng dẫn chấm điểm",
+      help: "Tiêu chí để mô hình chấm mỗi tin từ 1 đến 5.",
+      save: "Lưu hướng dẫn",
       saving: "Đang lưu…",
-      saved: "Đã lưu prompt.",
-      showFixed: "Xem phần cố định",
-      hideFixed: "Ẩn phần cố định",
-      perItem: (chars: number) =>
-        `Mỗi tin gửi kèm: nguồn, tiêu đề, độ dài và ${chars} ký tự đầu của nội dung.`,
+      saved: "Đã lưu hướng dẫn.",
     },
     about: {
       label: "Về bạn",
