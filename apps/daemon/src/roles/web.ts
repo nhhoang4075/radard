@@ -1,6 +1,12 @@
 /** `web` role: opens the HTTP port serving `/healthz`, `/o/:token`, `/api/*` (sign-in required) and the build files of `apps/web`. */
 
-import { createLogger, type LlmProvider, type Notifier } from "@radard/core";
+import {
+  createLogger,
+  type DecisionProvider,
+  type EmbeddingProvider,
+  type LlmProvider,
+  type Notifier,
+} from "@radard/core";
 import type { Database } from "@radard/db";
 import { createWebApp } from "../web/app.ts";
 import { createAuth } from "../web/auth.ts";
@@ -16,6 +22,9 @@ export function startWeb(opts: {
   auth: RawAuthEnv;
   /** Model that writes "Với tôi?"; if missing, `POST /api/events/:id/for-me` returns 503. */
   llm?: LlmProvider | null;
+  /** Embedder and decision model of the Profile page; without them, suggestions return 503. */
+  embedder?: EmbeddingProvider | null;
+  decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
   /** Telegram notifier used to refresh the buttons of sent messages after web feedback; absent without a bot token. */
   notifier?: Notifier | null;
@@ -37,6 +46,8 @@ export function startWeb(opts: {
     secret: opts.secret,
     auth,
     llm: opts.llm ?? null,
+    embedder: opts.embedder ?? null,
+    decider: opts.decider ?? null,
     notifier: opts.notifier ?? null,
     ...(opts.chat ? { chat: opts.chat } : {}),
     ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
