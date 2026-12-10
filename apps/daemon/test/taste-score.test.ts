@@ -156,7 +156,7 @@ describe("scoreEvents", () => {
       model: "fake-llm",
     });
     expect(row?.promptVersion).toBe(tastePromptVersion(TASTE));
-    expect(row?.promptVersion).toMatch(/^v4:[0-9a-f]{12}$/);
+    expect(row?.promptVersion).toMatch(/^v4\.1:[0-9a-f]{12}$/);
     expect(row?.costUsd).toBe(0);
   });
 
@@ -261,7 +261,7 @@ describe("scoreEvents", () => {
     const c = calls[0];
     expect(c?.system).toBe(`${TASTE}\n\n${FIXED_JSON_INSTRUCTION}`);
     expect(c?.prompt).toStartWith(
-      `Nguồn: HN\nTiêu đề: Tiêu đề thử\nĐộ dài nội dung gốc: ${long.length} ký tự\nNội dung (cắt):\n${"a".repeat(1800)}`,
+      `<tin>\nNguồn: HN\nTiêu đề: Tiêu đề thử\nĐộ dài nội dung gốc: ${long.length} ký tự\nNội dung (cắt):\n${"a".repeat(1800)}\n</tin>`,
     );
     expect(c?.prompt.length).toBeLessThan(2100);
     expect(c?.opts).toEqual({ thinking: false, temperature: 0, maxOutputTokens: 800 });
