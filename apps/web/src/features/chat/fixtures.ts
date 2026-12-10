@@ -91,10 +91,10 @@ function answerChunks(threadId: string | null, mode: "ok" | "error") {
   const fresh = threadId === null;
   const id = fresh ? `th-new-${++counter}` : threadId;
   if (fresh)
-    threads = [{ id, title: "Cuộc hỏi mới", updatedAt: new Date().toISOString() }, ...threads];
+    threads = [{ id, title: "Trò chuyện mới", updatedAt: new Date().toISOString() }, ...threads];
   return [
     { type: "start" },
-    ...(fresh ? [{ type: "data-thread", data: { id, title: "Cuộc hỏi mới" } }] : []),
+    ...(fresh ? [{ type: "data-thread", data: { id, title: "Trò chuyện mới" } }] : []),
     { type: "start-step" },
     { type: "tool-input-start", toolCallId: "c9", toolName: "search" },
     {
