@@ -41,7 +41,7 @@ There is no delete: disable instead. The scheduler re-reads `sources` every 5 mi
 - `config`: only the known fields below; adapter state (cursors, ETags) is never returned. `null` for a kind without an adapter.
 - `lastRun`: newest `fetch_runs` row, `null` if never run. `status`: `running` `ok` `not_modified` `behind` `error`. `error` is verbatim.
 - `new24h`: documents first stored in the last 24 hours.
-- `notModifiedRatio`: always `null` for now. `fetch_runs` records one status per run, not per request, so the share of requests answered 304 is not known.
+- `notModifiedRatio`: 0–1, the share of HTTP requests answered 304 by the fetch runs started in the last 24 hours (the window of `new24h`). `null` when those runs recorded no request, including runs from before requests were counted.
 - `status`: `error` if the newest finished run failed; else `silent`; else `healthy`. `null` when disabled or never finished a run.
 - `silent`: judged against the source's own rhythm. No new document for more than twice the longest gap between new documents in the 90 days before the latest one, and at least 24 hours. Not judged with less than 7 days of history.
 

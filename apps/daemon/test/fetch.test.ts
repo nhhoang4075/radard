@@ -77,6 +77,35 @@ afterAll(async () => {
 });
 
 describe("runFetch", () => {
+  test("counts requests and 304 answers, also when the run fails", async () => {
+    let n = 0;
+    const http: FetchDeps["http"] = {
+      get: async () => ({ status: n++ === 0 ? 200 : 304, body: "", headers: new Headers() }),
+      post: () => Promise.reject(new Error("down")),
+    };
+    const adapter: SourceAdapter = {
+      kind: "fake",
+      async fetch(ctx) {
+        for (let i = 0; i < 3; i++) await ctx.http.get("https://example.com");
+        return { items: [], state: {} };
+      },
+    };
+    await runFetch(sourceId, { ...deps(adapter), http });
+    const failing: SourceAdapter = {
+      kind: "fake",
+      async fetch(ctx) {
+        await ctx.http.post("https://example.com", "");
+        return { items: [], state: {} };
+      },
+    };
+    await expect(runFetch(sourceId, { ...deps(failing), http })).rejects.toThrow("down");
+    const runs = await db.select().from(fetchRuns).orderBy(fetchRuns.id);
+    expect(runs.map((r) => [r.nRequests, r.nNotModified])).toEqual([
+      [3, 2],
+      [1, 0],
+    ]);
+  });
+
   test("chạy hai lần với cùng dữ liệu không sinh bản trùng", async () => {
     const first = await runFetch(sourceId, deps(fakeAdapter([item("1"), item("2")])));
     const second = await runFetch(sourceId, deps(fakeAdapter([item("1"), item("2"), item("3")])));

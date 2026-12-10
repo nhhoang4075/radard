@@ -161,6 +161,24 @@ describe("GET /api/sources", () => {
     expect(JSON.stringify(json)).not.toMatch(/secret|hidden/);
   });
 
+  test("304 share over the last 24 hours, null without counted requests", async () => {
+    const counted = await addSource("counted");
+    const old = await addSource("old runs");
+    await run(old, 1);
+    await db.insert(fetchRuns).values(
+      [
+        { startedAt: ago(1), nRequests: 3, nNotModified: 3 },
+        { startedAt: ago(2), nRequests: 5, nNotModified: 4 },
+        { startedAt: ago(30), nRequests: 100, nNotModified: 0 },
+      ].map((r) => ({ ...r, sourceId: counted, status: "ok" })),
+    );
+    const { json } = await call("GET", "");
+    const ratio = (id: number) =>
+      json.sources.find((s: { id: number }) => s.id === id).notModifiedRatio;
+    expect(ratio(counted)).toBe(0.875);
+    expect(ratio(old)).toBeNull();
+  });
+
   test("owners only", async () => {
     expect((await call("GET", "", undefined, guest)).status).toBe(403);
     expect((await call("POST", "/1/run", undefined, guest)).status).toBe(403);

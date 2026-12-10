@@ -3,7 +3,7 @@
  * and health.
  */
 import { type Database, fetchRuns, sources } from "@radard/db";
-import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { publicConfig } from "../sources/config.ts";
 
 const HOUR = 3_600_000;
@@ -69,7 +69,20 @@ export async function readSources(db: Database, opts: { now: Date; id?: number }
     ).map((r) => [r.id, r]),
   );
 
+  // Same 24 hours as `new24h`. Runs without counts are left out by `sum`.
+  const requests = await db
+    .select({
+      sourceId: fetchRuns.sourceId,
+      sent: sql<number>`coalesce(sum(${fetchRuns.nRequests}), 0)::int`,
+      notModified: sql<number>`coalesce(sum(${fetchRuns.nNotModified}), 0)::int`,
+    })
+    .from(fetchRuns)
+    .where(gt(fetchRuns.startedAt, new Date(now.getTime() - DAY)))
+    .groupBy(fetchRuns.sourceId);
+  const conditional = new Map(requests.map((r) => [r.sourceId, r]));
+
   return rows.map((s) => {
+    const http = conditional.get(s.id);
     const run = latest.get(s.id);
     const done = finished.get(s.id);
     const a = stats.get(s.id);
@@ -97,8 +110,7 @@ export async function readSources(db: Database, opts: { now: Date; id?: number }
         : null,
       new24h: a?.new_24h ?? 0,
       lastNewAt: a ? new Date(a.last).toISOString() : null,
-      // Not recorded: a run has one status, not one per request. See docs/sources-api.md.
-      notModifiedRatio: null,
+      notModifiedRatio: http?.sent ? http.notModified / http.sent : null,
       status:
         !s.enabled || !done
           ? null
