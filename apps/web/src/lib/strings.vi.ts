@@ -22,7 +22,7 @@ export const strings = {
     soonTag: "Sắp có",
     items: {
       feed: "Điểm tin",
-      chat: "Hỏi radard",
+      chat: "Hỏi Sonar",
       search: "Tìm kiếm",
       profile: "Hồ sơ",
       sources: "Nguồn",
@@ -166,7 +166,7 @@ export const strings = {
   noProfile: "Tài khoản này chưa có hồ sơ. Hãy liên hệ người quản lý radard.",
   genericError: "Có lỗi xảy ra. Hãy tải lại trang.",
   chat: {
-    title: "Hỏi radard",
+    title: "Hỏi Sonar",
     newChat: "Trò chuyện mới",
     threads: "Lịch sử",
     noThreads: "Chưa có cuộc trò chuyện nào.",
@@ -191,7 +191,7 @@ export const strings = {
       send: "Gửi",
       stop: "Dừng",
     },
-    roles: { user: "Bạn", assistant: "radard" },
+    roles: { user: "Bạn", assistant: "Sonar" },
     thinking: "Đang trả lời",
     tools: {
       search: "Tìm kiếm",
@@ -236,7 +236,7 @@ export const strings = {
       busy: "Câu trả lời trước còn đang chạy. Đợi nó xong rồi gửi lại.",
       login: "Phiên đăng nhập đã hết hạn.",
       loginAction: "Đăng nhập lại",
-      owner: "Hỏi radard hiện chỉ dành cho chủ dự án.",
+      owner: "Hỏi Sonar hiện chỉ dành cho chủ dự án.",
       budget: (spent: string, limit: string, wait: string) =>
         `Đã dùng hết ngân sách hôm nay (${spent} / ${limit}). Làm mới sau ${wait}.`,
       budgetShort: (wait: string) => `Đã hết ngân sách hôm nay. Làm mới sau ${wait}.`,
