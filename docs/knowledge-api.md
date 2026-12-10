@@ -44,3 +44,8 @@ The web app shows nothing when the field is missing.
 - Variants ("merge variants" switch) need `variant_of` relations, so they belong to phase B.
 - Phase split (K5): these routes cover phase A only. Relations (phase B, 20 types in v1 including the K1
   additions `quantized_from` and `distilled_from`) have no route yet.
+
+## GET /api/entities/map
+
+Bản đồ 7 ngày gần nhất. `200 { "nodes": [{ "id", "type", "name", "mentions" }], "edges": [{ "a", "b", "stories": ["tiêu đề sự kiện"] }] }`.
+Tối đa 60 thực thể (nhiều lần nhắc nhất) và 200 cạnh; `stories` tối đa 20. Cạnh nghĩa là hai thực thể **cùng được nhắc** trong một sự kiện, không phải quan hệ có kiểu (giai đoạn B).

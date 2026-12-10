@@ -275,3 +275,76 @@ export async function entitiesOfFeedItems(
   }
   return out;
 }
+
+export const MAP_DAYS = 7;
+const MAX_MAP_NODES = 60;
+const MAX_MAP_EDGES = 200;
+const MAX_EDGE_STORIES = 20;
+
+export interface MapNode extends EntityRef {
+  mentions: number;
+}
+/** Two entities mentioned in the same events. A co-mention, not a typed relation (those are stage B). */
+export interface MapEdge {
+  a: number;
+  b: number;
+  stories: string[];
+}
+
+/** Most mentioned entities of the last `days` days and the events they share. */
+export async function entityMap(
+  db: Database,
+  opts: { days?: number; now?: Date } = {},
+): Promise<{ nodes: MapNode[]; edges: MapEdge[] }> {
+  const since = new Date(
+    (opts.now ?? new Date()).getTime() - (opts.days ?? MAP_DAYS) * 86_400_000,
+  ).toISOString();
+  // Roots of merged entities, then one row per (root, current event of the mentioning document).
+  const base = sql`with recursive up(id, cur) as (
+      select id, id from entities
+      union all
+      select up.id, e.merged_into from up join entities e on e.id = up.cur where e.merged_into is not null
+    ), root as (
+      select up.id, up.cur as root from up join entities e on e.id = up.cur where e.merged_into is null
+    ), seen as (
+      select distinct r.root, ed.event_id, m.document_id
+      from mentions m
+      join root r on r.id = m.entity_id
+      join documents d on d.id = m.document_id
+      join event_documents ed on ed.document_id = m.document_id
+      where coalesce(d.published_at, d.fetched_at) >= ${since}::timestamptz
+    ), top as (
+      select root, count(distinct document_id) as n from seen
+      group by root order by n desc, root limit ${MAX_MAP_NODES}
+    )`;
+  const nodeRows = (await db.execute(sql`${base}
+    select t.root as id, t.n, e.type, e.canonical_name
+    from top t join entities e on e.id = t.root order by t.n desc, t.root`)) as unknown as {
+    id: string;
+    n: string;
+    type: EntityType;
+    canonical_name: string;
+  }[];
+  const edgeRows = (await db.execute(sql`${base}
+    , pair as (
+      select distinct x.root as a, y.root as b, x.event_id
+      from seen x join seen y on y.event_id = x.event_id and x.root < y.root
+      where x.root in (select root from top) and y.root in (select root from top)
+    )
+    select p.a, p.b, (array_agg(ev.title order by ev.id desc))[1:${sql.raw(String(MAX_EDGE_STORIES))}] as stories
+    from pair p join events ev on ev.id = p.event_id
+    group by p.a, p.b order by count(*) desc, p.a, p.b limit ${MAX_MAP_EDGES}`)) as unknown as {
+    a: string;
+    b: string;
+    stories: string[];
+  }[];
+  return {
+    nodes: [...nodeRows].map((r) => ({
+      id: Number(r.id),
+      type: r.type,
+      name: r.canonical_name,
+      mentions: Number(r.n),
+    })),
+    edges: [...edgeRows].map((r) => ({ a: Number(r.a), b: Number(r.b), stories: r.stories })),
+  };
+}

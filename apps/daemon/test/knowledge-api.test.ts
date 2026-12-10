@@ -20,6 +20,7 @@ import {
 } from "@radard/db";
 import { testUtils } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
+import { entityMap } from "../src/jobs/knowledge-read.ts";
 import { createWebApp } from "../src/web/app.ts";
 import { createAuth } from "../src/web/auth.ts";
 
@@ -254,5 +255,25 @@ describe("entities of feed and event detail", () => {
     ];
     expect((await get("/api/feed")).body.items[0].entities).toEqual(expected);
     expect((await get(`/api/events/${eventId}`)).body.entities).toEqual(expected);
+  });
+});
+
+describe("GET /api/entities/map", () => {
+  test("merged entities are one node; entities of one event share an edge", async () => {
+    const map = await entityMap(db, { now: new Date("2026-12-05T00:00:00Z") });
+    expect(map.nodes.map((n) => [n.id, n.mentions])).toEqual([
+      [nova, 2],
+      [lib, 1],
+    ]);
+    expect(map.edges).toEqual([
+      { a: Math.min(nova, lib), b: Math.max(nova, lib), stories: ["Nova released"] },
+    ]);
+  });
+  test("nothing older than the window; the route is not read as an entity id", async () => {
+    const old = await entityMap(db, { now: new Date("2027-01-01T00:00:00Z") });
+    expect(old).toEqual({ nodes: [], edges: [] });
+    const res = await get("/api/entities/map");
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.nodes)).toBe(true);
   });
 });
