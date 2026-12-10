@@ -31,7 +31,9 @@ export const entities = pgTable(
     type: text("type").notNull(),
     canonicalName: text("canonical_name").notNull(),
     /** Redirect after a merge; every read follows it. */
-    mergedInto: bigint("merged_into", { mode: "number" }).references((): AnyPgColumn => entities.id),
+    mergedInto: bigint("merged_into", { mode: "number" }).references(
+      (): AnyPgColumn => entities.id,
+    ),
     /** Empty when no embedder was configured at creation. */
     embedding: halfvec("embedding", { dimensions: EMBED_DIMENSIONS }),
     embeddingModel: text("embedding_model"),

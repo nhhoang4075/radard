@@ -11,7 +11,7 @@ export * from "./knowledge.ts";
 export * from "./link-opens.ts";
 export * from "./llm-scores.ts";
 export * from "./ops.ts";
-export * from "./profile-channels.ts";
 export * from "./profile.ts";
+export * from "./profile-channels.ts";
 export * from "./scores.ts";
 export * from "./summaries.ts";
