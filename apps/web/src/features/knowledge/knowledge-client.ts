@@ -5,7 +5,14 @@
  */
 import { HttpError } from "../../lib/api.ts";
 import { entitySegment } from "./entity-view.ts";
-import type { EntityDetail, EntityMap, EntityPage, EntityRef, EntityType } from "./types.ts";
+import type {
+  EntityDetail,
+  EntityMap,
+  EntityOverview,
+  EntityPage,
+  EntityRef,
+  EntityType,
+} from "./types.ts";
 
 export interface KnowledgeClient {
   listEntities(q: {
@@ -15,6 +22,7 @@ export interface KnowledgeClient {
   }): Promise<EntityPage>;
   getEntity(id: number): Promise<EntityDetail>;
   getMap(): Promise<EntityMap>;
+  getOverview(): Promise<EntityOverview>;
 }
 
 async function get<T>(path: string): Promise<T> {
@@ -34,6 +42,7 @@ export const fetchKnowledge: KnowledgeClient = {
   },
   getEntity: (id) => get(`/api/entities/${id}`),
   getMap: () => get("/api/entities/map"),
+  getOverview: () => get("/api/entities/summary"),
 };
 
 type Links = { entity: (e: Pick<EntityRef, "id" | "name">) => string; list: () => string };

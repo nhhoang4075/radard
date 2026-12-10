@@ -1,10 +1,11 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useDeferredValue } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Badge, Button, Chip, State } from "../../ui/index.ts";
 import { AppLink } from "./app-link.tsx";
+import { count, Overview } from "./entity-overview.tsx";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
 import { LoadingRows } from "./loading.tsx";
 import { ENTITY_TYPES, type EntityType } from "./types.ts";
@@ -32,6 +33,12 @@ export function EntityListPage({
     // Typing or changing the filter keeps the current rows until the new ones arrive.
     placeholderData: keepPreviousData,
   });
+  // Extra numbers only: the list works without them, so a failure shows nothing.
+  const overview = useQuery({
+    queryKey: queryKeys.entityOverview,
+    queryFn: () => getKnowledge().getOverview(),
+    retry: false,
+  }).data;
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const set = (patch: { q?: string; type?: EntityType | null }) => {
     const nextQ = patch.q ?? search.q;
@@ -42,6 +49,7 @@ export function EntityListPage({
   return (
     <div className="kn-page">
       {tabs}
+      {overview ? <Overview data={overview} /> : null}
       <input
         className="kn-search"
         type="search"
@@ -53,11 +61,13 @@ export function EntityListPage({
       <div className="kn-filters">
         <Chip pressed={type === null} onClick={() => set({ type: null })}>
           {t.allTypes}
+          {overview ? <span className="kn-count">{count(overview.total)}</span> : null}
         </Chip>
         {ENTITY_TYPES.map((x) => (
           <Chip key={x} pressed={type === x} onClick={() => set({ type: x })}>
             <i className="kn-dot" data-type={x} />
             {t.types[x]}
+            {overview ? <span className="kn-count">{count(overview.byType[x] ?? 0)}</span> : null}
           </Chip>
         ))}
       </div>

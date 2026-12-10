@@ -545,6 +545,16 @@ export const strings = {
     },
     temp: "Tạm",
     loading: "Đang tải…",
+    overview: {
+      label: "Tổng quan thực thể",
+      totals: (total: string, official: string, temp: string) =>
+        `${total} thực thể · ${official} chính thức · ${temp} tạm`,
+      week: (fresh: string, mentions: string) => `7 ngày: ${fresh} mới · ${mentions} lần nhắc`,
+      fresh: (events: string, at: string | null) =>
+        at ? `Đã trích ${events} sự kiện · cập nhật ${at}` : "Chưa trích sự kiện nào",
+      rising: "Đang nổi",
+      change: (now: string, before: string) => `${now} lần nhắc · trước ${before}`,
+    },
     map: {
       title: "Bản đồ tuần này",
       list: "Danh sách",

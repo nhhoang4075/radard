@@ -14,6 +14,7 @@ export const queryKeys = {
   engine: (date: string | undefined) => ["engine", date ?? "latest"] as const,
   profile: ["profile"] as const,
   entityMap: ["entity-map"] as const,
+  entityOverview: ["entity-overview"] as const,
   search: (params: string) => ["search", params] as const,
   stats: (range: string) => ["stats", range] as const,
 };
