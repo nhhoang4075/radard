@@ -9,6 +9,14 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Agent hỏi đáp và mô hình tri thức: thứ tự và lựa chọn đầu tiên
+
+- **Thứ tự.** Agent hỏi đáp làm trước, chạy trên dữ liệu đã có (sự kiện, tài liệu, chủ đề); sau đó mô hình tri thức (thực thể, quan hệ); sau đó nối các tool thực thể vào agent.
+- **Giao diện đầu tiên: web chat** (chủ dự án chọn, thay cho đề xuất MCP + Telegram `/ask` trước). Cùng một bộ tool dùng chung cho web chat, MCP và `/ask`, nên hai kênh kia thêm sau không phải viết lại lõi. Thiết kế gốc dặn giữ MCP và `/ask` khi phải cắt; điều đó không đổi.
+- **Model của agent: claude-haiku-5.5**, đo bằng bộ 30 câu hỏi có đáp án (một nửa tiếng Việt) theo thiết kế gốc. Nếu Haiku trích dẫn sai hoặc quy đổi thời gian sai thì nâng lên Sonnet; việc nâng cấp này người thực hiện tự quyết và ghi lại ở đây.
+- **Ontology v1** (8 loại thực thể, khoảng 14 loại quan hệ): Claude soạn từ `radard-thiet-ke.html` tab Tri thức cộng ví dụ thật từ dữ liệu; chủ dự án duyệt trước khi viết migration.
+- **Giữ nguyên từ thiết kế gốc:** agent chỉ đọc kho qua tool; tool ghi (watch, brief, ghi nhớ) cần xác nhận; nội dung tài liệu là dữ liệu chứ không phải chỉ thị; mọi con số lấy từ SQL; câu không có nguồn ghi rõ là suy luận.
+
 ## 10/12/2026 · Thêm thành phần L (điểm gu do LLM chấm)
 
 - **Quyết định.** Công thức thành `S = N × (0,280·R + 0,156·P + 0,123·C + 0,094·A + 0,020·F + 0,127·U + 0,200·L)`. Tổng bằng 1, mỗi hệ số ≥ 0,02. L = (điểm − 1) / 4, với điểm nguyên 1–5 do Haiku trả về.
