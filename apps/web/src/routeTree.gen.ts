@@ -25,6 +25,7 @@ import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboar
 import { Route as DesignEngineRouteImport } from './routes/[_]design/engine'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
 import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
+import { Route as DesignMapRouteImport } from './routes/[_]design/map'
 import { Route as DesignProfileRouteImport } from './routes/[_]design/profile'
 import { Route as DesignSearchRouteImport } from './routes/[_]design/search'
 import { Route as DesignSourcesRouteImport } from './routes/[_]design/sources'
@@ -110,6 +111,11 @@ const DesignKnowledgeRoute = DesignKnowledgeRouteImport.update({
   path: '/knowledge',
   getParentRoute: () => DesignRoute,
 } as any)
+const DesignMapRoute = DesignMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => DesignRoute,
+} as any)
 const DesignProfileRoute = DesignProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
+  '/_design/map': typeof DesignMapRoute
   '/_design/profile': typeof DesignProfileRoute
   '/_design/search': typeof DesignSearchRoute
   '/_design/sources': typeof DesignSourcesRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
+  '/_design/map': typeof DesignMapRoute
   '/_design/profile': typeof DesignProfileRoute
   '/_design/search': typeof DesignSearchRoute
   '/_design/sources': typeof DesignSourcesRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
+  '/_design/map': typeof DesignMapRoute
   '/_design/profile': typeof DesignProfileRoute
   '/_design/search': typeof DesignSearchRoute
   '/_design/sources': typeof DesignSourcesRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
+    | '/_design/map'
     | '/_design/profile'
     | '/_design/search'
     | '/_design/sources'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
+    | '/_design/map'
     | '/_design/profile'
     | '/_design/search'
     | '/_design/sources'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
+    | '/_design/map'
     | '/_design/profile'
     | '/_design/search'
     | '/_design/sources'
@@ -392,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignKnowledgeRouteImport
       parentRoute: typeof DesignRoute
     }
+    '/_design/map': {
+      id: '/_design/map'
+      path: '/map'
+      fullPath: '/_design/map'
+      preLoaderRoute: typeof DesignMapRouteImport
+      parentRoute: typeof DesignRoute
+    }
     '/_design/profile': {
       id: '/_design/profile'
       path: '/profile'
@@ -462,6 +481,7 @@ interface DesignRouteChildren {
   DesignEngineRoute: typeof DesignEngineRoute
   DesignFeedRoute: typeof DesignFeedRoute
   DesignKnowledgeRoute: typeof DesignKnowledgeRoute
+  DesignMapRoute: typeof DesignMapRoute
   DesignProfileRoute: typeof DesignProfileRoute
   DesignSearchRoute: typeof DesignSearchRoute
   DesignSourcesRoute: typeof DesignSourcesRoute
@@ -474,6 +494,7 @@ const DesignRouteChildren: DesignRouteChildren = {
   DesignEngineRoute: DesignEngineRoute,
   DesignFeedRoute: DesignFeedRoute,
   DesignKnowledgeRoute: DesignKnowledgeRoute,
+  DesignMapRoute: DesignMapRoute,
   DesignProfileRoute: DesignProfileRoute,
   DesignSearchRoute: DesignSearchRoute,
   DesignSourcesRoute: DesignSourcesRoute,

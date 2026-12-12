@@ -87,6 +87,15 @@
   --rd-color-seq-4: #3987e5;
   --rd-color-seq-5: #256abf;
   --rd-color-seq-6: #184f95;
+  /* Softer entity colours for the map demo (waiting for the owner's choice). */
+  --rd-color-map-organization: #7292c9;
+  --rd-color-map-person: #d8987a;
+  --rd-color-map-model: #69ab98;
+  --rd-color-map-product: #cfae62;
+  --rd-color-map-library: #c291ae;
+  --rd-color-map-technique: #8ba878;
+  --rd-color-map-dataset: #968ec4;
+  --rd-color-map-benchmark: #cc8585;
   --rd-color-info: var(--rd-blue-700);
   --rd-color-info-soft: var(--rd-blue-100);
   --rd-color-about: var(--rd-violet-700);

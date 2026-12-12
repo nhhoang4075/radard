@@ -544,6 +544,15 @@ export const strings = {
       people_move: "Nhân sự",
     },
     temp: "Tạm",
+    demo: {
+      label: "Phương án bản đồ",
+      a: "A · Mạng gọn",
+      b: "B · Theo cụm",
+      near: "Cùng được nhắc nhiều nhất với:",
+      around: (name: string) => `quanh ${name}`,
+      stories: (n: number) => `${n} tin`,
+      lone: "Chỉ xuất hiện một mình:",
+    },
     loading: "Đang tải…",
     overview: {
       label: "Tổng quan",
