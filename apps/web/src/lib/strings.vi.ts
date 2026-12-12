@@ -587,7 +587,6 @@ export const strings = {
         `Cùng được nhắc trong ${atLeast ? "ít nhất " : ""}${n} tin`,
     },
     collapse: "Thu gọn",
-    moreMentions: (n: number) => `Xem thêm ${n}`,
     activity: {
       title: "Ai đang nói về nó · 24 giờ đầu",
       axis: "giờ kể từ lần thấy đầu tiên",

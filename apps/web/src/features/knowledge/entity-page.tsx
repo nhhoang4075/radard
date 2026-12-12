@@ -9,7 +9,6 @@ import { safeUrl } from "../../lib/url.ts";
 import { Badge, State } from "../../ui/index.ts";
 import { ActivityChart } from "./activity-chart.tsx";
 import { AppLink } from "./app-link.tsx";
-import { Disclosure } from "./disclosure.tsx";
 import { headlineMentions, roleActivity, showsStance, sortTimeline } from "./entity-view.ts";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
 import { LoadingRows } from "./loading.tsx";
@@ -55,21 +54,18 @@ function MentionRow({ m }: { m: Mention }) {
 
 function WhoSays({ events }: { events: readonly EntityEvent[] }) {
   const t = strings.knowledge;
+  // The headline mention of each role comes first, then the rest, all in one block that scrolls.
   const { first, rest } = headlineMentions(events);
-  const rows = (list: readonly Mention[]) => (
-    <ul className="kn-says">
-      {list.map((m) => (
-        <MentionRow key={m.documentId} m={m} />
-      ))}
-    </ul>
-  );
   return (
     <section className="kn-card">
       <h2 className="rd-label">{t.whoSays}</h2>
-      {rows(first)}
-      {rest.length > 0 ? (
-        <Disclosure label={t.moreMentions(rest.length)}>{rows(rest)}</Disclosure>
-      ) : null}
+      <div className="kn-scroll">
+        <ul className="kn-says">
+          {[...first, ...rest].map((m) => (
+            <MentionRow key={m.documentId} m={m} />
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -129,21 +125,23 @@ export function EntityPage({
               {attributes}
               <section className="kn-card">
                 <h2 className="rd-label">{t.timeline}</h2>
-                <ol className="kn-timeline">
-                  {sortTimeline(e.events).map((ev) => (
-                    <li key={ev.eventId}>
-                      <time dateTime={ev.occurredAt}>{formatDateTime(ev.occurredAt)}</time>{" "}
-                      {ev.kind ? <b>{t.kinds[ev.kind]}</b> : null} {ev.title}
-                      <span className="kn-roles">
-                        {rolesOf(ev.mentions).map(([key, m]) => (
-                          <span key={key} className="kn-rolepair">
-                            <Role m={m} />
-                          </span>
-                        ))}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <div className="kn-scroll">
+                  <ol className="kn-timeline">
+                    {sortTimeline(e.events).map((ev) => (
+                      <li key={ev.eventId}>
+                        <time dateTime={ev.occurredAt}>{formatDateTime(ev.occurredAt)}</time>{" "}
+                        {ev.kind ? <b>{t.kinds[ev.kind]}</b> : null} {ev.title}
+                        <span className="kn-roles">
+                          {rolesOf(ev.mentions).map(([key, m]) => (
+                            <span key={key} className="kn-rolepair">
+                              <Role m={m} />
+                            </span>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </section>
               <WhoSays events={e.events} />
             </div>
