@@ -15,12 +15,20 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppEngineRouteImport } from './routes/_app/engine'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppSearchRouteImport } from './routes/_app/search'
+import { Route as AppSourcesRouteImport } from './routes/_app/sources'
 import { Route as DesignIndexRouteImport } from './routes/[_]design/index'
 import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboard'
+import { Route as DesignEngineRouteImport } from './routes/[_]design/engine'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
 import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
 import { Route as DesignMapRouteImport } from './routes/[_]design/map'
+import { Route as DesignProfileRouteImport } from './routes/[_]design/profile'
+import { Route as DesignSearchRouteImport } from './routes/[_]design/search'
+import { Route as DesignSourcesRouteImport } from './routes/[_]design/sources'
 import { Route as AppEntitiesIndexRouteImport } from './routes/_app/entities.index'
 import { Route as AppEntitiesRefRouteImport } from './routes/_app/entities.$ref'
 
@@ -53,6 +61,26 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEngineRoute = AppEngineRouteImport.update({
+  id: '/engine',
+  path: '/engine',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSourcesRoute = AppSourcesRouteImport.update({
+  id: '/sources',
+  path: '/sources',
+  getParentRoute: () => AppRoute,
+} as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -68,6 +96,11 @@ const DesignDashboardRoute = DesignDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => DesignRoute,
 } as any)
+const DesignEngineRoute = DesignEngineRouteImport.update({
+  id: '/engine',
+  path: '/engine',
+  getParentRoute: () => DesignRoute,
+} as any)
 const DesignFeedRoute = DesignFeedRouteImport.update({
   id: '/feed',
   path: '/feed',
@@ -81,6 +114,21 @@ const DesignKnowledgeRoute = DesignKnowledgeRouteImport.update({
 const DesignMapRoute = DesignMapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => DesignRoute,
+} as any)
+const DesignProfileRoute = DesignProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => DesignRoute,
+} as any)
+const DesignSearchRoute = DesignSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => DesignRoute,
+} as any)
+const DesignSourcesRoute = DesignSourcesRouteImport.update({
+  id: '/sources',
+  path: '/sources',
   getParentRoute: () => DesignRoute,
 } as any)
 const AppEntitiesIndexRoute = AppEntitiesIndexRouteImport.update({
@@ -100,11 +148,19 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
   '/dashboard': typeof AppDashboardRoute
+  '/engine': typeof AppEngineRoute
+  '/profile': typeof AppProfileRoute
+  '/search': typeof AppSearchRoute
+  '/sources': typeof AppSourcesRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
+  '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/map': typeof DesignMapRoute
+  '/_design/profile': typeof DesignProfileRoute
+  '/_design/search': typeof DesignSearchRoute
+  '/_design/sources': typeof DesignSourcesRoute
   '/_design/': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
   '/entities/': typeof AppEntitiesIndexRoute
@@ -113,11 +169,19 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/chat': typeof AppChatRoute
   '/dashboard': typeof AppDashboardRoute
+  '/engine': typeof AppEngineRoute
+  '/profile': typeof AppProfileRoute
+  '/search': typeof AppSearchRoute
+  '/sources': typeof AppSourcesRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
+  '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/map': typeof DesignMapRoute
+  '/_design/profile': typeof DesignProfileRoute
+  '/_design/search': typeof DesignSearchRoute
+  '/_design/sources': typeof DesignSourcesRoute
   '/': typeof AppIndexRoute
   '/_design': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
@@ -130,11 +194,19 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/engine': typeof AppEngineRoute
+  '/_app/profile': typeof AppProfileRoute
+  '/_app/search': typeof AppSearchRoute
+  '/_app/sources': typeof AppSourcesRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
+  '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/map': typeof DesignMapRoute
+  '/_design/profile': typeof DesignProfileRoute
+  '/_design/search': typeof DesignSearchRoute
+  '/_design/sources': typeof DesignSourcesRoute
   '/_app/': typeof AppIndexRoute
   '/_design/': typeof DesignIndexRoute
   '/_app/entities/$ref': typeof AppEntitiesRefRoute
@@ -148,11 +220,19 @@ export interface FileRouteTypes {
     | '/login'
     | '/chat'
     | '/dashboard'
+    | '/engine'
+    | '/profile'
+    | '/search'
+    | '/sources'
     | '/_design/chat'
     | '/_design/dashboard'
+    | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/map'
+    | '/_design/profile'
+    | '/_design/search'
+    | '/_design/sources'
     | '/_design/'
     | '/entities/$ref'
     | '/entities/'
@@ -161,11 +241,19 @@ export interface FileRouteTypes {
     | '/login'
     | '/chat'
     | '/dashboard'
+    | '/engine'
+    | '/profile'
+    | '/search'
+    | '/sources'
     | '/_design/chat'
     | '/_design/dashboard'
+    | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/map'
+    | '/_design/profile'
+    | '/_design/search'
+    | '/_design/sources'
     | '/'
     | '/_design'
     | '/entities/$ref'
@@ -177,11 +265,19 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/chat'
     | '/_app/dashboard'
+    | '/_app/engine'
+    | '/_app/profile'
+    | '/_app/search'
+    | '/_app/sources'
     | '/_design/chat'
     | '/_design/dashboard'
+    | '/_design/engine'
     | '/_design/feed'
     | '/_design/knowledge'
     | '/_design/map'
+    | '/_design/profile'
+    | '/_design/search'
+    | '/_design/sources'
     | '/_app/'
     | '/_design/'
     | '/_app/entities/$ref'
@@ -238,6 +334,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/engine': {
+      id: '/_app/engine'
+      path: '/engine'
+      fullPath: '/engine'
+      preLoaderRoute: typeof AppEngineRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sources': {
+      id: '/_app/sources'
+      path: '/sources'
+      fullPath: '/sources'
+      preLoaderRoute: typeof AppSourcesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_design/': {
       id: '/_design/'
       path: '/'
@@ -257,6 +381,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/_design/dashboard'
       preLoaderRoute: typeof DesignDashboardRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_design/engine': {
+      id: '/_design/engine'
+      path: '/engine'
+      fullPath: '/_design/engine'
+      preLoaderRoute: typeof DesignEngineRouteImport
       parentRoute: typeof DesignRoute
     }
     '/_design/feed': {
@@ -280,6 +411,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignMapRouteImport
       parentRoute: typeof DesignRoute
     }
+    '/_design/profile': {
+      id: '/_design/profile'
+      path: '/profile'
+      fullPath: '/_design/profile'
+      preLoaderRoute: typeof DesignProfileRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_design/search': {
+      id: '/_design/search'
+      path: '/search'
+      fullPath: '/_design/search'
+      preLoaderRoute: typeof DesignSearchRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/_design/sources': {
+      id: '/_design/sources'
+      path: '/sources'
+      fullPath: '/_design/sources'
+      preLoaderRoute: typeof DesignSourcesRouteImport
+      parentRoute: typeof DesignRoute
+    }
     '/_app/entities/': {
       id: '/_app/entities/'
       path: '/entities'
@@ -300,6 +452,10 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppChatRoute: typeof AppChatRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppEngineRoute: typeof AppEngineRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppSearchRoute: typeof AppSearchRoute
+  AppSourcesRoute: typeof AppSourcesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEntitiesRefRoute: typeof AppEntitiesRefRoute
   AppEntitiesIndexRoute: typeof AppEntitiesIndexRoute
@@ -308,6 +464,10 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppEngineRoute: AppEngineRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppSearchRoute: AppSearchRoute,
+  AppSourcesRoute: AppSourcesRoute,
   AppIndexRoute: AppIndexRoute,
   AppEntitiesRefRoute: AppEntitiesRefRoute,
   AppEntitiesIndexRoute: AppEntitiesIndexRoute,
@@ -318,18 +478,26 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface DesignRouteChildren {
   DesignChatRoute: typeof DesignChatRoute
   DesignDashboardRoute: typeof DesignDashboardRoute
+  DesignEngineRoute: typeof DesignEngineRoute
   DesignFeedRoute: typeof DesignFeedRoute
   DesignKnowledgeRoute: typeof DesignKnowledgeRoute
   DesignMapRoute: typeof DesignMapRoute
+  DesignProfileRoute: typeof DesignProfileRoute
+  DesignSearchRoute: typeof DesignSearchRoute
+  DesignSourcesRoute: typeof DesignSourcesRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
 const DesignRouteChildren: DesignRouteChildren = {
   DesignChatRoute: DesignChatRoute,
   DesignDashboardRoute: DesignDashboardRoute,
+  DesignEngineRoute: DesignEngineRoute,
   DesignFeedRoute: DesignFeedRoute,
   DesignKnowledgeRoute: DesignKnowledgeRoute,
   DesignMapRoute: DesignMapRoute,
+  DesignProfileRoute: DesignProfileRoute,
+  DesignSearchRoute: DesignSearchRoute,
+  DesignSourcesRoute: DesignSourcesRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 

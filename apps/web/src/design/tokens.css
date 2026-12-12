@@ -66,14 +66,14 @@
   --rd-color-role-community: #eda100;
   --rd-color-role-aggregator: #e87ba4;
   /* Entity types on the map (validated categorical palette, light surface). */
-  --rd-color-type-organization: #257de0;
-  --rd-color-type-person: #f47230;
-  --rd-color-type-model: #00b894;
-  --rd-color-type-product: #f2a600;
-  --rd-color-type-library: #ee7fac;
-  --rd-color-type-technique: #008a17;
-  --rd-color-type-dataset: #6a4ce2;
-  --rd-color-type-benchmark: #ec4647;
+  --rd-color-type-organization: #7292c9;
+  --rd-color-type-person: #d8987a;
+  --rd-color-type-model: #69ab98;
+  --rd-color-type-product: #cfae62;
+  --rd-color-type-library: #c291ae;
+  --rd-color-type-technique: #8ba878;
+  --rd-color-type-dataset: #968ec4;
+  --rd-color-type-benchmark: #cc8585;
   /* Dashboard: categorical series (line chart) and one-hue ramp (heatmap), from the design mockup. */
   --rd-color-series-1: #2a78d6;
   --rd-color-series-2: #eb6834;

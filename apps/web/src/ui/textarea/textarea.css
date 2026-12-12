@@ -1,13 +1,14 @@
 .rd-textarea {
   width: 100%;
-  min-height: 104px;
+  height: 112px;
   border: 1px solid var(--rd-color-border-strong);
   border-radius: var(--rd-control-radius);
   padding: 10px 12px;
   font-family: var(--rd-font-serif);
   font-size: 15.5px;
   line-height: 1.5;
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
   background: var(--rd-color-surface-panel);
   color: var(--rd-color-text);
   outline: 0;

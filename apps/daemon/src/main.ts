@@ -9,7 +9,7 @@
  */
 import { createLogger } from "@radard/core";
 import { runMigrations } from "@radard/db";
-import { createBoss, ensureQueues } from "./boss.ts";
+import { createBoss, enqueueFetch, ensureQueues } from "./boss.ts";
 import { env } from "./env.ts";
 import { seedLibrary } from "./jobs/topics.ts";
 import { startBot } from "./roles/bot.ts";
@@ -18,10 +18,12 @@ import { startWeb } from "./roles/web.ts";
 import { startWorker } from "./roles/worker.ts";
 import {
   createChatChannel,
+  createChatModel,
   createDecider,
   createDeps,
   createDigestDeps,
   createEmbedder,
+  createKnowledgeDeps,
   createLlm,
   createNotifier,
   createPagesDeps,
@@ -56,6 +58,7 @@ async function main(): Promise<void> {
       process: createProcessDeps(deps),
       digest: createDigestDeps(deps),
       pages: createPagesDeps(deps),
+      knowledge: env.knowledgeExtract ? createKnowledgeDeps(deps) : null,
     });
   }
   if (runsBot) {
@@ -78,8 +81,18 @@ async function main(): Promise<void> {
       secret: env.linkSecret,
       auth: env.auth,
       llm: createLlm(deps.db),
+      embedder: createEmbedder(deps.db),
+      decider: createDecider(deps.db),
       forMeDailyLimit: env.forMeDailyLimit,
+      knowledgeEnabled: env.knowledgeExtract,
       notifier: createNotifier(),
+      enqueueFetch: (sourceId) => enqueueFetch(boss, sourceId),
+      chat: {
+        model: createChatModel(deps.db),
+        embedder: createEmbedder(deps.db),
+        dailyBudgetUsd: env.chatDailyBudgetUsd,
+        fake: env.chatFake,
+      },
     });
     stops.push(stopWeb);
   }

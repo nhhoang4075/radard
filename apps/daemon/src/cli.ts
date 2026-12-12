@@ -9,13 +9,16 @@ import { pushFsToR2 } from "@radard/adapters/object-store-r2";
 import {
   DEFAULT_RANK_CONFIG,
   formatEvalReport,
+  PRECISION_MIN,
   parseSnapshot,
+  RECALL_MIN,
   REFERENCE_VARIANTS,
   runEval,
   toSnapshot,
   type Weights,
 } from "@radard/core";
 import {
+  dbUsageSink,
   deliveries,
   digests,
   docText,
@@ -38,10 +41,26 @@ import {
 } from "@radard/db";
 import { desc, eq, gte, sql } from "drizzle-orm";
 import { env } from "./env.ts";
+import {
+  createSpend,
+  DEFAULT_EVAL_NOW,
+  summary as evalSummary,
+  runChatEval,
+} from "./eval/chat-run.ts";
 import { loadDays } from "./eval/load-days.ts";
 import { runBaselines } from "./jobs/baselines.ts";
 import { buildPlan, type DigestPlan, digestSlot, runDigestAll } from "./jobs/digest.ts";
 import { type FetchDeps, runFetch } from "./jobs/fetch.ts";
+import { applyDedupe, loadRoots, planDedupe } from "./jobs/knowledge-dedupe.ts";
+import {
+  exportPairs,
+  labelPairs,
+  PAIR_COUNT,
+  parsePairFile,
+  scoreResolver,
+} from "./jobs/knowledge-eval.ts";
+import { runExtraction } from "./jobs/knowledge-extract.ts";
+import { knowledgeStats, mergeEntities, splitEntity } from "./jobs/knowledge-registry.ts";
 import { backfillLearning } from "./jobs/learning-backfill.ts";
 import { fetchPages } from "./jobs/pages.ts";
 import { rebuildEvents, runProcess } from "./jobs/process.ts";
@@ -70,10 +89,12 @@ import {
 import { type FitReport, fitReport, loadFitData } from "./jobs/weights-fit.ts";
 import {
   cliDefaultProfileId,
+  createChatModel,
   createDecider,
   createDeps,
   createDigestDeps,
   createEmbedder,
+  createExtractLlm,
   createLlm,
   createNotifier,
   createPagesDeps,
@@ -107,6 +128,20 @@ radard — CLI
   reprocess --all            Xoá toàn bộ dữ liệu dẫn xuất (doc_text, events) để tính lại;
                              dữ liệu thu thập giữ nguyên
   costs [--since=24h]        Chi phí gọi model theo việc
+  knowledge extract --days=N [--limit=N] [--apply]
+                             Trích thực thể cho sự kiện trong bể ứng viên; không có --apply thì chỉ
+                             đếm sự kiện và ước chi phí, không gọi model
+  knowledge stats            Số thực thể, alias, mention
+  knowledge dedupe [--apply]  Gộp các thực thể trùng tên chính xác (cùng loại); không có --apply thì
+                             chỉ liệt kê kế hoạch
+  knowledge merge <from> <into> --reason="..."   Gộp thực thể from vào into (có log)
+  knowledge split <id> [--reason="..."]          Tách thực thể đã gộp, nhận diện lại mention
+  knowledge eval export --model-a=ID --model-b=ID --out=FILE [--n=150] [--apply]
+                             Xuất cặp tên, hai model gán nhãn độc lập; bạn điền "label" trong "review"
+  knowledge eval score --file=FILE [--apply]
+                             Precision/recall của bộ nhận diện (ngưỡng 0,95 / 0,80); --apply để
+                             hỏi model cho cặp vùng xám
+
   report [--since=7d]        Chấm các tiêu chí nghiệm thu 7 ngày (fetch, digest đúng giờ, phản hồi,
                              chi phí) cho các khung 07:00 tới khung gần nhất; chỉ đọc DB
   store check                Ghi, đọc lại rồi kiểm một key thử trên kho bản thô (đĩa hoặc R2)
@@ -174,6 +209,13 @@ radard — CLI
                              cho baseline, oracle, random (không gọi model). --closed: in cả tập
                              khoá kín và kết luận chung; --export: ghi dữ liệu ra JSON; --snapshot:
                              đọc JSON thay cho DB
+
+  agent eval [--model=<id>] [--only=S1,D2] [--out=<file>] [--now=<iso>] [--max-usd=1]
+             [--profile=ID] [--dry]
+                             Bộ 30 câu eval chatbot (docs/chatbot-eval.md): gọi model thật qua đúng
+                             đường của POST /api/chat, chấm bằng máy, không tính vào trần ngày.
+                             --dry chỉ in câu hỏi và đáp án tính bằng SQL, không gọi model. Câu
+                             injected ghi tài liệu thử, chỉ chạy trên database có tên chứa "test"
 
   rank [--at=<ISO>] [--refresh]  Chọn tin cho 24 giờ kết thúc ở --at (mặc định: bây giờ);
                              --refresh lấy lại điểm HN cho sự kiện qua cổng trước khi chấm
@@ -548,6 +590,108 @@ const COMMANDS: Record<string, Command> = {
     );
   },
 
+  "knowledge extract": async ({ db }) => {
+    const days = Number(flag("days", ""));
+    if (!(days > 0)) throw new Error("cách dùng: knowledge extract --days=N [--limit=N] [--apply]");
+    const apply = process.argv.includes("--apply");
+    const max = Number(flag("limit", "0"));
+    const r = await runExtraction(
+      {
+        db,
+        llm: apply ? createExtractLlm(db) : null,
+        embedder: apply ? createEmbedder(db) : null,
+      },
+      { days, apply, ...(max > 0 ? { limit: max } : {}) },
+    );
+    console.log(`${r.pending} sự kiện chưa trích, ${r.calls} lời gọi trích xuất`);
+    if (!apply)
+      return console.log(
+        `ước tính ${r.estimatedCostUsd?.toFixed(4)} USD (chưa gồm vùng xám và embedding); chưa gọi model (thêm --apply)`,
+      );
+    if (r.skipped) return console.log("chưa có AI_GATEWAY_API_KEY, bỏ qua");
+    console.log(
+      `đã trích ${r.extracted}, lỗi ${r.failed}; ${r.mentions} mention, ${r.created} thực thể mới, ${r.resolveCalls} lời gọi vùng xám`,
+    );
+  },
+
+  "knowledge stats": async ({ db }) => {
+    const { entities: byType, ...totals } = await knowledgeStats(db);
+    console.table(byType);
+    console.log(
+      `đã gộp ${totals.merged}, alias ${totals.aliases}, mention ${totals.mentions}, sự kiện đã trích ${totals.extractedEvents}`,
+    );
+  },
+
+  "knowledge dedupe": async ({ db }) => {
+    const plan = planDedupe(await loadRoots(db));
+    const roots = plan.reduce((n, g) => n + g.merge.length, 0);
+    const mentions = plan.reduce((n, g) => n + g.merge.reduce((m, r) => m + r.mentions, 0), 0);
+    for (const g of plan.slice(0, 15))
+      console.log(
+        `${g.type} "${g.leader.name}" #${g.leader.id} (${g.leader.mentions} mention): gộp ${g.merge.length} thực thể, giữ riêng ${g.keep.length}`,
+      );
+    console.log(`${plan.length} tên, ${roots} thực thể sẽ gộp (${mentions} mention được nối lại)`);
+    if (!process.argv.includes("--apply")) return console.log("chưa ghi gì (thêm --apply)");
+    console.log(`đã gộp ${await applyDedupe(db, plan)} thực thể`);
+  },
+
+  "knowledge merge": async ({ db }) => {
+    const [from, into] = [Number(process.argv[4]), Number(process.argv[5])];
+    const reason = flagValue("reason");
+    if (!from || !into || !reason)
+      throw new Error('cách dùng: knowledge merge <from> <into> --reason="..."');
+    const target = await mergeEntities(db, from, into, reason, "cli");
+    console.log(`đã gộp ${from} vào ${target}`);
+  },
+
+  "knowledge split": async ({ db }) => {
+    const id = Number(process.argv[4]);
+    if (!id) throw new Error("cách dùng: knowledge split <id> [--reason=...]");
+    const r = await splitEntity(db, id, flagValue("reason") || "tách tay", "cli");
+    console.log(`đã tách ${id} khỏi ${r.from}, chuyển ${r.moved} mention`);
+  },
+
+  "knowledge eval": async ({ db }) => {
+    const apply = process.argv.includes("--apply");
+    if (process.argv[4] === "export") {
+      const [modelA, modelB, out] = [flag("model-a", ""), flag("model-b", ""), flag("out", "")];
+      if (!modelA || !modelB || modelA === modelB || !out)
+        throw new Error("cần --model-a, --model-b (hai model khác nhau) và --out=FILE");
+      const pairs = await exportPairs(db, Number(flag("n", String(PAIR_COUNT))));
+      if (!apply)
+        return console.log(
+          `${pairs.length} cặp, ${pairs.length * 2} lời gọi; chưa gọi model, chưa ghi file (thêm --apply)`,
+        );
+      const [a, b] = [createExtractLlm(db, modelA), createExtractLlm(db, modelB)];
+      if (!a || !b) throw new Error("chưa có AI_GATEWAY_API_KEY, không gọi được model");
+      const file = await labelPairs(pairs, a, b);
+      await Bun.write(out, `${JSON.stringify(file, null, 2)}\n`);
+      return console.log(
+        `đã ghi ${out}: ${file.review.length} cặp cần xem, ${file.agreed.length} cặp hai model đồng ý`,
+      );
+    }
+    const path = flag("file", "");
+    if (process.argv[4] !== "score" || !path)
+      throw new Error("cách dùng: knowledge eval export|score ... (xem trợ giúp)");
+    const r = await scoreResolver(
+      db,
+      parsePairFile(await Bun.file(path).text()),
+      apply ? createExtractLlm(db) : null,
+      apply ? createEmbedder(db) : null,
+    );
+    for (const e of r.errors)
+      console.log(
+        `sai #${e.pair.id} ${e.pair.type}: ${e.pair.a.name} / ${e.pair.b.name}, nhãn ${e.truth}, đoán ${e.predicted}`,
+      );
+    const pct = (x: number | null) => (x === null ? "-" : x.toFixed(3));
+    console.log(
+      `${r.scored} cặp (còn ${r.unresolved} cặp chưa có nhãn, ${r.grey} cặp vùng xám${apply ? "" : " tính là different"})`,
+    );
+    console.log(
+      `precision ${pct(r.precision)} (ngưỡng ${PRECISION_MIN}), recall ${pct(r.recall)} (ngưỡng ${RECALL_MIN}): ${r.unresolved ? "CHƯA KẾT LUẬN" : r.pass ? "ĐẠT" : "KHÔNG ĐẠT"}`,
+    );
+  },
+
   "taste set": async ({ db }) => {
     const file = flag("file", "");
     if (!file) throw new Error("cách dùng: taste set --profile=ID --file=PATH");
@@ -748,6 +892,42 @@ const COMMANDS: Record<string, Command> = {
       body: msg.lines.join("\n"),
     });
     console.log(`đã gửi tin thử, message_id ${messageId}`);
+  },
+
+  "agent eval": async ({ db }) => {
+    const dry = process.argv.includes("--dry");
+    const now = new Date(flag("now", DEFAULT_EVAL_NOW));
+    if (Number.isNaN(now.getTime())) throw new Error("--now phải là thời điểm ISO");
+    const maxUsd = Number(flag("max-usd", "1"));
+    if (!(maxUsd > 0)) throw new Error("--max-usd phải là số dương");
+    const profileId = Number(flag("profile", String(cliDefaultProfileId())));
+    if (!Number.isSafeInteger(profileId) || profileId <= 0) {
+      throw new Error("--profile phải là mã hồ sơ");
+    }
+    const spend = createSpend(dbUsageSink(db));
+    const model = dry
+      ? null
+      : createChatModel(db, { model: flag("model", "") || undefined, sink: spend.sink });
+    const results = await runChatEval({
+      db,
+      profileId,
+      now,
+      only: flag("only", "").split(",").filter(Boolean),
+      maxUsd,
+      model,
+      embedder: dry ? null : createEmbedder(db, spend.sink),
+      dry,
+      spend,
+      print: (l) => console.log(l),
+    });
+    if (!dry) for (const l of evalSummary(results, spend)) console.log(l);
+    const out = flag("out", "");
+    if (out) {
+      const run = { now: now.toISOString(), model: model?.model ?? null, profileId, dry };
+      const totals = { costUsd: spend.usd, unknownCostCalls: spend.unknown };
+      await Bun.write(out, JSON.stringify({ ...run, ...totals, results }, null, 2));
+      console.log(`đã ghi ${out}`);
+    }
   },
 
   eval: async ({ db }) => {

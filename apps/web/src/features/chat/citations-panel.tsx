@@ -8,7 +8,38 @@ import { hostOf, safeUrl } from "../../lib/url.ts";
 import { IconButton, Skeleton, State } from "../../ui/index.ts";
 import type { Citation } from "./types.ts";
 
-function EventView({ eventId, onBack }: { eventId: number; onBack: () => void }) {
+/** What a result or a citation already knows about an event. */
+export type EventBrief = { title: string; text?: string; meta: string; url: string };
+
+/**
+ * `GET /api/events/:id` only answers for events of the user's own feed; search and chat also reach others, so those
+ * show what the list already knows instead of an error.
+ */
+function Brief({ brief }: { brief: EventBrief }) {
+  const href = safeUrl(brief.url);
+  return (
+    <>
+      <h2>{brief.title}</h2>
+      <p className="ch-ev-sum">{brief.meta}</p>
+      {brief.text ? <p>{brief.text}</p> : null}
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {strings.chat.citations.openOriginal}
+        </a>
+      ) : null}
+    </>
+  );
+}
+
+export function EventView({
+  eventId,
+  onBack,
+  brief,
+}: {
+  eventId: number;
+  onBack?: () => void;
+  brief?: EventBrief;
+}) {
   const t = strings.chat;
   const q = useQuery({
     queryKey: queryKeys.event(eventId),
@@ -18,10 +49,12 @@ function EventView({ eventId, onBack }: { eventId: number; onBack: () => void })
   const d = q.data;
   return (
     <div className="ch-ev">
-      <button type="button" className="ch-back" onClick={onBack}>
-        <ArrowLeft aria-hidden />
-        {t.citations.back}
-      </button>
+      {onBack ? (
+        <button type="button" className="ch-back" onClick={onBack}>
+          <ArrowLeft aria-hidden />
+          {t.citations.back}
+        </button>
+      ) : null}
       {q.isPending ? (
         <>
           <Skeleton width="80%" style={{ marginBottom: 10 }} />
@@ -29,7 +62,7 @@ function EventView({ eventId, onBack }: { eventId: number; onBack: () => void })
           <Skeleton width="60%" />
         </>
       ) : null}
-      {q.isError ? <State>{t.event.loadError}</State> : null}
+      {q.isError ? brief ? <Brief brief={brief} /> : <State>{t.event.loadError}</State> : null}
       {d ? (
         <>
           <h2>{d.title}</h2>
@@ -57,6 +90,11 @@ function EventView({ eventId, onBack }: { eventId: number; onBack: () => void })
       ) : null}
     </div>
   );
+}
+
+function briefOf(citations: readonly Citation[], eventId: number): EventBrief | undefined {
+  const c = citations.find((x) => x.eventId === eventId);
+  return c && { title: c.title, meta: `${c.source} · ${formatDateTime(c.date)}`, url: c.url };
 }
 
 /** Right column: citations of the newest answer; clicking `[E123]` (or a citation) shows that event instead. */
@@ -87,7 +125,7 @@ export function CitationsPanel({
         </span>
       </header>
       {eventId !== null ? (
-        <EventView eventId={eventId} onBack={onBack} />
+        <EventView eventId={eventId} onBack={onBack} brief={briefOf(citations, eventId)} />
       ) : (
         <ul className="ch-cites">
           {citations.map((c) => {

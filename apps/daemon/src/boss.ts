@@ -12,8 +12,13 @@ export const QUEUE = {
   digest: "digest",
   pages: "pages",
   repoStats: "repo_stats",
+  chatPurge: "chat_purge",
+  knowledge: "knowledge_extract",
+  statsRefresh: "stats_refresh",
 } as const;
 
+/** Dashboard materialized views are refreshed every 15 minutes (screen 6). */
+export const STATS_REFRESH_CRON = "*/15 * * * *";
 /** The process job runs periodically and finds pending work by itself, so one fixed schedule is enough. */
 export const PROCESS_CRON = "*/5 * * * *";
 /** Fetches the linked pages, on the same rhythm as process (process waits for pages up to 30 minutes). */
@@ -30,6 +35,9 @@ export const BASELINES_CRON = "30 6 * * *";
 /** Vietnam time for the hourly schedules (baselines, digest). */
 export const VN_TZ = "Asia/Ho_Chi_Minh";
 
+/** Chat retention purge at 03:40 Vietnam time, away from the morning jobs. */
+export const CHAT_PURGE_CRON = "40 3 * * *";
+
 /** Digest at 07:00 Vietnam time (matches `DIGEST_HOUR_VN` in jobs/digest.ts). */
 export const DIGEST_CRON = "0 7 * * *";
 
@@ -37,6 +45,20 @@ export interface FetchJob {
   sourceId: number;
   /** Number of times the job was rescheduled because of rate limiting (HTTP 429); empty = regular scheduled run. */
   rateLimited?: number;
+}
+
+/**
+ * Queues one fetch of a source now. Returns `null` if that source already has a job waiting, retrying
+ * or running: the `stately` policy alone would still let one more job wait behind a running one.
+ */
+export async function enqueueFetch(
+  boss: Pick<PgBoss, "findJobs" | "send">,
+  sourceId: number,
+): Promise<string | null> {
+  const key = String(sourceId);
+  const jobs = await boss.findJobs(QUEUE.fetch, { key });
+  if (jobs.some((j) => ["created", "retry", "active"].includes(j.state))) return null;
+  return boss.send(QUEUE.fetch, { sourceId } satisfies FetchJob, { singletonKey: key });
 }
 
 export function createBoss(databaseUrl: string, opts: { schedule: boolean }): PgBoss {
@@ -85,6 +107,27 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryDelay: 300,
     retryBackoff: true,
     expireInSeconds: 900,
+  });
+  await boss.createQueue(QUEUE.chatPurge, {
+    // Idempotent delete: a retry or a second run removes nothing extra.
+    policy: "stately",
+    retryLimit: 2,
+    retryDelay: 300,
+    expireInSeconds: 600,
+  });
+  await boss.createQueue(QUEUE.knowledge, {
+    // One extraction at a time; extracted events are skipped, so a retry pays only for what is missing.
+    policy: "stately",
+    retryLimit: 1,
+    retryDelay: 300,
+    expireInSeconds: 1800,
+  });
+  await boss.createQueue(QUEUE.statsRefresh, {
+    // `stately`: refreshes never stack; rerunning one is harmless.
+    policy: "stately",
+    retryLimit: 1,
+    retryDelay: 60,
+    expireInSeconds: 600,
   });
   await boss.createQueue(QUEUE.baselines, {
     policy: "stately",

@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import { sourcesLine } from "../../jobs/digest.ts";
 import { explainForProfile } from "../../jobs/for-me.ts";
 import { loadItemDocs } from "../../jobs/item-docs.ts";
+import { type EntityRef, entitiesOfFeedItems } from "../../jobs/knowledge-read.ts";
 import type { SessionEnv } from "../middleware/session.ts";
 
 const MAX_DOCS = 20;
@@ -47,6 +48,7 @@ export function eventsRoute(deps: {
       ]
         .filter(Boolean)
         .join(" · ");
+      const entities = await entitiesOfFeedItems(deps.db, profileId, [view.feedItemId]);
       return c.json({
         eventId,
         title: view.title,
@@ -62,6 +64,8 @@ export function eventsRoute(deps: {
         why,
         feedItemId: view.feedItemId,
         feedback: view.feedback,
+        // Always sent; optional in the client type (see feed.ts).
+        ...({ entities: entities.get(view.feedItemId) ?? [] } as { entities?: EntityRef[] }),
       });
     })
     .post("/:id/for-me", async (c) => {

@@ -9,6 +9,38 @@
 
 Mới nhất ở trên cùng.
 
+## 10/12/2026 · Xem và sửa gu chấm điểm trên trang Hồ sơ
+
+Người quyết: chủ dự án (đồng ý trong session giao diện). Thiết kế cũ: trang Hồ sơ không có gu, chỉ đặt bằng lệnh `taste set`.
+
+- Trang Hồ sơ cho **chủ dự án** xem và sửa văn bản gu (`taste_text`), tối đa 8000 ký tự; phần hướng dẫn định dạng ghép sau chỉ cho xem.
+- Lưu không gọi model; lượt xếp hạng kế tiếp chấm bằng gu mới.
+- Lưu ý: trọng số của L được chọn với bản gu v4, sửa gu thì chất lượng chưa được đo lại.
+
+## 10/12/2026 · Để lại cho lúc mở nhiều người dùng
+
+Người quyết: chủ dự án ("lúc nào làm nhiều người thì xử lý").
+
+- **Trang tìm kiếm:** chỉ chủ dự án được xếp hạng theo ngữ nghĩa, tài khoản khác chỉ tìm theo từ khoá. Lý do: mỗi lượt embed là một lời gọi trả phí và chưa có trần.
+- Khi mở nhiều người: thêm trần chi phí hoặc giới hạn số lần gọi theo hồ sơ, rồi bật tìm ngữ nghĩa cho mọi người (`TODO(multi-user)` trong `apps/daemon/src/web/routes/search.ts`).
+- Cùng lúc đó xem lại: chat đang chỉ cho chủ dự án (trần ngày theo hồ sơ đã có).
+
+## 10/12/2026 · Duyệt mô hình tri thức (K1–K5)
+
+Người quyết: chủ dự án.
+
+- **K1:** thêm `quantized_from`, `distilled_from` vào quan hệ v1. Trước đó spec để ngoài v1. Lý do: bài về chạy model cục bộ xuất hiện thường xuyên.
+- **K2:** `relations` thêm cột `recorded_at`; cạnh bị thay thế thì đóng, không xoá. Spec trước đó chỉ có `valid_from`/`valid_to`.
+- **K3:** nhận diện thực thể đạt precision ≥ 0,95 và recall ≥ 0,80 trên 150 cặp tên mới qua giai đoạn A (spec chưa nêu ngưỡng).
+- **K4:** hai model gán nhãn trước, chủ dự án xem cặp bất đồng và khoảng 30 cặp đồng ý lấy ngẫu nhiên (spec trước đó: gán tay).
+- **K5:** giai đoạn A (thực thể, mention, nhận diện) trước; B (quan hệ, thuộc tính) sau khi A qua eval; chỉ trích xuất cho sự kiện qua cổng.
+
+Đính chính: trang đề xuất ghi spec v1 có 14 loại quan hệ là sai. Spec đánh dấu v1 cả `licensed_under`, `disputes`, `reposts`, `about_topic`; v1 là 18 loại theo spec, cộng hai loại ở K1 thành 20.
+
+## 10/12/2026 · Tên agent hỏi đáp: Sonar
+
+- Chủ dự án đặt tên agent chat là **Sonar** (giao diện ghi "Hỏi Sonar"). Tên sản phẩm vẫn là **radard**.
+
 ## 10/12/2026 · Bộ tool của chatbot v1, streaming, giao việc giao diện
 
 - **Bỏ `compare` khỏi v1** (spec có): agent so sánh hai thứ bằng `trend` và `search` hai lần, phần nội dung do model viết; `compare` thêm lại khi có mô hình tri thức, làm bảng thuộc tính của hai thực thể. Lý do: chỉ làm giúp phần đếm, thừa một tool thì model dễ chọn nhầm.

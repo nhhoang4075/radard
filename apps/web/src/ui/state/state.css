@@ -4,7 +4,7 @@
   font-size: 14px;
   color: var(--rd-color-text-subtle);
 }
-.rd-state b {
+.rd-state > b {
   display: block;
   color: var(--rd-color-text-muted);
   font-weight: 500;

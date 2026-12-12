@@ -3,7 +3,14 @@
 import { HttpError } from "../../lib/api.ts";
 import { slugify } from "./entity-view.ts";
 import type { KnowledgeClient } from "./knowledge-client.ts";
-import type { EntityDetail, EntityEvent, EntityRef, EntitySummary, Mention } from "./types.ts";
+import {
+  ENTITY_TYPES,
+  type EntityDetail,
+  type EntityEvent,
+  type EntityRef,
+  type EntitySummary,
+  type Mention,
+} from "./types.ts";
 import { weekMap } from "./week-map-data.ts";
 
 const at = (day: number, hour: number) =>
@@ -185,6 +192,41 @@ export const fixtureKnowledge: KnowledgeClient = {
     };
   },
   getMap: async () => weekMap(),
+  async getOverview() {
+    await wait();
+    const byType = Object.fromEntries(
+      ENTITY_TYPES.map((x) => [x, ENTITIES.filter((e) => e.type === x).length]),
+    );
+    const official = ENTITIES.filter((e) => e.status === "official").length;
+    return {
+      total: ENTITIES.length,
+      official,
+      temp: ENTITIES.length - official,
+      byType,
+      mentions: 6195,
+      mentions7d: 1800,
+      new7d: 700,
+      rising: ENTITIES.slice(0, 10).map((e, i) => ({
+        id: e.id,
+        type: e.type,
+        name: e.name,
+        mentions7d: 60 - i * 5,
+        mentionsPrev7d: 10 - i,
+      })),
+      newest: ENTITIES.slice(0, 10).map((e, i) => ({
+        id: e.id,
+        type: e.type,
+        name: e.name,
+        mentions7d: 24 - i * 2,
+      })),
+      daily: Array.from({ length: 28 }, (_, i) => ({
+        date: new Date(Date.UTC(2026, 10, 13 + i)).toISOString().slice(0, 10),
+        mentions: 120 + ((i * 53) % 170),
+      })),
+      extractedEvents: 1266,
+      lastExtractedAt: "2026-12-10T07:14:05.000Z",
+    };
+  },
   async getEntity(id): Promise<EntityDetail> {
     await wait();
     const e = ENTITIES.find((x) => x.id === id);

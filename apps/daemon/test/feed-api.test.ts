@@ -290,6 +290,7 @@ describe("GET /api/feed", () => {
       notifyPosition: null,
       feedback: "none",
       score: { s: 0.89, r: 0.8, p: 0.5, c: 0.3, a: 0.2, f: 0.1, u: 0.05, l: null, n: 1 },
+      entities: [],
     });
     expect(j.items[1]).toMatchObject({
       eventId: 102,
@@ -432,6 +433,7 @@ describe("GET /api/events/:id", () => {
       why: "Cập nhật · Chủ đề: Agent AI · 2 bài từ HN, arXiv",
       feedItemId: A.items[1],
       feedback: "dislike",
+      entities: [],
     });
     expect((await (await get("/api/events/101", hA)).json()).summary).toBe("Tóm tắt chung a1");
   });

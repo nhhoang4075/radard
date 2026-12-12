@@ -9,20 +9,23 @@ import { strings } from "../lib/strings.vi.ts";
 import { AppShell } from "../shell/app-shell.tsx";
 import { UserFooter } from "../shell/user-footer.tsx";
 
+const SECTIONS = [
+  "chat",
+  "entities",
+  "search",
+  "profile",
+  "sources",
+  "engine",
+  "dashboard",
+] as const;
+
 // Signed-in frame: app shell + sidebar footer (name, sign out). Child pages render inside <Outlet/>.
 function Layout() {
   const { data } = useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const section = useRouterState({
-    select: (s) =>
-      s.location.pathname.startsWith("/chat")
-        ? "chat"
-        : s.location.pathname.startsWith("/entities")
-          ? "entities"
-          : s.location.pathname.startsWith("/dashboard")
-            ? "dashboard"
-            : "feed",
+    select: (s) => SECTIONS.find((x) => s.location.pathname.startsWith(`/${x}`)) ?? "feed",
   });
   // `/api/me` carries no role: the stats endpoint answers only the project owner, so its success decides the menu.
   const isOwner = useQuery(statsQuery(DEFAULT_RANGE)).isSuccess;

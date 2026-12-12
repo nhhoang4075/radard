@@ -3,7 +3,13 @@
  */
 
 import { fakeEmbedding } from "@radard/adapters/ai-fake";
-import { gatewayDecision, gatewayEmbedding, gatewayLlm } from "@radard/adapters/ai-gateway";
+import {
+  type ChatModel,
+  gatewayChat,
+  gatewayDecision,
+  gatewayEmbedding,
+  gatewayLlm,
+} from "@radard/adapters/ai-gateway";
 import { gatewayPriceBook } from "@radard/adapters/gateway-pricing";
 import { fsObjectStore } from "@radard/adapters/object-store-fs";
 import { r2ObjectStore } from "@radard/adapters/object-store-r2";
@@ -17,11 +23,13 @@ import {
   type LlmProvider,
   type Notifier,
   type ObjectStore,
+  type UsageSink,
 } from "@radard/core";
 import { createDatabase, type Database, dbUsageSink, EMBED_DIMENSIONS } from "@radard/db";
 import { env } from "./env.ts";
 import type { DigestJobDeps } from "./jobs/digest.ts";
 import type { FetchDeps } from "./jobs/fetch.ts";
+import type { ExtractionDeps } from "./jobs/knowledge-extract.ts";
 import type { PagesDeps } from "./jobs/pages.ts";
 import type { ProcessDeps } from "./jobs/process.ts";
 import { HOST_INTERVALS_MS } from "./sources/index.ts";
@@ -48,8 +56,10 @@ export function createObjectStore(): ObjectStore {
 /** One price table shared by the whole process: read from the Gateway at most once a day. */
 const priceBook = gatewayPriceBook();
 
-export function createEmbedder(db: Database): EmbeddingProvider | null {
-  const sink = dbUsageSink(db);
+export function createEmbedder(
+  db: Database,
+  sink: UsageSink = dbUsageSink(db),
+): EmbeddingProvider | null {
   switch (env.embedder) {
     case "gateway":
       return gatewayEmbedding({
@@ -80,6 +90,25 @@ export function createLlm(db: Database): LlmProvider | null {
 export function createTasteLlm(db: Database): LlmProvider | null {
   if (!process.env.AI_GATEWAY_API_KEY) return null;
   return gatewayLlm({ model: env.llmTasteModel, sink: dbUsageSink(db), priceBook });
+}
+
+/** A model for entity extraction, resolution and eval labelling; `null` when there is no key (the step is skipped). */
+export function createExtractLlm(db: Database, model = env.llmExtractModel): LlmProvider | null {
+  if (!process.env.AI_GATEWAY_API_KEY) return null;
+  return gatewayLlm({ model, sink: dbUsageSink(db), priceBook });
+}
+
+/** Streaming model of the Q&A chatbot; `null` when there is no key (POST /api/chat then returns 503). */
+export function createChatModel(
+  db: Database,
+  o: { model?: string | undefined; sink?: UsageSink } = {},
+): ChatModel | null {
+  if (!process.env.AI_GATEWAY_API_KEY) return null;
+  return gatewayChat({
+    model: o.model ?? env.llmChatModel,
+    sink: o.sink ?? dbUsageSink(db),
+    priceBook,
+  });
 }
 
 /** Decision model via the AI Gateway; `null` when there is no key (callers must skip the question step themselves). */
@@ -140,6 +169,10 @@ export function createDigestDeps(base: FetchDeps): DigestJobDeps | null {
         : undefined,
     notifier,
   };
+}
+
+export function createKnowledgeDeps(base: FetchDeps): ExtractionDeps {
+  return { db: base.db, llm: createExtractLlm(base.db), embedder: createEmbedder(base.db) };
 }
 
 export function createPagesDeps(base: FetchDeps): PagesDeps {

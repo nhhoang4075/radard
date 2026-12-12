@@ -61,6 +61,9 @@ export const fetchRuns = pgTable(
     error: text("error"),
     /** A note that is not an error, e.g. why this run has not caught up to the latest yet. */
     note: text("note"),
+    /** HTTP requests this run sent, and how many the server answered 304; empty before they were counted. */
+    nRequests: integer("n_requests"),
+    nNotModified: integer("n_not_modified"),
   },
   (t) => [index("fetch_runs_source_started_idx").on(t.sourceId, t.startedAt)],
 );
@@ -91,6 +94,11 @@ export const documents = pgTable(
     index("documents_sha_idx").on(t.contentSha256),
     index("documents_url_idx").on(t.urlCanonical),
     index("documents_fetched_idx").on(t.fetchedAt),
+    // Keyword search over document titles; queries must use the exact same expression to hit this index.
+    index("documents_title_fts_gin").using(
+      "gin",
+      sql`to_tsvector('english', coalesce(${t.title}, ''))`,
+    ),
   ],
 );
 

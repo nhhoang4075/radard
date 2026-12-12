@@ -20,6 +20,21 @@ Status: proposed by the web UI; the backend does not exist yet. Source design: `
   "firstSeenAt": "2026-12-03T01:00:00Z", "mentionCount": 7, "sourceCount": 6 } ], "nextCursor": null }
 ```
 
+## `GET /api/entities/summary`
+
+Overview above the list.
+
+```json
+{ "total": 3036, "official": 410, "temp": 2626, "byType": { "model": 300, "product": 900 },
+  "mentions": 6195, "mentions7d": 1800, "new7d": 700,
+  "rising": [ { "id": 12, "type": "product", "name": "Nova Code", "mentions7d": 40, "mentionsPrev7d": 8 } ],
+  "newest": [ { "id": 40, "type": "model", "name": "Nova-9B", "mentions7d": 12 } ],
+  "daily": [ { "date": "2026-11-13", "mentions": 0 } ],
+  "extractedEvents": 1266, "lastExtractedAt": "2026-12-10T07:14:05.000Z" }
+```
+
+A mention counts once per document and is dated by the document. `new7d`: entities first mentioned in the last 7 days. `newest`: up to 10 of the new ones, most mentioned first. `daily`: mentions per Vietnam day for the last 28 days, oldest first, zeros included. `rising`: up to 10 with the largest increase over the 7 days before. A type with no entity is absent from `byType`; `lastExtractedAt` is null before the first extraction.
+
 ## `GET /api/entities/:id`
 
 The summary above plus `aliases: string[]` and `events`:
@@ -44,3 +59,8 @@ The web app shows nothing when the field is missing.
 - Variants ("merge variants" switch) need `variant_of` relations, so they belong to phase B.
 - Phase split (K5): these routes cover phase A only. Relations (phase B, 20 types in v1 including the K1
   additions `quantized_from` and `distilled_from`) have no route yet.
+
+## GET /api/entities/map
+
+Bản đồ 7 ngày gần nhất. `200 { "nodes": [{ "id", "type", "name", "mentions" }], "edges": [{ "a", "b", "stories": ["tiêu đề sự kiện"] }] }`.
+Tối đa 60 thực thể (nhiều lần nhắc nhất) và 200 cạnh; `stories` tối đa 20. Cạnh nghĩa là hai thực thể **cùng được nhắc** trong một sự kiện, không phải quan hệ có kiểu (giai đoạn B).

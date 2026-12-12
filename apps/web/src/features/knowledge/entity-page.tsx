@@ -107,7 +107,10 @@ export function EntityPage({
         <>
           <header className="kn-head">
             <h1>{e.name}</h1>
-            <span className="kn-pill">{t.types[e.type]}</span>
+            <span className="kn-type">
+              <i className="kn-dot" data-type={e.type} />
+              {t.types[e.type]}
+            </span>
             {e.status === "temp" ? <Badge status="off">{t.temp}</Badge> : null}
             <span className="kn-meta">
               {t.firstSeen(formatDateTime(e.firstSeenAt))} ·{" "}

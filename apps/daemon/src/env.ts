@@ -7,6 +7,11 @@ export type EmbedderKind = "gateway" | "fake" | "none";
 export type ObjectStoreKind = "fs" | "r2";
 
 const num = (v: string | undefined, fallback: number) => (v ? Number(v) : fallback);
+/** A cost cap that can never become NaN or negative (which would make the cap never trigger). */
+const budget = (v: string | undefined, fallback: number) => {
+  const n = v ? Number(v) : fallback;
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
 
 export const env = {
   databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost:5432/radard",
@@ -81,6 +86,16 @@ export const env = {
   llmModel: process.env.LLM_MODEL ?? "anthropic/claude-haiku-5.5",
   /** Judge of the LLM taste score L (owner decision 10/12/2026; validated on Haiku 5.5 with thinking disabled). */
   llmTasteModel: process.env.LLM_TASTE_MODEL ?? "anthropic/claude-haiku-5.5",
+  /** Entity extraction and grey-zone resolution (docs/mo-hinh-tri-thuc.html), thinking disabled. */
+  llmExtractModel: process.env.LLM_EXTRACT_MODEL ?? "anthropic/claude-haiku-5.5",
+  /** `KNOWLEDGE_EXTRACT=1` runs extraction after the digest ranking. Off by default: deploying must not start spending. */
+  knowledgeExtract: process.env.KNOWLEDGE_EXTRACT === "1",
+  /** Model of the Q&A chatbot (docs/chatbot-hoi-dap.html); runs with thinking disabled. */
+  llmChatModel: process.env.LLM_CHAT_MODEL ?? "anthropic/claude-haiku-5.5",
+  /** Daily chatbot cost cap per profile in USD, day boundary in Vietnam time. A bad value falls back to the default. */
+  chatDailyBudgetUsd: budget(process.env.CHAT_DAILY_BUDGET_USD, 0.3),
+  /** `CHAT_FAKE=1`: POST /api/chat streams a fixed answer without any model call, for building the UI. */
+  chatFake: process.env.CHAT_FAKE === "1",
   /**
    * Decision model (picks the answer with a probability, does not write text), via AI Gateway. Measured
    * 13/10/2026 (docs/mo-hinh-quyet-dinh.html tab 05): typesafe-ai/jev correct on 7/7 topic-relation cases,

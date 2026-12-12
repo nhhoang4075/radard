@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useDeferredValue } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
@@ -10,7 +10,7 @@ import { LoadingRows } from "./loading.tsx";
 import { ENTITY_TYPES, type EntityType } from "./types.ts";
 import "./knowledge.css";
 
-export type EntitySearch = { q?: string; type?: EntityType; view?: "map" };
+export type EntitySearch = { q?: string; type?: EntityType; view?: "map" | "overview" };
 
 export function EntityListPage({
   search,
@@ -32,6 +32,12 @@ export function EntityListPage({
     // Typing or changing the filter keeps the current rows until the new ones arrive.
     placeholderData: keepPreviousData,
   });
+  // Counts on the filter chips only: the list works without them, so a failure shows nothing.
+  const overview = useQuery({
+    queryKey: queryKeys.entityOverview,
+    queryFn: () => getKnowledge().getOverview(),
+    retry: false,
+  }).data;
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const set = (patch: { q?: string; type?: EntityType | null }) => {
     const nextQ = patch.q ?? search.q;
@@ -53,10 +59,17 @@ export function EntityListPage({
       <div className="kn-filters">
         <Chip pressed={type === null} onClick={() => set({ type: null })}>
           {t.allTypes}
+          {overview ? (
+            <span className="kn-count">{overview.total.toLocaleString("vi-VN")}</span>
+          ) : null}
         </Chip>
         {ENTITY_TYPES.map((x) => (
           <Chip key={x} pressed={type === x} onClick={() => set({ type: x })}>
+            <i className="kn-dot" data-type={x} />
             {t.types[x]}
+            {overview ? (
+              <span className="kn-count">{(overview.byType[x] ?? 0).toLocaleString("vi-VN")}</span>
+            ) : null}
           </Chip>
         ))}
       </div>
@@ -68,7 +81,10 @@ export function EntityListPage({
           <li key={e.id}>
             <AppLink href={getEntityLinks().entity(e)}>
               <span className="kn-name">{e.name}</span>
-              <span className="kn-pill">{t.types[e.type]}</span>
+              <span className="kn-type">
+                <i className="kn-dot" data-type={e.type} />
+                {t.types[e.type]}
+              </span>
               {e.status === "temp" ? <Badge status="off">{t.temp}</Badge> : null}
               <span className="kn-meta">
                 {t.counts(e.mentionCount, e.sourceCount)} ·{" "}

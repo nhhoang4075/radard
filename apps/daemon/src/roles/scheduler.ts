@@ -9,12 +9,14 @@ import { type Database, sources } from "@radard/db";
 import type { PgBoss } from "pg-boss";
 import {
   BASELINES_CRON,
+  CHAT_PURGE_CRON,
   DIGEST_CRON,
   type FetchJob,
   PAGES_CRON,
   PROCESS_CRON,
   QUEUE,
   REPO_STATS_CRON,
+  STATS_REFRESH_CRON,
   VN_TZ,
 } from "../boss.ts";
 
@@ -98,6 +100,18 @@ export async function startScheduler(boss: PgBoss, db: Database): Promise<() => 
     DIGEST_CRON,
     {},
     { key: "digest", singletonKey: "digest", tz: VN_TZ },
+  );
+  await boss.schedule(
+    QUEUE.chatPurge,
+    CHAT_PURGE_CRON,
+    {},
+    { key: "chat_purge", singletonKey: "chat_purge", tz: VN_TZ },
+  );
+  await boss.schedule(
+    QUEUE.statsRefresh,
+    STATS_REFRESH_CRON,
+    {},
+    { key: "stats_refresh", singletonKey: "stats_refresh", tz: "UTC" },
   );
   await syncSchedules(boss, db);
   const timer = setInterval(() => {

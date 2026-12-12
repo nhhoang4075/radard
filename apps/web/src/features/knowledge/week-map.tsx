@@ -3,120 +3,20 @@
  * NOT a relation graph. Library: Cytoscape.js, as the design suggests for graphs.
  */
 import { useQuery } from "@tanstack/react-query";
-import cytoscape, { type Core } from "cytoscape";
-import { Maximize, Minus, Plus, X } from "lucide-react";
+import type { Core } from "cytoscape";
+import { Maximize, Minus, Plus, RefreshCw, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
-import { Button, Chip, IconButton, State } from "../../ui/index.ts";
+import { Button, IconButton, State } from "../../ui/index.ts";
 import { AppLink } from "./app-link.tsx";
 import { getEntityLinks, getKnowledge } from "./knowledge-client.ts";
-import {
-  ENTITY_TYPES,
-  type EntityMap,
-  type EntityType,
-  type MapEdge,
-  type MapNode,
-} from "./types.ts";
+import { createMap, type Picked } from "./map-graph.ts";
+import { ENTITY_TYPES, type EntityMap, type EntityType } from "./types.ts";
 import "./knowledge.css";
 
 /** The API returns at most this many titles per line, so reaching it means "at least". */
 const MAX_STORIES = 20;
-type Picked = { kind: "node"; node: MapNode } | { kind: "edge"; edge: MapEdge } | null;
-
-const token = (name: string) =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-function createMap(container: HTMLElement, data: EntityMap, onPick: (p: Picked) => void): Core {
-  // A line to an entity outside the node list would make the library throw.
-  const known = new Set(data.nodes.map((n) => n.id));
-  const edges = data.edges.filter((e) => known.has(e.a) && known.has(e.b));
-  const most = Math.max(1, ...data.nodes.map((n) => n.mentions));
-  const text = token("--rd-color-text");
-  const line = token("--rd-color-border-strong");
-  const panel = token("--rd-color-surface-panel");
-  const cy = cytoscape({
-    container,
-    minZoom: 0.3,
-    maxZoom: 3,
-    elements: [
-      ...data.nodes.map((n) => ({
-        data: {
-          id: String(n.id),
-          name: n.name,
-          type: n.type,
-          size: 16 + 36 * Math.sqrt(n.mentions / most),
-        },
-      })),
-      ...edges.map((e, i) => ({
-        data: {
-          id: `e${i}`,
-          index: i,
-          source: String(e.a),
-          target: String(e.b),
-          n: e.stories.length,
-        },
-      })),
-    ],
-    style: [
-      {
-        selector: "node",
-        style: {
-          width: "data(size)",
-          height: "data(size)",
-          label: "data(name)",
-          color: text,
-          "font-size": 11,
-          "text-valign": "bottom",
-          "text-margin-y": 4,
-          "text-outline-color": panel,
-          "text-outline-width": 2,
-        },
-      },
-      ...ENTITY_TYPES.map((t) => ({
-        selector: `node[type="${t}"]`,
-        style: { "background-color": token(`--rd-color-type-${t}`) },
-      })),
-      { selector: "edge", style: { width: 1.2, "line-color": line, "curve-style": "bezier" } },
-      { selector: ".faded", style: { opacity: 0.1 } },
-      { selector: "edge.hot", style: { width: 2.5, "line-color": text } },
-      { selector: "node.hot", style: { "border-width": 3, "border-color": text } },
-    ],
-    layout: {
-      name: "cose",
-      animate: false,
-      padding: 24,
-      nodeRepulsion: () => 9000,
-      idealEdgeLength: () => 70,
-    },
-  });
-  const clear = () => cy.elements().removeClass("faded hot");
-  const focus = (keep: cytoscape.CollectionReturnValue) => {
-    clear();
-    cy.elements().difference(keep).addClass("faded");
-  };
-  cy.on("tap", "node", (ev) => {
-    const el = ev.target as cytoscape.NodeSingular;
-    focus(el.closedNeighborhood());
-    el.addClass("hot");
-    el.connectedEdges().addClass("hot");
-    const node = data.nodes.find((n) => String(n.id) === el.id());
-    if (node) onPick({ kind: "node", node });
-  });
-  cy.on("tap", "edge", (ev) => {
-    const el = ev.target as cytoscape.EdgeSingular;
-    focus(el.union(el.connectedNodes()));
-    el.addClass("hot");
-    const edge = edges[el.data("index") as number];
-    if (edge) onPick({ kind: "edge", edge });
-  });
-  cy.on("tap", (ev) => {
-    if (ev.target !== cy) return;
-    clear();
-    onPick(null);
-  });
-  return cy;
-}
 
 function Details({ picked, data }: { picked: NonNullable<Picked>; data: EntityMap }) {
   const t = strings.knowledge;
@@ -189,6 +89,7 @@ function MapView({ data }: { data: EntityMap }) {
     cy.current?.nodes().forEach((n) => {
       n.style("display", hidden.includes(n.data("type") as EntityType) ? "none" : "element");
     });
+    cy.current?.emit("relabel");
   }, [hidden, data]);
 
   const toggle = (x: EntityType) =>
@@ -201,18 +102,26 @@ function MapView({ data }: { data: EntityMap }) {
     map.zoom({ level: map.zoom() * factor, renderedPosition: centre });
   };
   const close = () => {
-    cy.current?.elements().removeClass("faded hot");
+    cy.current?.emit("unpick");
     setPicked(null);
   };
 
+  const linked = new Set(data.edges.flatMap((e) => [e.a, e.b]));
+  const lone = data.nodes.filter((n) => !linked.has(n.id) && !hidden.includes(n.type));
+
   return (
     <>
-      <div className="kn-filters">
+      <div className="kn-legend">
         {ENTITY_TYPES.map((x) => (
-          <Chip key={x} pressed={!hidden.includes(x)} onClick={() => toggle(x)}>
+          <button
+            key={x}
+            type="button"
+            aria-pressed={!hidden.includes(x)}
+            onClick={() => toggle(x)}
+          >
             <i className="kn-dot" data-type={x} />
             {t.types[x]}
-          </Chip>
+          </button>
         ))}
       </div>
       <div className="kn-stage">
@@ -228,9 +137,16 @@ function MapView({ data }: { data: EntityMap }) {
           <IconButton
             label={t.map.fit}
             title={t.map.fit}
-            onClick={() => cy.current?.fit(undefined, 24)}
+            onClick={() => cy.current?.fit(undefined, 40)}
           >
             <Maximize aria-hidden />
+          </IconButton>
+          <IconButton
+            label={t.map.arrange}
+            title={t.map.arrange}
+            onClick={() => cy.current?.emit("arrange")}
+          >
+            <RefreshCw aria-hidden />
           </IconButton>
         </div>
         {picked ? (
@@ -242,6 +158,16 @@ function MapView({ data }: { data: EntityMap }) {
           </aside>
         ) : null}
       </div>
+      {lone.length > 0 ? (
+        <div className="kn-lone">
+          {t.map.lone}
+          {lone.map((n) => (
+            <button key={n.id} type="button" onClick={() => setPicked({ kind: "node", node: n })}>
+              {n.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

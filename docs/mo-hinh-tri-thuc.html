@@ -37,7 +37,7 @@ svg text{font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
 </head>
 <body>
 <header><div class="wrap">
-<span class="tag">Bản đề xuất · chờ bạn duyệt</span><span class="tag">10/12/2026</span>
+<span class="tag">Đã duyệt K1–K5</span><span class="tag">10/12/2026</span>
 <h1>Mô hình tri thức của radard: thực thể, quan hệ, thuộc tính</h1>
 <p class="small">Biến "tin tức" thành "tri thức có cấu trúc" để agent trả lời được những câu như "dòng họ của model này", "ai dùng kỹ thuật X", "model nhỏ nào điểm cao nhất ở benchmark Y". Nguồn gốc thiết kế: <code>radard-thiet-ke.html</code> tab Tri thức. Trang này giữ nguyên thiết kế đó, bổ sung số liệu đo trên DB thật và kết quả research, và nêu rõ chỗ nào đề xuất khác spec.</p>
 <nav><a href="#tomtat">Tóm tắt</a><a href="#vi-sao">Vì sao</a><a href="#khainiem">Khái niệm</a><a href="#ontology">Ontology v1</a><a href="#quanhe">Quan hệ</a><a href="#nhandien">Nhận diện thực thể</a><a href="#thoigian">Thời gian và mâu thuẫn</a><a href="#pipeline">Pipeline và chi phí</a><a href="#schema">Schema</a><a href="#eval">Đo chất lượng</a><a href="#duyet">Cần bạn duyệt</a><a href="#nguon">Nguồn</a></nav>
@@ -138,7 +138,7 @@ svg text{font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
 <tr><td>Đánh giá</td><td><code>evaluated_on</code> (qualifier: điểm, split, ngày)</td><td>"Model nhỏ nào điểm cao nhất ở benchmark Y?"</td><td><span class="tag ok">spec v1</span></td></tr>
 <tr><td>Hệ sinh thái</td><td><code>integrates_with</code> · <code>available_on</code> (qualifier: giá)</td><td>"Chạy model này bằng gì, ở đâu?"</td><td><span class="tag ok">spec v1</span></td></tr>
 </table>
-<p>Tổng: 14 loại theo spec, thêm 2 loại đề xuất = 16. Các loại còn lại của spec (<code>forked_from</code>, <code>merged_from</code>, <code>invested_in</code>, <code>licensed_under</code>, <code>replaced_by</code>, <code>competes_with</code>...) vào kênh mở rồi lên chính thức khi đủ bằng chứng.</p>
+<p>Tổng: 18 loại theo spec, thêm 2 loại = 20 (đính chính 10/12: spec v1 còn có licensed_under, disputes, reposts, about_topic). Các loại còn lại của spec (<code>forked_from</code>, <code>merged_from</code>, <code>invested_in</code>, <code>licensed_under</code>, <code>replaced_by</code>, <code>competes_with</code>...) vào kênh mở rồi lên chính thức khi đủ bằng chứng.</p>
 
 <div class="box dec">
 <b>Vì sao đề xuất thêm <code>quantized_from</code> và <code>distilled_from</code> vào v1.</b>
@@ -254,7 +254,7 @@ facts           (id, entity_id, attribute, value, unit, as_of, mention_ids bigin
 <li>Phả hệ model trên Hugging Face: <a href="https://arxiv.org/html/2508.06811v1">Anatomy of a Machine Learning Ecosystem (arXiv 2508.06811)</a>, <a href="https://arxiv.org/html/2507.14240v1">HuggingGraph (arXiv 2507.14240)</a></li>
 <li>Graph tri thức theo thời gian: <a href="https://arxiv.org/html/2501.13956">Zep (arXiv 2501.13956)</a>, <a href="https://github.com/getzep/graphiti">Graphiti</a></li>
 </ul>
-<p class="small">radard · docs/mo-hinh-tri-thuc.html · 10/12/2026 · chờ duyệt. Chưa có dòng code nào cho phần này.</p>
+<p class="small">radard · docs/mo-hinh-tri-thuc.html · 10/12/2026 · K1–K5 đã duyệt 10/12.</p>
 </main>
 </body>
 </html>

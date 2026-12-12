@@ -22,7 +22,11 @@ import {
   embedMany,
   experimental_decide,
   generateText,
+  isStepCount,
   type LanguageModel,
+  type ModelMessage,
+  streamText,
+  type ToolSet,
 } from "ai";
 import type { PriceBook, TokenUsage } from "./gateway-pricing.ts";
 
@@ -217,6 +221,92 @@ export function gatewayLlm(opts: {
     },
   };
 }
+
+/** Measured usage of one model call inside a streamed answer. */
+export interface ChatCallUsage {
+  inputTokens: number;
+  outputTokens: number;
+  /** 0 when Gateway reported nothing and there is no price table (recorded as `unknown` in llm_calls). */
+  costUsd: number;
+}
+
+/**
+ * Streaming, tool-calling model of the Q&A chatbot, on the same Gateway routing as `gatewayLlm`. Thinking is disabled
+ * (a thinking Haiku 5.5 eats the token budget) and temperature is 0. EVERY model call of the loop is written to the
+ * sink (`llm_calls`, task `agent_chat`).
+ */
+export function gatewayChat(opts: {
+  model: LanguageModel;
+  sink: UsageSink;
+  /** Fallback when Gateway does not report the cost. */
+  priceBook?: PriceBook;
+}) {
+  const modelId = typeof opts.model === "string" ? opts.model : opts.model.modelId;
+  return {
+    model: modelId,
+    stream<TOOLS extends ToolSet>(o: {
+      system: string;
+      messages: ModelMessage[];
+      tools: TOOLS;
+      maxSteps: number;
+      maxOutputTokens: number;
+      abortSignal?: AbortSignal;
+      /** Asked after each step (its `onCall` has finished): true ends the tool loop before another model call. */
+      shouldStop?: () => Promise<boolean>;
+      /** Called after each model call has been recorded. */
+      onCall: (usage: ChatCallUsage) => Promise<void> | void;
+    }) {
+      let started = Date.now();
+      return streamText<TOOLS>({
+        model: opts.model,
+        instructions: o.system,
+        messages: o.messages,
+        tools: o.tools,
+        stopWhen: [isStepCount(o.maxSteps), async () => (await o.shouldStop?.()) ?? false],
+        maxOutputTokens: o.maxOutputTokens,
+        temperature: 0,
+        providerOptions: { anthropic: { thinking: { type: "disabled" } } },
+        ...(o.abortSignal ? { abortSignal: o.abortSignal } : {}),
+        onStepEnd: async (step) => {
+          const input = step.usage.inputTokens ?? 0;
+          const output = step.usage.outputTokens ?? 0;
+          const cost = await costOf(
+            step.providerMetadata,
+            modelId,
+            {
+              input,
+              cacheRead: step.usage.inputTokenDetails?.cacheReadTokens ?? 0,
+              cacheWrite: step.usage.inputTokenDetails?.cacheWriteTokens ?? 0,
+              output,
+            },
+            opts.priceBook,
+          );
+          const latencyMs = Date.now() - started;
+          started = Date.now();
+          await o.onCall({ inputTokens: input, outputTokens: output, costUsd: cost.costUsd });
+          await opts.sink({
+            task: "agent_chat",
+            provider: PROVIDER,
+            model: modelId,
+            inputTokens: input,
+            outputTokens: output,
+            reasoningTokens: step.usage.outputTokenDetails?.reasoningTokens ?? 0,
+            ...cost,
+            latencyMs,
+            ok: true,
+          });
+        },
+        onError: async ({ error }) => {
+          log.warn("gọi model chat lỗi", {
+            error: (error instanceof Error ? error.message : String(error)).slice(0, 300),
+          });
+          await opts.sink(failure("agent_chat", modelId, started, error));
+        },
+      });
+    },
+  };
+}
+export type ChatModel = ReturnType<typeof gatewayChat>;
 
 /** Raw AI SDK answer, before conversion to the core's type. */
 interface RawDecisionAnswer {

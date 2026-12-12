@@ -10,7 +10,14 @@
  * Fail-closed: without `LINK_SECRET`, `/o/*` always returns 404. The target URL is taken only from `deliveries.meta`,
  * never from the request. Every error (wrong token, not found, odd URL) is a plain 404, with no reason given.
  */
-import { createLogger, type FeedbackState, type LlmProvider, type Notifier } from "@radard/core";
+import {
+  createLogger,
+  type DecisionProvider,
+  type EmbeddingProvider,
+  type FeedbackState,
+  type LlmProvider,
+  type Notifier,
+} from "@radard/core";
 import { type Database, deliveries, telegramMessagesOfFeedItem } from "@radard/db";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -18,11 +25,18 @@ import type { Auth } from "./auth.ts";
 import type { SocialProviderId } from "./auth-config.ts";
 import { originGuard } from "./middleware/origin.ts";
 import { type SessionEnv, sessionMiddleware } from "./middleware/session.ts";
+import { type ChatConfig, chatRoute } from "./routes/chat.ts";
+import { engineRoute } from "./routes/engine.ts";
+import { entitiesRoute } from "./routes/entities.ts";
 import { eventsRoute } from "./routes/events.ts";
 import { feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
 import { impressionsRoute } from "./routes/impressions.ts";
 import { meRoute } from "./routes/me.ts";
+import { profileRoute } from "./routes/profile.ts";
+import { searchRoute } from "./routes/search.ts";
+import { type EnqueueFetch, sourcesRoute } from "./routes/sources.ts";
+import { statsRoute } from "./routes/stats.ts";
 import { createStaticHandler, DEFAULT_WEB_DIST } from "./static.ts";
 import { verifyToken } from "./token.ts";
 
@@ -42,10 +56,19 @@ export interface WebOptions {
   llm?: LlmProvider | null;
   /** Quota for "Với tôi?" per profile per day. */
   forMeDailyLimit?: number;
+  /** Embedder and decision model of the Profile page; without them, suggestions return 503. */
+  embedder?: EmbeddingProvider | null;
+  decider?: DecisionProvider | null;
   /** Clock, injected so tests can simulate time. */
   now?: () => Date;
   /** Delivery channel (Telegram); if missing, web feedback does not refresh buttons of sent messages. */
   notifier?: Notifier | null;
+  /** `KNOWLEDGE_EXTRACT=1`: the pipeline page shows whether daily extraction is on. */
+  knowledgeEnabled?: boolean;
+  /** Queues a fetch job; without it POST /api/sources/:id/run returns 503. */
+  enqueueFetch?: EnqueueFetch;
+  /** Q&A chatbot (model, embedder, daily budget, fake mode); without a model POST /api/chat returns 503. */
+  chat?: ChatConfig;
 }
 
 /**
@@ -139,9 +162,14 @@ export function buildApi(deps: {
   auth: Auth;
   providers: SocialProviderId[];
   llm?: LlmProvider | null;
+  embedder?: EmbeddingProvider | null;
+  decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
+  knowledgeEnabled?: boolean;
+  enqueueFetch?: EnqueueFetch;
   now?: () => Date;
   onFeedbackRecorded?: (e: { profileId: number; feedItemId: number; state: FeedbackState }) => void;
+  chat?: ChatConfig;
 }) {
   return (
     new Hono<SessionEnv>()
@@ -150,6 +178,16 @@ export function buildApi(deps: {
       .use("*", originGuard(deps.auth.options.baseURL ?? ""))
       .use("*", sessionMiddleware(deps))
       .route("/me", meRoute)
+      .route(
+        "/profile",
+        profileRoute({
+          db: deps.db,
+          llm: deps.llm ?? null,
+          embedder: deps.embedder ?? null,
+          decider: deps.decider ?? null,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
       .route("/feed", feedRoute({ db: deps.db }))
       .route(
         "/feedback",
@@ -159,6 +197,37 @@ export function buildApi(deps: {
         }),
       )
       .route("/impressions", impressionsRoute({ db: deps.db }))
+      .route("/entities", entitiesRoute({ db: deps.db }))
+      .route(
+        "/search",
+        searchRoute({
+          db: deps.db,
+          embedder: deps.chat?.embedder ?? null,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
+      .route("/stats", statsRoute({ db: deps.db, ...(deps.now ? { now: deps.now } : {}) }))
+      .route(
+        "/engine",
+        engineRoute({
+          db: deps.db,
+          knowledgeEnabled: deps.knowledgeEnabled ?? false,
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
+      .route(
+        "/sources",
+        sourcesRoute({
+          db: deps.db,
+          ...(deps.enqueueFetch ? { enqueueFetch: deps.enqueueFetch } : {}),
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
+      // Owners only in v1 (applied inside the route file).
+      .route(
+        "/chat",
+        chatRoute({ db: deps.db, ...(deps.chat ?? {}), ...(deps.now ? { now: deps.now } : {}) }),
+      )
       .route(
         "/events",
         eventsRoute({
@@ -239,6 +308,8 @@ export function createWebApp(opts: WebOptions) {
         auth: auth.auth,
         providers: auth.providers,
         llm: opts.llm ?? null,
+        embedder: opts.embedder ?? null,
+        decider: opts.decider ?? null,
         ...(notifier
           ? {
               onFeedbackRecorded: (e: {
@@ -255,6 +326,8 @@ export function createWebApp(opts: WebOptions) {
           : {}),
         ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
         now,
+        ...(opts.enqueueFetch ? { enqueueFetch: opts.enqueueFetch } : {}),
+        ...(opts.chat ? { chat: opts.chat } : {}),
       }),
     );
   } else {

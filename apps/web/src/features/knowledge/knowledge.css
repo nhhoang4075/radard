@@ -43,16 +43,12 @@
   text-decoration: none;
 }
 /* Entity type tag (mockup). */
-.kn-pill {
-  display: inline-block;
-  border-radius: 4px;
-  padding: 1px 7px;
-  background: var(--rd-color-info-soft);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--rd-color-info);
+/* Entity type: the same colour dot as on the map; the word stays in the text colour. */
+.kn-type {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--rd-color-text-muted);
 }
 .kn-chip:hover {
   border-color: var(--rd-color-border-strong);
@@ -469,6 +465,46 @@
 .kn-dot[data-type="benchmark"] {
   background: var(--rd-color-type-benchmark);
 }
+/* Type filter of the map as a quiet legend: a dot and a word, no boxes. */
+.kn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.kn-legend button {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--rd-color-text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.kn-legend button[aria-pressed="false"] {
+  opacity: 0.4;
+}
+.kn-lone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--rd-color-text-subtle);
+}
+.kn-lone button {
+  padding: 1px 9px;
+  border: 1px solid var(--rd-color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--rd-color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.kn-lone button:hover {
+  background: var(--rd-color-surface-sunken);
+}
 .kn-stage {
   position: relative;
   flex: 1;
@@ -556,4 +592,79 @@
   border-radius: var(--rd-radius-lg);
   font-size: 13px;
   color: var(--rd-color-text-subtle);
+}
+/* "Tổng quan" tab; tiles and cards are the dashboard's. */
+.kn-overview {
+  display: grid;
+  gap: 12px;
+}
+.kn-share,
+.kn-ranked {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.kn-share li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+}
+.kn-share b {
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kn-share-bar {
+  display: flex;
+  height: 10px;
+}
+.kn-share-bar > i {
+  border-radius: 0 4px 4px 0;
+}
+.kn-rank {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.kn-cut {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kn-count {
+  margin-left: 5px;
+  color: var(--rd-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.kn-share-bar > i[data-type="organization"] {
+  background: var(--rd-color-type-organization);
+}
+.kn-share-bar > i[data-type="person"] {
+  background: var(--rd-color-type-person);
+}
+.kn-share-bar > i[data-type="model"] {
+  background: var(--rd-color-type-model);
+}
+.kn-share-bar > i[data-type="product"] {
+  background: var(--rd-color-type-product);
+}
+.kn-share-bar > i[data-type="library"] {
+  background: var(--rd-color-type-library);
+}
+.kn-share-bar > i[data-type="technique"] {
+  background: var(--rd-color-type-technique);
+}
+.kn-share-bar > i[data-type="dataset"] {
+  background: var(--rd-color-type-dataset);
+}
+.kn-share-bar > i[data-type="benchmark"] {
+  background: var(--rd-color-type-benchmark);
 }
