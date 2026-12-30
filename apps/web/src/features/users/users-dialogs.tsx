@@ -4,7 +4,7 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Button, Field, Select } from "../../ui/index.ts";
-import type { Invite, InviteLink, Role } from "./types.ts";
+import type { Invite, ResetLink, Role } from "./types.ts";
 
 const t = strings.users;
 
@@ -97,12 +97,16 @@ export function InviteDialog({
 export function LinkDialog({
   link,
   email,
+  reset = false,
   onClose,
 }: {
-  link: InviteLink;
+  link: ResetLink;
   email: string;
+  reset?: boolean;
   onClose(): void;
 }) {
+  const title = reset ? t.resetLinkTitle : t.linkTitle;
+  const once = reset ? t.resetLinkOnce : t.linkOnce;
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const copy = () =>
     navigator.clipboard.writeText(link.url).then(
@@ -110,15 +114,10 @@ export function LinkDialog({
       () => setCopied("failed"),
     );
   return (
-    <Modal title={t.linkTitle} onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <p>{t.linkFor(email)}</p>
-      <Field
-        readOnly
-        aria-label={t.linkTitle}
-        value={link.url}
-        onFocus={(e) => e.target.select()}
-      />
-      <p className="usr-muted">{t.linkOnce(formatDateTime(link.expiresAt))}</p>
+      <Field readOnly aria-label={title} value={link.url} onFocus={(e) => e.target.select()} />
+      <p className="usr-muted">{once(formatDateTime(link.expiresAt))}</p>
       {copied === "failed" ? (
         <p role="alert" className="usr-error">
           {t.copyFailed}
@@ -154,6 +153,32 @@ export function RevokeDialog({
         </Button>
         <Button disabled={busy} onClick={onConfirm}>
           {t.revoke}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+export function ResetDialog({
+  invite,
+  busy,
+  onConfirm,
+  onClose,
+}: {
+  invite: Invite;
+  busy: boolean;
+  onConfirm(): void;
+  onClose(): void;
+}) {
+  return (
+    <Modal title={t.resetTitle} onClose={onClose}>
+      <p>{t.resetConfirm(invite.email)}</p>
+      <div className="usr-buttons">
+        <Button variant="secondary" onClick={onClose}>
+          {t.cancel}
+        </Button>
+        <Button disabled={busy} onClick={onConfirm}>
+          {busy ? t.creating : t.create}
         </Button>
       </div>
     </Modal>

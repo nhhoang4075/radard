@@ -33,6 +33,7 @@ import { Route as DesignSearchRouteImport } from './routes/[_]design/search'
 import { Route as DesignSourcesRouteImport } from './routes/[_]design/sources'
 import { Route as DesignUsersRouteImport } from './routes/[_]design/users'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as ResetTokenRouteImport } from './routes/reset.$token'
 import { Route as AppEntitiesIndexRouteImport } from './routes/_app/entities.index'
 import { Route as AppEntitiesRefRouteImport } from './routes/_app/entities.$ref'
 
@@ -155,6 +156,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetTokenRoute = ResetTokenRouteImport.update({
+  id: '/reset/$token',
+  path: '/reset/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppEntitiesIndexRoute = AppEntitiesIndexRouteImport.update({
   id: '/entities/',
   path: '/entities/',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/_design/sources': typeof DesignSourcesRoute
   '/_design/users': typeof DesignUsersRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/reset/$token': typeof ResetTokenRoute
   '/_design/': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
   '/entities/': typeof AppEntitiesIndexRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/_design/sources': typeof DesignSourcesRoute
   '/_design/users': typeof DesignUsersRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/reset/$token': typeof ResetTokenRoute
   '/': typeof AppIndexRoute
   '/_design': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/_design/sources': typeof DesignSourcesRoute
   '/_design/users': typeof DesignUsersRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/reset/$token': typeof ResetTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_design/': typeof DesignIndexRoute
   '/_app/entities/$ref': typeof AppEntitiesRefRoute
@@ -273,6 +282,7 @@ export interface FileRouteTypes {
     | '/_design/sources'
     | '/_design/users'
     | '/invite/$token'
+    | '/reset/$token'
     | '/_design/'
     | '/entities/$ref'
     | '/entities/'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/_design/sources'
     | '/_design/users'
     | '/invite/$token'
+    | '/reset/$token'
     | '/'
     | '/_design'
     | '/entities/$ref'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/_design/sources'
     | '/_design/users'
     | '/invite/$token'
+    | '/reset/$token'
     | '/_app/'
     | '/_design/'
     | '/_app/entities/$ref'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   DesignRoute: typeof DesignRouteWithChildren
   LoginRoute: typeof LoginRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ResetTokenRoute: typeof ResetTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -509,6 +522,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset/$token': {
+      id: '/reset/$token'
+      path: '/reset/$token'
+      fullPath: '/reset/$token'
+      preLoaderRoute: typeof ResetTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/entities/': {
       id: '/_app/entities/'
       path: '/entities'
@@ -592,6 +612,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignRoute: DesignRouteWithChildren,
   LoginRoute: LoginRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ResetTokenRoute: ResetTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

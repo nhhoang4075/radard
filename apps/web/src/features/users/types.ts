@@ -15,3 +15,6 @@ export type Invite = {
 
 /** Answer of create and of "new link". The server shows the url only here. */
 export type InviteLink = { id: number; url: string; expiresAt: string };
+
+/** Answer of a password reset; also shown once. */
+export type ResetLink = { url: string; expiresAt: string };

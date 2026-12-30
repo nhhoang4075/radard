@@ -23,3 +23,12 @@ export function acceptErrorText(e: unknown): string {
 /** Only `invalid_invite` means the link is dead; other failures of the check can be retried. */
 export const isDeadInvite = (e: unknown): boolean =>
   e instanceof AuthError && e.code === "invalid_invite";
+
+/** What stops the reset form from being sent; `undefined` when it can go. */
+export function resetFormError(password: string, again: string): string | undefined {
+  if (!passwordOk(password)) return strings.invite.errors.bad_request;
+  return password === again ? undefined : strings.reset.mismatch;
+}
+
+/** The password was already checked here, so a refusal with 400 means the link is wrong or expired. */
+export const isDeadReset = (e: unknown): boolean => e instanceof AuthError && e.status === 400;

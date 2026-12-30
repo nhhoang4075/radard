@@ -1,4 +1,4 @@
-import type { Invite, InviteLink, Role } from "./types.ts";
+import type { Invite, InviteLink, ResetLink, Role } from "./types.ts";
 
 export class UsersError extends Error {
   constructor(
@@ -13,6 +13,7 @@ export type UsersClient = {
   list(): Promise<{ invites: Invite[] }>;
   create(body: { email: string; role: Role }): Promise<InviteLink>;
   newLink(id: number): Promise<InviteLink>;
+  resetPassword(id: number): Promise<ResetLink>;
   revoke(id: number): Promise<void>;
 };
 
@@ -33,6 +34,7 @@ const fetchUsers: UsersClient = {
   list: () => call("GET", ""),
   create: (body) => call("POST", "", body),
   newLink: (id) => call("POST", `/${id}/link`),
+  resetPassword: (id) => call("POST", `/${id}/reset`),
   revoke: (id) => call("DELETE", `/${id}`),
 };
 

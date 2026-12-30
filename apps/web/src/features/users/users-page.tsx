@@ -4,9 +4,9 @@ import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
 import { Badge, Button, Skeleton, State, useToast } from "../../ui/index.ts";
-import type { Invite, InviteLink, Role } from "./types.ts";
+import type { Invite, ResetLink, Role } from "./types.ts";
 import { UsersError, usersClient } from "./users-client.ts";
-import { InviteDialog, LinkDialog, RevokeDialog } from "./users-dialogs.tsx";
+import { InviteDialog, LinkDialog, ResetDialog, RevokeDialog } from "./users-dialogs.tsx";
 import { actionsOf, datesText, spendText, statusOf, usersErrorText } from "./users-view.ts";
 import "./users.css";
 
@@ -16,17 +16,20 @@ const KEY = ["admin-invites"] as const;
 /** The open dialog. The one-time link lives only here, so closing the dialog drops it. */
 export type UsersDialog =
   | { kind: "invite" }
-  | { kind: "link"; link: InviteLink; email: string }
+  | { kind: "link"; link: ResetLink; email: string; reset?: boolean }
+  | { kind: "reset"; invite: Invite }
   | { kind: "revoke"; invite: Invite }
   | null;
 
 function Row({
   invite,
   onNewLink,
+  onReset,
   onRevoke,
 }: {
   invite: Invite;
   onNewLink(): void;
+  onReset(): void;
   onRevoke(): void;
 }) {
   const [status, text] = statusOf(invite);
@@ -44,6 +47,11 @@ function Row({
         {can.newLink ? (
           <Button variant="ghost" size="sm" onClick={onNewLink}>
             {t.newLink}
+          </Button>
+        ) : null}
+        {can.reset ? (
+          <Button variant="ghost" size="sm" onClick={onReset}>
+            {t.reset}
           </Button>
         ) : null}
         {can.revoke ? (
@@ -93,6 +101,17 @@ export function UsersPage({ initialDialog = null }: { initialDialog?: UsersDialo
       const link = await usersClient().newLink(i.id);
       show({ kind: "link", link, email: i.email });
     }, toast);
+  const reset = (i: Invite) =>
+    run(
+      async () => {
+        const link = await usersClient().resetPassword(i.id);
+        show({ kind: "link", link, email: i.email, reset: true });
+      },
+      (text) => {
+        show(null);
+        toast(text);
+      },
+    );
   const revoke = (i: Invite) =>
     run(async () => {
       await usersClient().revoke(i.id);
@@ -145,6 +164,7 @@ export function UsersPage({ initialDialog = null }: { initialDialog?: UsersDialo
                   key={i.id}
                   invite={i}
                   onNewLink={() => void newLink(i)}
+                  onReset={() => show({ kind: "reset", invite: i })}
                   onRevoke={() => show({ kind: "revoke", invite: i })}
                 />
               ))}
@@ -156,7 +176,20 @@ export function UsersPage({ initialDialog = null }: { initialDialog?: UsersDialo
         <InviteDialog busy={busy} error={error} onCreate={create} onClose={() => show(null)} />
       ) : null}
       {dialog?.kind === "link" ? (
-        <LinkDialog link={dialog.link} email={dialog.email} onClose={() => show(null)} />
+        <LinkDialog
+          link={dialog.link}
+          email={dialog.email}
+          reset={dialog.reset ?? false}
+          onClose={() => show(null)}
+        />
+      ) : null}
+      {dialog?.kind === "reset" ? (
+        <ResetDialog
+          invite={dialog.invite}
+          busy={busy}
+          onConfirm={() => void reset(dialog.invite)}
+          onClose={() => show(null)}
+        />
       ) : null}
       {dialog?.kind === "revoke" ? (
         <RevokeDialog

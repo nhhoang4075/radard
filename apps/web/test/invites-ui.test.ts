@@ -3,7 +3,9 @@ import { AuthError } from "../src/features/auth/auth-gateway.ts";
 import {
   acceptErrorText,
   isDeadInvite,
+  isDeadReset,
   passwordOk,
+  resetFormError,
   signInErrorText,
 } from "../src/features/auth/auth-text.ts";
 import type { Invite } from "../src/features/users/types.ts";
@@ -65,6 +67,19 @@ describe("đăng nhập và nhận lời mời", () => {
   });
 });
 
+describe("đặt lại mật khẩu", () => {
+  test("kiểm tra biểu mẫu trước khi gửi", () => {
+    expect(resetFormError("a".repeat(9), "a".repeat(9))).toBe(strings.invite.errors.bad_request);
+    expect(resetFormError("a".repeat(10), "b".repeat(10))).toBe(strings.reset.mismatch);
+    expect(resetFormError("a".repeat(10), "a".repeat(10))).toBeUndefined();
+  });
+
+  test("lỗi 400 nghĩa là liên kết hỏng", () => {
+    expect(isDeadReset(new AuthError(400, "INVALID_TOKEN"))).toBe(true);
+    expect(isDeadReset(new AuthError(500, "failed"))).toBe(false);
+  });
+});
+
 describe("trang người dùng", () => {
   test("huy hiệu trạng thái", () => {
     expect(statusOf(invite({ status: "pending" }))[1]).toBe("Đang chờ");
@@ -78,9 +93,20 @@ describe("trang người dùng", () => {
   });
 
   test("thao tác theo vai trò và trạng thái", () => {
-    expect(actionsOf(invite({ status: "expired" }))).toEqual({ newLink: true, revoke: true });
-    expect(actionsOf(invite({ status: "used" }))).toEqual({ newLink: false, revoke: true });
-    expect(actionsOf(invite({ role: "owner" }))).toEqual({ newLink: false, revoke: false });
+    const open = { newLink: true, reset: false, revoke: true };
+    expect(actionsOf(invite({ status: "expired" }))).toEqual(open);
+    expect(actionsOf(invite({ role: "owner", status: "pending" }))).toEqual(open);
+    expect(actionsOf(invite({ role: "owner", status: "expired" }))).toEqual(open);
+    expect(actionsOf(invite({ status: "used" }))).toEqual({
+      newLink: false,
+      reset: true,
+      revoke: true,
+    });
+    expect(actionsOf(invite({ role: "owner", status: "used" }))).toEqual({
+      newLink: false,
+      reset: false,
+      revoke: false,
+    });
   });
 
   test("mã lỗi ra câu tiếng Việt", () => {

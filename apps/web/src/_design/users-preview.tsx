@@ -10,17 +10,18 @@ import {
 } from "../features/auth/auth-gateway.ts";
 import { InvitePage } from "../features/auth/invite-page.tsx";
 import { LoginPage } from "../features/auth/login-page.tsx";
+import { ResetPage } from "../features/auth/reset-page.tsx";
 import {
   resetUsersClient,
   setUsersClient,
   type UsersClient,
   UsersError,
 } from "../features/users/users-client.ts";
-import { UsersPage } from "../features/users/users-page.tsx";
+import { type UsersDialog, UsersPage } from "../features/users/users-page.tsx";
 import { queryKeys } from "../lib/query-keys.ts";
 import { strings } from "../lib/strings.vi.ts";
 import { AppShell } from "../shell/app-shell.tsx";
-import { DEMO_INVITES, DEMO_LINK } from "./users-fixtures.ts";
+import { DEMO_INVITES, DEMO_LINK, DEMO_RESET } from "./users-fixtures.ts";
 import "./users-preview.css";
 
 export const USERS_VIEWS = [
@@ -32,9 +33,13 @@ export const USERS_VIEWS = [
   "invite-form",
   "invite-submitting",
   "invite-error",
+  "reset-form",
+  "reset-invalid",
+  "reset-done",
   "users-empty",
   "users-list",
   "users-created",
+  "users-reset-created",
 ] as const;
 export type UsersView = (typeof USERS_VIEWS)[number];
 
@@ -54,6 +59,8 @@ function fakeGateway(view: UsersView): AuthGateway {
     acceptInvite: async () => {
       throw new AuthError(409, "account_exists");
     },
+    resetPassword: async () => {},
+    toLogin: () => {},
     enter: () => {},
   };
 }
@@ -82,11 +89,22 @@ function fakeUsers(view: UsersView): UsersClient {
       return { ...DEMO_LINK, id };
     },
     newLink: async (id) => ({ ...DEMO_LINK, id }),
+    resetPassword: async () => DEMO_RESET,
     revoke: async (id) => {
       invites = invites.filter((i) => i.id !== id);
     },
   };
 }
+
+const CREATED: Partial<Record<UsersView, UsersDialog>> = {
+  "users-created": { kind: "link", link: DEMO_LINK, email: "moi@example.com" },
+  "users-reset-created": {
+    kind: "link",
+    link: DEMO_RESET,
+    email: "minh.tran@example.com",
+    reset: true,
+  },
+};
 
 function screenOf(view: UsersView): ReactNode {
   switch (view) {
@@ -104,16 +122,16 @@ function screenOf(view: UsersView): ReactNode {
       return <InvitePage token={view} initial={{ busy: true }} />;
     case "invite-error":
       return <InvitePage token={view} initial={{ error: strings.invite.errors.invalid_invite }} />;
+    case "reset-form":
+      return <ResetPage token={view} />;
+    case "reset-invalid":
+      return <ResetPage token={view} initial="invalid" />;
+    case "reset-done":
+      return <ResetPage token={view} initial="done" />;
     default:
       return (
         <AppShell crumb={strings.nav.items.users} isOwner>
-          <UsersPage
-            initialDialog={
-              view === "users-created"
-                ? { kind: "link", link: DEMO_LINK, email: "moi@example.com" }
-                : null
-            }
-          />
+          <UsersPage initialDialog={CREATED[view] ?? null} />
         </AppShell>
       );
   }

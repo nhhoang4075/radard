@@ -1,5 +1,5 @@
 /** Invented rows and link for the users preview. */
-import type { Invite, InviteLink } from "../features/users/types.ts";
+import type { Invite, InviteLink, ResetLink } from "../features/users/types.ts";
 
 const row = (i: Partial<Invite> & Pick<Invite, "id" | "email" | "status">): Invite => ({
   role: "member",
@@ -36,4 +36,9 @@ export const DEMO_LINK: InviteLink = {
   id: 3,
   url: "https://radard.example.com/invite/8f3c1a7e5b2d4096a1c7e9f0b3d5a281",
   expiresAt: "2027-01-03T03:10:00.000Z",
+};
+
+export const DEMO_RESET: ResetLink = {
+  url: "https://radard.example.com/reset/5b1e9c7a2f4d8036b4a9d1c6e8f2a7b3",
+  expiresAt: "2026-12-31T04:10:00.000Z",
 };

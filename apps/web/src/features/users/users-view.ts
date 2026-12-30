@@ -27,10 +27,14 @@ export const datesText = (i: Invite): string =>
     ? t.invitedAndJoined(formatDateTime(i.createdAt), formatDateTime(i.usedAt))
     : t.invited(formatDateTime(i.createdAt));
 
-/** Owner rows have no action; a used invite has no new link. */
-export const actionsOf = (i: Invite): { newLink: boolean; revoke: boolean } => {
-  const open = i.role !== "owner";
-  return { newLink: open && i.status !== "used", revoke: open };
+/**
+ * An owner who has joined has no action. A joined member can only have the password reset or be revoked; an invite not
+ * yet used (any role) can get a new link or be revoked.
+ */
+export const actionsOf = (i: Invite): { newLink: boolean; reset: boolean; revoke: boolean } => {
+  const used = i.status === "used";
+  const locked = used && i.role === "owner";
+  return { newLink: !used, reset: used && !locked, revoke: !locked };
 };
 
 export function usersErrorText(e: unknown): string {
