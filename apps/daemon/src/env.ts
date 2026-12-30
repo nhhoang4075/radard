@@ -100,9 +100,9 @@ export const env = {
   /** Model of the Q&A chatbot (docs/chatbot-hoi-dap.html); runs with thinking disabled. */
   llmChatModel: process.env.LLM_CHAT_MODEL ?? "anthropic/claude-haiku-5.5",
   /** Daily chatbot cost cap per profile in USD, day boundary in Vietnam time. A bad value falls back to the default. */
-  chatDailyBudgetUsd: budget(process.env.CHAT_DAILY_BUDGET_USD, 0.3),
+  chatDailyBudgetUsd: budget(process.env.CHAT_DAILY_BUDGET_USD, 0.5),
   /** Chat budget of a member (not an owner) per day; owners keep `chatDailyBudgetUsd`. */
-  chatMemberDailyBudgetUsd: budget(process.env.CHAT_MEMBER_DAILY_BUDGET_USD, 0.1),
+  chatMemberDailyBudgetUsd: budget(process.env.CHAT_MEMBER_DAILY_BUDGET_USD, 0.3),
   /** `0` keeps the chat owner-only; anything else lets members chat within their own budget. */
   chatForMembers: process.env.CHAT_FOR_MEMBERS !== "0",
   /**

@@ -45,8 +45,8 @@ const log = createLogger("web:chat");
 /** Stored messages given back to the model as history. */
 const HISTORY_MESSAGES = 10;
 const QUESTION_MAX = 4000;
-const DEFAULT_BUDGET_USD = 0.3;
-const DEFAULT_MEMBER_BUDGET_USD = 0.1;
+const DEFAULT_BUDGET_USD = 0.5;
+const DEFAULT_MEMBER_BUDGET_USD = 0.3;
 
 export interface ChatConfig {
   /** Streaming model; absent or null: POST returns 503 (unless `fake`). */
