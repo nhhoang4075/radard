@@ -27,7 +27,7 @@ export const strings = {
       search: "Tìm kiếm",
       profile: "Hồ sơ",
       sources: "Nguồn",
-      dashboard: "Dashboard",
+      dashboard: "Tổng quan",
       engine: "Luồng xử lý",
     },
   },
