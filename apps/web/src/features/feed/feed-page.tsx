@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef } from "react";
 import { HttpError } from "../../lib/api.ts";
 import { todayVN } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
@@ -7,6 +7,8 @@ import { strings } from "../../lib/strings.vi.ts";
 import { safeUrl } from "../../lib/url.ts";
 import { ShellPanel, useShellPanel } from "../../shell/app-shell.tsx";
 import { Button, Skeleton, State } from "../../ui/index.ts";
+import { AskPanel } from "./ask-panel.tsx";
+import { askReducer, initialAsk } from "./ask-state.ts";
 import { EndOfFeed } from "./end-of-feed.tsx";
 import { EventCard } from "./event-card.tsx";
 import { EventDetailPanel } from "./event-detail.tsx";
@@ -34,6 +36,8 @@ export function FeedPage({
   const dates = useFeedDates();
   const feed = useFeed(search.date);
   const panel = useShellPanel();
+  // Chat docked in the right column; independent of the selected item, so picking another item keeps the conversation.
+  const [ask, dispatchAsk] = useReducer(askReducer, initialAsk);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const scope: FeedScope = search.scope ?? "all";
@@ -80,6 +84,15 @@ export function FeedPage({
   const select = (id: number | undefined) => {
     onSearch({ ...search, ...(id === undefined ? { item: undefined } : { item: id }) });
     panel.setOpen(id !== undefined);
+  };
+  const openAsk = (request: { eventId: number; title: string; question: string }) => {
+    dispatchAsk({ type: "open", request });
+    panel.setOpen(true);
+  };
+  const closeAsk = () => {
+    dispatchAsk({ type: "close" });
+    // On a narrow screen the column is a sheet over the list: closing the chat closes the sheet too.
+    if (!wide) panel.setOpen(false);
   };
   const move = (d: 1 | -1) => {
     if (visible.length === 0) return;
@@ -182,12 +195,17 @@ export function FeedPage({
       <div ref={sentinel} aria-hidden="true" />
       {fullyLoaded && all.length > 0 ? <EndOfFeed date={date} count={visible.length} /> : null}
       <ShellPanel>
-        {/* Remount per event so no DOM of the previously opened event can survive. */}
-        <EventDetailPanel
-          key={selected?.eventId ?? 0}
-          item={selected}
-          onClose={() => select(undefined)}
-        />
+        {ask.current ? (
+          <AskPanel ask={ask.current} onClose={closeAsk} />
+        ) : (
+          /* Remount per event so no DOM of the previously opened event can survive. */
+          <EventDetailPanel
+            key={selected?.eventId ?? 0}
+            item={selected}
+            onClose={() => select(undefined)}
+            onAsk={openAsk}
+          />
+        )}
       </ShellPanel>
     </div>
   );

@@ -1,7 +1,9 @@
 /** The empty-feed states on fake data, for the owner to review: /_design/feed-states?s=all|building|... Dev only. */
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useMemo } from "react";
-import { FeedPage } from "../features/feed/feed-page.tsx";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { resetChatFetch, setChatFetch } from "../features/chat/chat-client.ts";
+import { fixtureFetch } from "../features/chat/fixtures.ts";
+import { FeedPage, type FeedSearch } from "../features/feed/feed-page.tsx";
 import { FeedEmpty } from "../features/feed/feed-states.tsx";
 import { fixtureClient } from "../features/feed/fixtures.ts";
 import { resetKnowledge } from "../features/knowledge/knowledge-client.ts";
@@ -21,6 +23,7 @@ export const FEED_STATE_VIEWS = [
   "no_topics",
   "unavailable",
   "feed",
+  "ask",
   "live",
 ] as const;
 export type FeedStateView = (typeof FEED_STATE_VIEWS)[number];
@@ -54,17 +57,21 @@ export function FeedStatesPreview() {
   const { s } = useSearch({ from: "/_design/feed-states" });
   const view: FeedStateView = s ?? "all";
   const navigate = useNavigate();
+  const [search, setSearch] = useState<FeedSearch>({});
   const live = useMemo(() => slowBuildClient(3), []);
-  const needsFeed = view === "feed" || view === "live";
+  const needsFeed = view === "feed" || view === "live" || view === "ask";
   const client = view === "live" ? live : { ...fetchClient, ...fixtureClient };
 
   // Same pattern as /_design/feed: set during render, and again in the effect (StrictMode runs cleanup between passes).
   if (needsFeed) setFeedClient(client);
+  setChatFetch(fixtureFetch);
   installKnowledgePreview();
   useEffect(() => {
     if (needsFeed) setFeedClient(client);
+    setChatFetch(fixtureFetch);
     installKnowledgePreview();
     return () => {
+      resetChatFetch();
       setFeedClient(fetchClient);
       resetKnowledge();
     };
@@ -101,7 +108,7 @@ export function FeedStatesPreview() {
         view === "unavailable" ? (
           <FeedEmpty kind={view === "timeout" ? "building_timeout" : view} onRetry={noop} />
         ) : null}
-        {needsFeed ? <FeedPage key={view} search={{}} onSearch={noop} /> : null}
+        {needsFeed ? <FeedPage key={view} search={search} onSearch={setSearch} /> : null}
       </div>
     </AppShell>
   );

@@ -152,6 +152,11 @@ export const strings = {
       },
       unavailable: { title: "Không thể tải điểm tin", body: "Đã xảy ra sự cố tạm thời." },
     },
+    ask: {
+      title: "Hỏi Sonar",
+      close: "Đóng hội thoại",
+      about: (title: string) => `Về: ${title}`,
+    },
     // Labels of the dev-only demo page /_design/feed-states.
     statesDemo: {
       crumb: "Trạng thái điểm tin trống",
@@ -162,6 +167,7 @@ export const strings = {
       no_topics: "Chưa chọn chủ đề",
       unavailable: "Chưa dựng được",
       feed: "Điểm tin thường",
+      ask: "Tìm hiểu thêm",
       live: "Mô phỏng dựng xong",
       cardBuilding: "Đang dựng",
       cardNoTopics: "Chưa chọn chủ đề",

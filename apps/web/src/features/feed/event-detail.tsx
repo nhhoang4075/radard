@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, X } from "lucide-react";
+import type { ComponentProps } from "react";
 import { getFeedClient } from "../../lib/feed-client.ts";
 import { formatScore, formatTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
@@ -17,9 +18,11 @@ const KEYS = ["r", "p", "c", "a", "n"] as const;
 export function EventDetailPanel({
   item,
   onClose,
+  onAsk,
 }: {
   item: FeedItem | null;
   onClose: () => void;
+  onAsk?: ComponentProps<typeof ForMeZone>["onAsk"];
 }) {
   const t = strings.feed.detail;
   const q = useQuery({
@@ -47,7 +50,7 @@ export function EventDetailPanel({
       <div className="fd-db">
         {item.summary ? <p className="fd-lead">{item.summary}</p> : null}
         {d ? <EntityChips entities={entitiesOf(d)} /> : null}
-        <ForMeZone eventId={item.eventId} title={item.title} />
+        <ForMeZone eventId={item.eventId} title={item.title} onAsk={onAsk} />
 
         {q.isPending ? (
           <div className="fd-sec">

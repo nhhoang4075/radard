@@ -12,7 +12,16 @@ import { ForMeError } from "./types.ts";
  * (`cached`) and on the client (reopening shows it at once). "Tìm hiểu thêm" opens Hỏi Sonar with a drafted question
  * about this event; nothing is sent until the owner presses send.
  */
-export function ForMeZone({ eventId, title }: { eventId: number; title: string }) {
+export function ForMeZone({
+  eventId,
+  title,
+  onAsk,
+}: {
+  eventId: number;
+  title: string;
+  /** Open the drafted question in a chat docked beside the list; without it the button goes to the Hỏi Sonar page. */
+  onAsk?: (q: { eventId: number; title: string; question: string }) => void;
+}) {
   const t = strings.feed.forMe;
   const navigate = useNavigate();
   const q = useQuery({
@@ -39,9 +48,11 @@ export function ForMeZone({ eventId, title }: { eventId: number; title: string }
         <Button
           variant="secondary"
           icon={<MessageSquare aria-hidden />}
-          onClick={() =>
-            void navigate({ to: "/chat", search: { ask: t.question(title, eventId) } })
-          }
+          onClick={() => {
+            const question = t.question(title, eventId);
+            if (onAsk) onAsk({ eventId, title, question });
+            else void navigate({ to: "/chat", search: { ask: question } });
+          }}
         >
           {t.learnMore}
         </Button>

@@ -9,7 +9,16 @@ const Preview = import.meta.env.DEV
     )
   : null;
 
-const VIEWS = ["all", "building", "timeout", "no_topics", "unavailable", "feed", "live"] as const;
+const VIEWS = [
+  "all",
+  "building",
+  "timeout",
+  "no_topics",
+  "unavailable",
+  "feed",
+  "ask",
+  "live",
+] as const;
 type View = (typeof VIEWS)[number];
 
 export const Route = createFileRoute("/_design/feed-states")({

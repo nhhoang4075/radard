@@ -73,6 +73,8 @@ export function ChatSession({
   draft,
   usage,
   onThread,
+  sourcesIn = "shell",
+  autoFocus = false,
 }: {
   initial: ChatMessage[];
   threadId: string | null;
@@ -80,6 +82,12 @@ export function ChatSession({
   draft?: string;
   usage: Usage | undefined;
   onThread: (t: { id: string; title: string }) => void;
+  /**
+   * Where citations go: the shell's right column (chat page), or a layer inside this component for a docked chat
+   * that already lives in that column.
+   */
+  sourcesIn?: "shell" | "inline";
+  autoFocus?: boolean;
 }) {
   const queryClient = useQueryClient();
   const panel = useShellPanel();
@@ -122,24 +130,29 @@ export function ChatSession({
   const overBudget = usage !== undefined && usage.limitUsd > 0 && usage.spentUsd >= usage.limitUsd;
   const blocked = failure?.kind === "budget" || failure?.kind === "owner" || overBudget;
   const [sourcesHidden, setSourcesHidden] = useStoredFlag("rd.chat.sourcesHidden");
+  const inline = sourcesIn === "inline";
+  const [layerOpen, setLayerOpen] = useState(false);
   const showSources = () => {
+    if (inline) return setLayerOpen(true);
     setSourcesHidden(false);
     panel.setOpen(true);
   };
   // Below 1100px the panel is a sheet: closing it must not hide the desktop column.
   const closeSources = () => {
+    if (inline) return setLayerOpen(false);
     if (window.matchMedia("(min-width: 1100px)").matches) setSourcesHidden(true);
     panel.setOpen(false);
   };
   const openEvent = (id: number) => {
     setEventId(id);
+    if (inline) return setLayerOpen(true);
     setSourcesHidden(false);
     panel.setOpen(true);
   };
   const t = strings.chat;
   return (
     <>
-      <div className="ch-main">
+      <div className="ch-main" data-inline-sources={inline ? "" : undefined}>
         <div className="ch-scroll" ref={scroll.ref} onScroll={scroll.onScroll}>
           {chat.messages.length === 0 ? (
             <div className="ch-empty">
@@ -191,29 +204,49 @@ export function ChatSession({
           ) : null}
           <Composer
             initialText={draft}
+            autoFocus={autoFocus}
             busy={busy}
             disabled={blocked}
             onSend={(text) => void chat.sendMessage({ text })}
             onStop={() => void chat.stop()}
           />
         </div>
-        <span className="ch-sources-btn" data-hidden={sourcesHidden ? "" : undefined}>
-          <Button variant="ghost" size="sm" onClick={showSources}>
-            <PanelRight aria-hidden />
-            {t.citations.toggle(citations.length)}
-          </Button>
-        </span>
+        {inline && citations.length === 0 ? null : (
+          <span
+            className="ch-sources-btn"
+            data-hidden={inline ? undefined : sourcesHidden ? "" : undefined}
+          >
+            <Button variant="ghost" size="sm" onClick={showSources}>
+              <PanelRight aria-hidden />
+              {t.citations.toggle(citations.length)}
+            </Button>
+          </span>
+        )}
+        {inline && layerOpen ? (
+          <div className="ch-sources-layer">
+            <CitationsPanel
+              citations={citations}
+              eventId={eventId}
+              onOpen={openEvent}
+              onBack={() => setEventId(null)}
+              onClose={closeSources}
+              hidden={false}
+            />
+          </div>
+        ) : null}
       </div>
-      <ShellPanel>
-        <CitationsPanel
-          citations={citations}
-          eventId={eventId}
-          onOpen={openEvent}
-          onBack={() => setEventId(null)}
-          onClose={closeSources}
-          hidden={sourcesHidden}
-        />
-      </ShellPanel>
+      {inline ? null : (
+        <ShellPanel>
+          <CitationsPanel
+            citations={citations}
+            eventId={eventId}
+            onOpen={openEvent}
+            onBack={() => setEventId(null)}
+            onClose={closeSources}
+            hidden={sourcesHidden}
+          />
+        </ShellPanel>
+      )}
     </>
   );
 }
