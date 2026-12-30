@@ -1,4 +1,4 @@
-/* Users page: the look of the sources table, with fixed columns; rows become cards on narrow screens. */
+/* Users page: the look of the sources table. The user column takes what the others leave; narrow frames get cards. */
 .usr-page {
   display: grid;
   align-content: start;
@@ -7,6 +7,8 @@
   max-width: 1100px;
   margin: 0 auto;
   padding: 18px 22px 28px;
+  /* The chat panel narrows the frame without narrowing the window, so the layout follows this box. */
+  container-type: inline-size;
 }
 .usr-bar {
   display: flex;
@@ -27,8 +29,6 @@
 }
 .usr-box table {
   width: 100%;
-  min-width: 640px;
-  table-layout: fixed;
   border-collapse: collapse;
   font-size: 13.5px;
 }
@@ -38,6 +38,7 @@
   border-bottom: 1px solid var(--rd-color-hairline);
   text-align: left;
   vertical-align: middle;
+  white-space: nowrap;
 }
 .usr-box tr:last-child > * {
   border-bottom: 0;
@@ -50,16 +51,19 @@
 .usr-box tbody tr:hover {
   background: var(--rd-color-surface-sunken);
 }
+/* max-width: 0 lets this cell take the free width and still cut a long address. */
+.usr-box .usr-who {
+  width: 100%;
+  max-width: 0;
+}
 .usr-box .usr-state {
-  width: 116px;
+  min-width: 96px;
 }
 .usr-box .usr-num {
-  width: 156px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .usr-box .usr-date {
-  width: 250px;
   font-variant-numeric: tabular-nums;
 }
 .usr-box .usr-act {
@@ -135,13 +139,20 @@
   border: 0;
   border-top: 1px solid var(--rd-color-hairline);
 }
-@media (max-width: 700px) {
-  .usr-page {
-    padding: 14px 12px 24px;
+@container (max-width: 860px) {
+  .usr-box th,
+  .usr-box td {
+    padding-inline: 8px;
   }
+  .usr-date small {
+    max-width: 150px;
+    white-space: normal;
+  }
+}
+/* Frame under 700px (the box is the frame less its padding). */
+@container (max-width: 655px) {
   .usr-box table {
     display: block;
-    min-width: 0;
   }
   .usr-box tbody {
     display: block;
@@ -167,12 +178,14 @@
   .usr-box tbody th,
   .usr-box tbody td {
     width: auto;
+    min-width: 0;
+    white-space: normal;
     padding: 0;
     border: 0;
   }
   .usr-box .usr-who {
     grid-area: who;
-    min-width: 0;
+    max-width: none;
   }
   .usr-box .usr-act {
     grid-area: act;
@@ -192,6 +205,14 @@
   }
   .usr-box .usr-date {
     grid-area: date;
+  }
+  .usr-box .usr-date small {
+    max-width: none;
+  }
+}
+@media (max-width: 700px) {
+  .usr-page {
+    padding: 14px 12px 24px;
   }
 }
 .usr-overlay {

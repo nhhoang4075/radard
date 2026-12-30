@@ -102,7 +102,9 @@ function Table({
       <table>
         <thead>
           <tr>
-            <th scope="col">{t.columns.user}</th>
+            <th scope="col" className="usr-who">
+              {t.columns.user}
+            </th>
             <th scope="col" className="usr-state">
               {t.columns.status}
             </th>
