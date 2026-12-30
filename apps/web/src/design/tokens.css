@@ -124,8 +124,15 @@
   --rd-shell-rail-width: 48px;
   --rd-shell-panel-width: 440px;
   --rd-shell-inset-gap: 10px;
-  --rd-z-menu: 30;
-  --rd-z-overlay: 50;
+  /* Stacking order, lowest first. Every z-index in apps/web uses one of these (test/rules.test.ts).
+     Floating layers (popover, menu, select, date picker) are rendered through a Portal and sit ABOVE dialogs,
+     because they can be opened from inside one. */
+  --rd-z-raised: 1; /* above siblings inside one block */
+  --rd-z-sticky: 10; /* sticky bars and in-page drawers, over page content */
+  --rd-z-overlay: 50; /* scrims, side panels, drawers, dialogs */
+  --rd-z-popover: 60;
+  --rd-z-tooltip: 70;
+  --rd-z-toast: 80;
 
   /* colored grid background ("Điểm tin" page, detail panel header) */
   --rd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");

@@ -237,7 +237,7 @@
 }
 .en-loop > .en-layer {
   position: relative;
-  z-index: 1;
+  z-index: var(--rd-z-raised);
 }
 /* Starts under the layers, so the horizontal ends show from each layer's own edge. */
 .en-back {

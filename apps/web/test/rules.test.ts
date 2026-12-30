@@ -62,4 +62,40 @@ describe("apps/web", () => {
       ]);
     }
   });
+
+  const css = files.filter((f) => f.endsWith(".css"));
+  const bare = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  test("mọi z-index dùng token --rd-z-*", () => {
+    for (const f of css) {
+      const values = [...bare(f).matchAll(/z-index\s*:\s*([^;}]+)/g)].map((m) => m[1]?.trim());
+      const loose = values.filter((v) => !/^var\(--rd-z-[a-z]+\)$/.test(v ?? ""));
+      expect([rel(f), loose]).toEqual([rel(f), []]);
+    }
+  });
+
+  test("thang lớp đúng thứ tự: popover nằm trên hộp thoại, dưới tooltip và toast", () => {
+    const tokens = bare(join(SRC, "design/tokens.css"));
+    const order = ["raised", "sticky", "overlay", "popover", "tooltip", "toast"];
+    const values = order.map((n) =>
+      Number(tokens.match(new RegExp(`--rd-z-${n}:\\s*(\\d+)`))?.[1]),
+    );
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+    expect(new Set(values).size).toBe(order.length);
+  });
+
+  test("lớp nổi và hộp thoại dùng đúng tầng", () => {
+    const layerOf = (file: string, selector: string) => {
+      const rule = bare(join(SRC, file))
+        .split("}")
+        .find((r) => r.split("{")[0]?.trim() === selector);
+      return rule?.match(/z-index\s*:\s*var\(--rd-z-([a-z]+)\)/)?.[1];
+    };
+    expect(layerOf("ui/select/select.css", ".rd-select-menu")).toBe("popover");
+    expect(layerOf("features/users/users.css", ".usr-menu")).toBe("popover");
+    expect(layerOf("features/users/users.css", ".usr-dialog")).toBe("overlay");
+    expect(layerOf("features/users/users.css", ".usr-overlay")).toBe("overlay");
+    expect(layerOf("ui/tooltip/tooltip.css", ".rd-tooltip")).toBe("tooltip");
+    expect(layerOf("ui/toast/toast.css", ".rd-toast-viewport")).toBe("toast");
+  });
 });

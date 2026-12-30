@@ -323,7 +323,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: calc(var(--rd-z-overlay) + 1);
+  z-index: var(--rd-z-overlay);
   width: min(var(--rd-shell-sidebar-width), 86vw);
   background: var(--rd-color-surface-panel);
   border-right: 1px solid var(--rd-color-border);

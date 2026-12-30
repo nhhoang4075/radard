@@ -17,7 +17,7 @@
   border-style: dashed;
 }
 .rd-select-menu {
-  z-index: var(--rd-z-menu);
+  z-index: var(--rd-z-popover);
   width: 260px;
   background: var(--rd-color-surface-panel);
   border: 1px solid var(--rd-color-border);

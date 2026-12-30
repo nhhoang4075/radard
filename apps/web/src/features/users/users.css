@@ -110,7 +110,7 @@
   clip-path: inset(50%);
 }
 .usr-menu {
-  z-index: var(--rd-z-menu);
+  z-index: var(--rd-z-popover);
   display: grid;
   min-width: 180px;
   padding: 5px;
@@ -228,7 +228,9 @@
   left: 50%;
   translate: -50% -50%;
   display: grid;
-  gap: 12px;
+  gap: 14px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   width: min(440px, calc(100vw - 32px));
   padding: 22px;
   border: 1px solid var(--rd-color-border);
@@ -244,17 +246,25 @@
 }
 .usr-dialog form {
   display: grid;
-  gap: 10px;
+  gap: 14px;
 }
-.usr-role {
-  display: flex;
-  align-items: center;
+/* A label over its control; every control in a dialog spans its width. */
+.usr-group {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.usr-group .rd-select-trigger {
   justify-content: space-between;
+  width: 100%;
+  font-weight: 400;
 }
 .usr-buttons {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: 4px;
 }
 .usr-muted {
   font-size: 13px;

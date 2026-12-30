@@ -34,10 +34,16 @@
   --rd-btn-border: transparent;
   --rd-btn-hover: var(--rd-color-surface-hover);
 }
+.rd-btn[data-variant="danger"] {
+  --rd-btn-bg: var(--rd-color-danger);
+  --rd-btn-fg: var(--rd-color-text-inverse);
+  --rd-btn-border: var(--rd-color-danger);
+}
 .rd-btn:hover:not(:disabled) {
   background: var(--rd-btn-hover);
 }
-.rd-btn[data-variant="primary"]:hover:not(:disabled) {
+.rd-btn[data-variant="primary"]:hover:not(:disabled),
+.rd-btn[data-variant="danger"]:hover:not(:disabled) {
   opacity: 0.88;
 }
 .rd-btn[data-size="sm"] {

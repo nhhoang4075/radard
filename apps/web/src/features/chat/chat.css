@@ -730,7 +730,7 @@
   .ch-side {
     position: absolute;
     inset: 0 auto 0 0;
-    z-index: var(--rd-z-menu);
+    z-index: var(--rd-z-sticky);
     width: min(280px, 86%);
     background: var(--rd-color-surface-panel);
     transform: translateX(-100%);

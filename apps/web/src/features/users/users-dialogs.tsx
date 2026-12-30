@@ -57,15 +57,17 @@ export function InviteDialog({
   return (
     <Modal title={t.invite} onClose={onClose}>
       <form onSubmit={submit}>
-        <label htmlFor={id}>{t.email}</label>
-        <Field
-          id={id}
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <div className="usr-role">
+        <div className="usr-group">
+          <label htmlFor={id}>{t.email}</label>
+          <Field
+            id={id}
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="usr-group">
           <span>{t.role}</span>
           <Select
             label={t.role}
@@ -161,7 +163,7 @@ export function RevokeDialog({
         <Button variant="secondary" onClick={onClose}>
           {t.cancel}
         </Button>
-        <Button disabled={busy} onClick={onConfirm}>
+        <Button variant="danger" disabled={busy} onClick={onConfirm}>
           {t.revoke}
         </Button>
       </div>
