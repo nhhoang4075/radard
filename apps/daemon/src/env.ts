@@ -63,6 +63,13 @@ export const env = {
    * hits are not counted (decision 11/11/2026).
    */
   forMeDailyLimit: num(process.env.FOR_ME_DAILY_LIMIT, 100),
+  /**
+   * Search page: semantic (embedding) searches per profile per day (Vietnam time); past it the search still works by keyword.
+   * Each embedding is a paid call, so the cap is per profile and counted in `profile_quota`.
+   */
+  searchDailyLimit: num(process.env.SEARCH_DAILY_LIMIT, 200),
+  /** Search page: requests per profile per minute of any kind; past it the route answers 429 with `Retry-After`. */
+  searchBurstPerMinute: num(process.env.SEARCH_BURST_PER_MINUTE, 30),
 
   /**
    * `gateway` requires `AI_GATEWAY_API_KEY`; `fake` is a hash-based bag-of-words embedding, only for testing the mechanism
@@ -94,6 +101,15 @@ export const env = {
   llmChatModel: process.env.LLM_CHAT_MODEL ?? "anthropic/claude-haiku-5.5",
   /** Daily chatbot cost cap per profile in USD, day boundary in Vietnam time. A bad value falls back to the default. */
   chatDailyBudgetUsd: budget(process.env.CHAT_DAILY_BUDGET_USD, 0.3),
+  /** Chat budget of a member (not an owner) per day; owners keep `chatDailyBudgetUsd`. */
+  chatMemberDailyBudgetUsd: budget(process.env.CHAT_MEMBER_DAILY_BUDGET_USD, 0.1),
+  /** `0` keeps the chat owner-only; anything else lets members chat within their own budget. */
+  chatForMembers: process.env.CHAT_FOR_MEMBERS !== "0",
+  /**
+   * Ceiling for the model spend that users trigger (chat, "For me?", semantic search), ALL profiles together, per Vietnam
+   * day. Past it those actions refuse (search falls back to keywords) until the next day. Shared pipeline work is not counted.
+   */
+  userDailyBudgetUsd: budget(process.env.USER_DAILY_BUDGET_USD, 5),
   /** `CHAT_FAKE=1`: POST /api/chat streams a fixed answer without any model call, for building the UI. */
   chatFake: process.env.CHAT_FAKE === "1",
   /**

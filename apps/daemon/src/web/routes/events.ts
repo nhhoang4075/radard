@@ -22,6 +22,7 @@ export function eventsRoute(deps: {
   db: Database;
   llm: LlmProvider | null;
   dailyLimit?: number;
+  userDailyBudgetUsd?: number;
   now?: () => Date;
 }) {
   return new Hono<SessionEnv>()
@@ -77,6 +78,9 @@ export function eventsRoute(deps: {
           db: deps.db,
           llm: deps.llm,
           ...(deps.dailyLimit === undefined ? {} : { dailyLimit: deps.dailyLimit }),
+          ...(deps.userDailyBudgetUsd === undefined
+            ? {}
+            : { userDailyBudgetUsd: deps.userDailyBudgetUsd }),
           ...(deps.now ? { now: deps.now } : {}),
         },
         { profileId: c.get("profileId"), eventId },

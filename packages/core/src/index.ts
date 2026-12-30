@@ -19,5 +19,6 @@ export * from "./source.ts";
 export * from "./taste.ts";
 export * from "./url.ts";
 export * from "./url-guard.ts";
+export * from "./usage-context.ts";
 export * from "./vector.ts";
 export * from "./weight-fit.ts";

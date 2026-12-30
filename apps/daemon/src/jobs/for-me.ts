@@ -8,8 +8,14 @@
  * Race protection: two calls for the same (profile, event) at once share ONE model call (in process);
  * `event_for_profile` has a unique key, so two processes racing still keep only one row.
  */
-import { createLogger, type LlmProvider, sha256 } from "@radard/core";
-import { type Database, eventForProfile, feedItems, profile } from "@radard/db";
+import { createLogger, type LlmProvider, runWithUsageProfile, sha256 } from "@radard/core";
+import {
+  type Database,
+  eventForProfile,
+  feedItems,
+  profile,
+  userBudgetExhausted,
+} from "@radard/db";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { host, type ItemDoc, loadItemDocs } from "./item-docs.ts";
 import { loadProfileTopics } from "./rank.ts";
@@ -29,6 +35,8 @@ export interface ForMeDeps {
   llm: LlmProvider | null;
   /** Default `DEFAULT_FOR_ME_DAILY_LIMIT`. */
   dailyLimit?: number;
+  /** Ceiling of user-triggered model spend for ALL profiles per day (`userBudgetExhausted`); absent = none. */
+  userDailyBudgetUsd?: number;
   /** Clock, injected for tests. */
   now?: () => Date;
 }
@@ -127,6 +135,12 @@ async function recentLikedTitles(db: Database, profileId: number): Promise<strin
 /** Whether there is quota left today (answers saved since 00:00 VN + the profile's running calls < quota). */
 async function withinLimit(deps: ForMeDeps, profileId: number): Promise<boolean> {
   const limit = deps.dailyLimit ?? DEFAULT_FOR_ME_DAILY_LIMIT;
+  const now = (deps.now ?? (() => new Date()))();
+  if (
+    deps.userDailyBudgetUsd !== undefined &&
+    (await userBudgetExhausted(deps.db, deps.userDailyBudgetUsd, now))
+  )
+    return false;
   const since = vnDayStart((deps.now ?? (() => new Date()))());
   const [used] = await deps.db
     .select({ n: sql<number>`count(*)::int` })
@@ -142,7 +156,15 @@ const inflight = new Map<string, Promise<ForMeOutcome>>();
 /** Number of running calls per profile, added to the used count so the quota is not exceeded on rapid taps. */
 const inflightByProfile = new Map<number, number>();
 
-export async function explainForProfile(
+export function explainForProfile(
+  deps: ForMeDeps,
+  q: { profileId: number; eventId: number },
+): Promise<ForMeOutcome> {
+  // The model call is recorded against the profile that asked (`llm_calls.profile_id`).
+  return runWithUsageProfile(q.profileId, () => explainForProfileInner(deps, q));
+}
+
+async function explainForProfileInner(
   deps: ForMeDeps,
   q: { profileId: number; eventId: number },
 ): Promise<ForMeOutcome> {

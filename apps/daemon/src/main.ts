@@ -72,6 +72,7 @@ async function main(): Promise<void> {
         llm: createLlm(deps.db),
         decider: createDecider(deps.db),
         forMeDailyLimit: env.forMeDailyLimit,
+        userDailyBudgetUsd: env.userDailyBudgetUsd,
       };
       stops.push(await startBot(bot, chat));
     } else log.warn("vai trò bot tắt: chưa đặt TELEGRAM_BOT_TOKEN");
@@ -86,6 +87,8 @@ async function main(): Promise<void> {
       embedder: createEmbedder(deps.db),
       decider: createDecider(deps.db),
       forMeDailyLimit: env.forMeDailyLimit,
+      userDailyBudgetUsd: env.userDailyBudgetUsd,
+      search: { dailyLimit: env.searchDailyLimit, burstPerMinute: env.searchBurstPerMinute },
       knowledgeEnabled: env.knowledgeExtract,
       notifier: createNotifier(),
       enqueueFetch: (sourceId) => enqueueFetch(boss, sourceId),
@@ -94,6 +97,9 @@ async function main(): Promise<void> {
         model: createChatModel(deps.db),
         embedder: createEmbedder(deps.db),
         dailyBudgetUsd: env.chatDailyBudgetUsd,
+        memberDailyBudgetUsd: env.chatMemberDailyBudgetUsd,
+        userDailyBudgetUsd: env.userDailyBudgetUsd,
+        forMembers: env.chatForMembers,
         fake: env.chatFake,
       },
     });

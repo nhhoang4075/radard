@@ -4,7 +4,7 @@
  * profile → 403. Every route under `routes/` (except `link.ts`) must be mounted AFTER this middleware; the test
  * `web-routes-rule.test.ts` enforces that rule. Handlers read `profileId` only from the context, never from the request.
  */
-import { createLogger } from "@radard/core";
+import { createLogger, runWithUsageProfile } from "@radard/core";
 import { type Database, profile, userRoles } from "@radard/db";
 import { and, eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
@@ -55,5 +55,6 @@ export const sessionMiddleware = (deps: { db: Database; auth: Auth }) =>
     c.set("userEmail", session.user.email);
     c.set("emailVerified", session.user.emailVerified === true);
     c.set("isOwner", isOwner);
-    await next();
+    // Every model call made while serving this request is recorded against the caller's profile.
+    await runWithUsageProfile(row.id, next);
   });

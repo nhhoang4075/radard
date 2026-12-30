@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { profile } from "./profile.ts";
 
 /** One row per model call: real measured cost, per pipeline step. */
 export const llmCalls = pgTable(
@@ -31,6 +32,11 @@ export const llmCalls = pgTable(
     latencyMs: integer("latency_ms").notNull(),
     ok: boolean("ok").notNull(),
     error: text("error"),
+    /**
+     * Profile the call was made for (a web request, a feed build, a "For me?" answer); empty = shared work such as
+     * summaries or document processing. Set from the usage context (`runWithUsageProfile` in @radard/core).
+     */
+    profileId: integer("profile_id").references(() => profile.id, { onDelete: "set null" }),
   },
-  (t) => [index("llm_calls_at_idx").on(t.at)],
+  (t) => [index("llm_calls_at_idx").on(t.at), index("llm_calls_profile_idx").on(t.profileId, t.at)],
 );

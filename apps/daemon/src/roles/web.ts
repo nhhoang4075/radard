@@ -28,6 +28,8 @@ export function startWeb(opts: {
   embedder?: EmbeddingProvider | null;
   decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
+  search?: { dailyLimit?: number; burstPerMinute?: number };
+  userDailyBudgetUsd?: number;
   /** `KNOWLEDGE_EXTRACT=1`, shown on the pipeline page. */
   knowledgeEnabled?: boolean;
   /** Telegram notifier used to refresh the buttons of sent messages after web feedback; absent without a bot token. */
@@ -62,6 +64,10 @@ export function startWeb(opts: {
     ...(opts.enqueueFeedBuild ? { enqueueFeedBuild: opts.enqueueFeedBuild } : {}),
     ...(opts.chat ? { chat: opts.chat } : {}),
     ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
+    ...(opts.search ? { search: opts.search } : {}),
+    ...(opts.userDailyBudgetUsd === undefined
+      ? {}
+      : { userDailyBudgetUsd: opts.userDailyBudgetUsd }),
   });
   const server = Bun.serve({ port: opts.port, fetch: app.fetch });
   log.info("web đang nghe", { port: server.port });

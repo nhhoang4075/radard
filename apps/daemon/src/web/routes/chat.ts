@@ -15,7 +15,7 @@
  */
 import type { ChatModel } from "@radard/adapters/ai-gateway";
 import { type ChatMessage, createLogger, type EmbeddingProvider } from "@radard/core";
-import type { Database } from "@radard/db";
+import { type Database, userBudgetExhausted } from "@radard/db";
 import {
   createUIMessageStream,
   createUIMessageStreamResponse,
@@ -46,13 +46,21 @@ const log = createLogger("web:chat");
 const HISTORY_MESSAGES = 10;
 const QUESTION_MAX = 4000;
 const DEFAULT_BUDGET_USD = 0.3;
+const DEFAULT_MEMBER_BUDGET_USD = 0.1;
 
 export interface ChatConfig {
   /** Streaming model; absent or null: POST returns 503 (unless `fake`). */
   model?: ChatModel | null;
   /** Embeds search queries; absent: `search` ranks by keywords only. */
   embedder?: EmbeddingProvider | null;
+  /** Daily budget of an owner. */
   dailyBudgetUsd?: number;
+  /** Daily budget of a member (not an owner). */
+  memberDailyBudgetUsd?: number;
+  /** Ceiling of user-triggered model spend for all profiles together, per day; absent = no ceiling. */
+  userDailyBudgetUsd?: number;
+  /** `false` keeps the whole chat owner-only (the v1 behaviour); default `true`. */
+  forMembers?: boolean;
   /** `CHAT_FAKE=1`: fixed stream, no model call, nothing stored. */
   fake?: boolean;
 }
@@ -268,8 +276,15 @@ async function startTurn(
 
 export function chatRoute(deps: ChatConfig & { db: Database; now?: () => Date }) {
   const now = deps.now ?? (() => new Date());
-  const limitUsd = deps.dailyBudgetUsd ?? DEFAULT_BUDGET_USD;
-  const usageOf = (profileId: number) => dailyUsage(deps.db, { profileId, limitUsd, now: now() });
+  const ownerLimitUsd = deps.dailyBudgetUsd ?? DEFAULT_BUDGET_USD;
+  const memberLimitUsd = deps.memberDailyBudgetUsd ?? DEFAULT_MEMBER_BUDGET_USD;
+  const limitFor = (isOwner: boolean) => (isOwner ? ownerLimitUsd : memberLimitUsd);
+  const usageOf = (profileId: number, isOwner: boolean) =>
+    dailyUsage(deps.db, { profileId, limitUsd: limitFor(isOwner), now: now() });
+  /** The all-profiles ceiling is reached: nobody can start a paid turn until tomorrow. */
+  const globalExhausted = async () =>
+    deps.userDailyBudgetUsd !== undefined &&
+    (await userBudgetExhausted(deps.db, deps.userDailyBudgetUsd, now()));
 
   /**
    * Profiles with a chat turn running: one at a time, so parallel POSTs cannot all pass the budget check before any
@@ -281,17 +296,21 @@ export function chatRoute(deps: ChatConfig & { db: Database; now?: () => Date })
   /** Budget check and answer for a turn that holds the slot. */
   async function runTurn(o: {
     profileId: number;
+    isOwner: boolean;
     threadId: string | null;
     question: string;
     release: () => void;
   }): Promise<Response> {
-    const { profileId, threadId } = o;
+    const { profileId, threadId, isOwner } = o;
     const existing = threadId ? await findThread(deps.db, profileId, threadId) : null;
     if (threadId && !existing) return Response.json({ error: "not_found" }, { status: 404 });
 
-    const usage = await usageOf(profileId);
+    const usage = await usageOf(profileId, isOwner);
     if (usage.spentUsd >= usage.limitUsd) {
       return Response.json({ error: "budget_exceeded", ...usage }, { status: 429 });
+    }
+    if (await globalExhausted()) {
+      return Response.json({ error: "budget_exceeded", scope: "all", ...usage }, { status: 429 });
     }
     const model = deps.model;
     if (!model) return Response.json({ error: "llm_unavailable" }, { status: 503 });
@@ -308,15 +327,23 @@ export function chatRoute(deps: ChatConfig & { db: Database; now?: () => Date })
       embedder: deps.embedder ?? null,
       now,
       profileId,
-      overBudget: async () => (await usageOf(profileId)).spentUsd >= limitUsd,
+      overBudget: async () =>
+        (await usageOf(profileId, isOwner)).spentUsd >= limitFor(isOwner) ||
+        (await globalExhausted()),
       release: o.release,
       ...turn,
     });
   }
 
   return new Hono<SessionEnv>()
-    .use("*", ownerOnly())
-    .get("/usage", async (c) => c.json(await usageOf(c.get("profileId"))))
+    .use("*", async (c, next) => {
+      // Owner-only unless members are allowed (they then chat inside their own, smaller budget).
+      if (deps.forMembers === false) return ownerOnly()(c, next);
+      return next();
+    })
+    .get("/usage", async (c) =>
+      c.json(await usageOf(c.get("profileId"), c.get("isOwner") === true)),
+    )
     .get("/threads", async (c) =>
       c.json({ threads: await listThreads(deps.db, c.get("profileId")) }),
     )
@@ -353,6 +380,7 @@ export function chatRoute(deps: ChatConfig & { db: Database; now?: () => Date })
         // An empty id means a new conversation, the same as no id.
         const res = await runTurn({
           profileId,
+          isOwner: c.get("isOwner") === true,
           threadId: parsed.data.id || null,
           question,
           release,

@@ -56,6 +56,10 @@ export interface WebOptions {
   llm?: LlmProvider | null;
   /** Quota for "Với tôi?" per profile per day. */
   forMeDailyLimit?: number;
+  /** Search page limits (semantic searches per day, requests per minute). */
+  search?: { dailyLimit?: number; burstPerMinute?: number };
+  /** Ceiling of user-triggered model spend per day, all profiles together. */
+  userDailyBudgetUsd?: number;
   /** Embedder and decision model of the Profile page; without them, suggestions return 503. */
   embedder?: EmbeddingProvider | null;
   decider?: DecisionProvider | null;
@@ -166,6 +170,10 @@ export function buildApi(deps: {
   embedder?: EmbeddingProvider | null;
   decider?: DecisionProvider | null;
   forMeDailyLimit?: number;
+  /** Search page limits (semantic searches per day, requests per minute). */
+  search?: { dailyLimit?: number; burstPerMinute?: number };
+  /** Ceiling of user-triggered model spend per day, all profiles together. */
+  userDailyBudgetUsd?: number;
   knowledgeEnabled?: boolean;
   enqueueFetch?: EnqueueFetch;
   enqueueFeedBuild?: EnqueueFeedBuild;
@@ -212,6 +220,13 @@ export function buildApi(deps: {
         searchRoute({
           db: deps.db,
           embedder: deps.chat?.embedder ?? null,
+          ...(deps.userDailyBudgetUsd === undefined
+            ? {}
+            : { userDailyBudgetUsd: deps.userDailyBudgetUsd }),
+          ...(deps.search?.dailyLimit !== undefined ? { dailyLimit: deps.search.dailyLimit } : {}),
+          ...(deps.search?.burstPerMinute !== undefined
+            ? { burstPerMinute: deps.search.burstPerMinute }
+            : {}),
           ...(deps.now ? { now: deps.now } : {}),
         }),
       )
@@ -243,6 +258,9 @@ export function buildApi(deps: {
           db: deps.db,
           llm: deps.llm ?? null,
           ...(deps.forMeDailyLimit === undefined ? {} : { dailyLimit: deps.forMeDailyLimit }),
+          ...(deps.userDailyBudgetUsd === undefined
+            ? {}
+            : { userDailyBudgetUsd: deps.userDailyBudgetUsd }),
           ...(deps.now ? { now: deps.now } : {}),
         }),
       )
@@ -334,6 +352,10 @@ export function createWebApp(opts: WebOptions) {
             }
           : {}),
         ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
+        ...(opts.search ? { search: opts.search } : {}),
+        ...(opts.userDailyBudgetUsd === undefined
+          ? {}
+          : { userDailyBudgetUsd: opts.userDailyBudgetUsd }),
         now,
         ...(opts.enqueueFetch ? { enqueueFetch: opts.enqueueFetch } : {}),
         ...(opts.enqueueFeedBuild ? { enqueueFeedBuild: opts.enqueueFeedBuild } : {}),

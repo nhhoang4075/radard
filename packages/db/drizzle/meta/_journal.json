@@ -253,6 +253,20 @@
       "when": 1796884228321,
       "tag": "0035_same_sue_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798665746820,
+      "tag": "0036_cooing_joshua_kane",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798665868081,
+      "tag": "0037_whole_arachne",
+      "breakpoints": true
     }
   ]
 }

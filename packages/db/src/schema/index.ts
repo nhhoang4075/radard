@@ -13,5 +13,6 @@ export * from "./llm-scores.ts";
 export * from "./ops.ts";
 export * from "./profile.ts";
 export * from "./profile-channels.ts";
+export * from "./quota.ts";
 export * from "./scores.ts";
 export * from "./summaries.ts";

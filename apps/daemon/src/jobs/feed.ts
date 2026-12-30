@@ -15,6 +15,7 @@ import {
   type HttpClient,
   type LlmProvider,
   pickNotify,
+  runWithUsageProfile,
 } from "@radard/core";
 import {
   type Database,
@@ -211,10 +212,9 @@ async function attachSharedSummaries(
       .select({ lang: profile.displayLang })
       .from(profile)
       .where(eq(profile.id, deps.profileId));
-    const res = await ensureSharedSummaries(
-      { db: deps.db, llm: deps.llm ?? null },
-      drafts,
-      prof?.lang ?? "vi",
+    // Shared by every profile of the event, so its cost belongs to nobody in particular.
+    const res = await runWithUsageProfile(null, () =>
+      ensureSharedSummaries({ db: deps.db, llm: deps.llm ?? null }, drafts, prof?.lang ?? "vi"),
     );
     for (const d of drafts) d.summaryId = res.byEvent.get(d.eventId)?.id ?? null;
     log.info("tóm tắt chung của bản chụp", {
@@ -268,7 +268,12 @@ async function snapshotIntro(
  * saved in the row (create the row and seed if not yet there), write the list and mark `ready` in ONE transaction.
  * If two processes build at once, the one that writes later sees `ready`, discards its own result and reads the saved one.
  */
-export async function ensureFeedSnapshot(deps: FeedDeps, slot: Date): Promise<FeedSnapshotResult> {
+export function ensureFeedSnapshot(deps: FeedDeps, slot: Date): Promise<FeedSnapshotResult> {
+  // Model calls of this build (taste score, intro) are recorded against the profile; the shared summaries clear it below.
+  return runWithUsageProfile(deps.profileId, () => buildFeedSnapshot(deps, slot));
+}
+
+async function buildFeedSnapshot(deps: FeedDeps, slot: Date): Promise<FeedSnapshotResult> {
   const { db, profileId } = deps;
   const key = and(eq(feedSnapshots.profileId, profileId), eq(feedSnapshots.periodEnd, slot));
   await db

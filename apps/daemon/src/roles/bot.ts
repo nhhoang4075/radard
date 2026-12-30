@@ -19,6 +19,7 @@ export interface BotDeps extends ProfileDeps {
   profileId: number;
   /** "Với tôi?" quota per profile per day (default in `for-me.ts`). */
   forMeDailyLimit?: number;
+  userDailyBudgetUsd?: number;
 }
 
 export { profileHandlers, topicHandlers };
@@ -46,6 +47,9 @@ export async function forMeFor(deps: BotDeps, ev: ForMeEvent): Promise<ForMeResu
       db: deps.db,
       llm: deps.llm,
       ...(deps.forMeDailyLimit === undefined ? {} : { dailyLimit: deps.forMeDailyLimit }),
+      ...(deps.userDailyBudgetUsd === undefined
+        ? {}
+        : { userDailyBudgetUsd: deps.userDailyBudgetUsd }),
     },
     { profileId: deps.profileId, eventId: d.eventId },
   );

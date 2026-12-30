@@ -237,8 +237,8 @@ const searchThenAnswer = (text: string[]): Step[] => [
 ];
 
 describe("quyền truy cập", () => {
-  test("không có phiên: 401; không phải chủ: 403, cho mọi route", async () => {
-    const { app } = chatApp([{ text: ["x"] }]);
+  test("không có phiên: 401; không phải chủ: 403 khi tắt chat cho thành viên, cho mọi route", async () => {
+    const { app } = chatApp([{ text: ["x"] }], { forMembers: false });
     const routes: [string, string][] = [
       ["POST", "/api/chat"],
       ["GET", "/api/chat/threads"],
@@ -413,6 +413,46 @@ describe("stream", () => {
     expect(prompt).toContain("câu một");
     expect(prompt).toContain("Chào.");
     expect(prompt).toContain("câu hai");
+  });
+});
+
+describe("hạn mức theo người dùng", () => {
+  test("thành viên chat được, trong ngân sách riêng nhỏ hơn của chủ", async () => {
+    const { app, model } = chatApp([{ text: ["ok"] }], {
+      dailyBudgetUsd: 0.3,
+      memberDailyBudgetUsd: 0.001,
+    });
+    await chunks(await post(app, hGuest, ask("một")));
+    const res = await post(app, hGuest, ask("hai"));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: "budget_exceeded", limitUsd: 0.001 });
+    expect(model.doStreamCalls).toHaveLength(1);
+    // The owner has a separate, larger budget and is not affected by the member's spend.
+    expect((await post(app, hOwner, ask("ba"))).status).toBe(200);
+    const usage = await app.request("/api/chat/usage", { headers: hGuest });
+    expect(await usage.json()).toMatchObject({ limitUsd: 0.001 });
+  });
+
+  test("chi phí được ghi theo hồ sơ của người hỏi", async () => {
+    const { app } = chatApp([{ text: ["ok"] }]);
+    await chunks(await post(app, hGuest, ask("một")));
+    const rows = await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from llm_calls where profile_id is not null`,
+    );
+    expect(rows[0]?.n).toBeGreaterThan(0);
+    const shared = await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from llm_calls where profile_id is null`,
+    );
+    expect(shared[0]?.n).toBe(0);
+  });
+
+  test("trần chung của mọi hồ sơ: chạm trần thì không ai mở được lượt mới", async () => {
+    const { app, model } = chatApp([{ text: ["ok"] }], { userDailyBudgetUsd: 0.001 });
+    await chunks(await post(app, hOwner, ask("một")));
+    const res = await post(app, hGuest, ask("hai"));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: "budget_exceeded", scope: "all" });
+    expect(model.doStreamCalls).toHaveLength(1);
   });
 });
 

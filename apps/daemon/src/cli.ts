@@ -114,6 +114,7 @@ radard — CLI
   run <id|tên>               Chạy fetch một nguồn ngay, không qua hàng đợi
   runs [--limit=20]          Các lượt fetch gần nhất
   docs [--since=24h] [--limit=20]   Tài liệu mới nhất
+  usage [--since=7d]         Chi phí mô hình theo hồ sơ (hồ sơ trống = việc dùng chung: tóm tắt, xử lý tài liệu)
 
   profile                    Xem bối cảnh của bạn (dùng trong prompt digest, không để lọc)
   profile set "<bối cảnh>"   Đặt bối cảnh: nghề, stack, đang làm gì
@@ -379,6 +380,38 @@ const COMMANDS: Record<string, Command> = {
       .orderBy(desc(fetchRuns.id))
       .limit(limit());
     console.table(rows);
+  },
+
+  usage: async ({ db }) => {
+    const from = parseSince(flag("since", "7d"));
+    const rows = await db.execute<{
+      profile: string;
+      calls: number;
+      failed: number;
+      cost_usd: number;
+    }>(sql`
+      select coalesce(profile_id::text, 'dùng chung') as profile,
+             count(*)::int as calls,
+             count(*) filter (where not ok)::int as failed,
+             round(sum(cost_usd)::numeric, 4)::float as cost_usd
+      from llm_calls
+      where at >= ${from}
+      group by profile_id
+      order by sum(cost_usd) desc`);
+    console.table(rows);
+    const tasks = await db.execute<{
+      profile: string;
+      task: string;
+      calls: number;
+      cost_usd: number;
+    }>(sql`
+      select coalesce(profile_id::text, 'dùng chung') as profile, task, count(*)::int as calls,
+             round(sum(cost_usd)::numeric, 4)::float as cost_usd
+      from llm_calls
+      where at >= ${from} and profile_id is not null
+      group by profile_id, task
+      order by profile_id, sum(cost_usd) desc`);
+    console.table(tasks);
   },
 
   docs: async ({ db }) => {

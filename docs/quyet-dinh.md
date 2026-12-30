@@ -92,7 +92,17 @@ Thực hiện đúng quyết định 10/11/2026 ("feed web là nguồn chính, T
 - **Job `feed` riêng** (hàng đợi `feed_build`, 07:00 VN): dựng bản chụp cho mọi hồ sơ có ít nhất một chủ đề `include` đang bật. Hồ sơ không có chủ đề bị bỏ qua. Mã: `runFeedAll` trong `jobs/feed.ts`, `feedEligibleProfiles` trong `@radard/db`.
 - **Digest chạy sau feed**: worker xếp job digest ngay khi job feed kết thúc (kể cả khi vài hồ sơ lỗi). Digest vẫn có lịch 07:30 làm lưới an toàn; nó idempotent nên không gửi trùng. Digest vẫn tự dựng bản chụp nếu thiếu (chạy tay bằng CLI).
 - **Lần đầu vào web chưa có bản chụp**: `GET /api/feed` xếp việc dựng cho đúng hồ sơ đó (khoá theo hồ sơ và khung giờ, chặn lặp 15 phút) và trả 404 `no_snapshot` kèm `state`: `building`, `no_topics` hoặc `unavailable`. Giao diện cần hỏi lại sau vài giây khi `building`.
-- **Chưa làm**: nút "Nối Telegram", giới hạn tốc độ cho `search`, cột hồ sơ trong `llm_calls`.
+- **Chưa làm lúc đó**: nút "Nối Telegram" (còn lại); giới hạn tốc độ cho `search` và cột hồ sơ trong `llm_calls` đã làm ở mục dưới.
+
+## Giới hạn chi phí cho nhiều người dùng (31/12/2026)
+
+Trước đó chỉ chủ dự án được tìm kiếm ngữ nghĩa và dùng chat vì hai việc này gọi mô hình trả tiền mà không có trần theo người. Khi mở cho người được mời, mỗi lượt gọi cần có trần và cần biết của ai.
+
+- **Cột hồ sơ trong `llm_calls`** (`profile_id`, trống = việc dùng chung như tóm tắt sự kiện, xử lý tài liệu). Ghi qua ngữ cảnh bất đồng bộ `runWithUsageProfile` (`@radard/core`), không đổi chữ ký của nhà cung cấp mô hình. Gắn ở middleware phiên (mọi lượt gọi trong một yêu cầu web), `ensureFeedSnapshot` và `explainForProfile`; phần tóm tắt dùng chung của bản chụp được bỏ gắn để không tính cho ai. Lệnh `usage [--since=7d]` xem chi phí theo hồ sơ.
+- **Tìm kiếm**: giới hạn tần suất 30 yêu cầu mỗi phút mỗi hồ sơ (`SEARCH_BURST_PER_MINUTE`, trả 429 kèm `Retry-After`) và 200 lượt tìm ngữ nghĩa mỗi ngày mỗi hồ sơ (`SEARCH_DAILY_LIMIT`, bảng `profile_quota`, đếm nguyên tử theo ngày giờ Việt Nam). Hết lượt thì vẫn trả kết quả theo từ khoá, kèm `semantic: false, limited: true`; chủ dự án không còn được miễn. Không lưu đệm kết quả (hiệu quả thấp, đã bỏ).
+- **Chat cho thành viên**: bật mặc định (`CHAT_FOR_MEMBERS=0` để trở lại chỉ chủ dự án), ngân sách mỗi ngày của thành viên 0,1 USD (`CHAT_MEMBER_DAILY_BUDGET_USD`), của chủ dự án giữ 0,3 USD.
+- **Trần chung cho mọi hồ sơ cộng lại**: 5 USD mỗi ngày (`USER_DAILY_BUDGET_USD`) cho việc người dùng tự kích hoạt (chat, "Với tôi?", tìm ngữ nghĩa), tính từ `llm_calls` có `profile_id`. Chạm trần thì chat và "Với tôi?" từ chối, tìm kiếm chuyển sang từ khoá. Việc dùng chung không tính vào trần này.
+- **Còn lại**: chặn một lượt chat đang chạy theo hồ sơ vẫn nằm trong bộ nhớ (một tiến trình web); nút "Nối Telegram"; cách đăng nhập cho người được mời (chưa chọn).
 
 ## Các quyết định cũ (ghi lại từ comment trong code, chưa đối chiếu với tài liệu gốc)
 
