@@ -54,8 +54,8 @@ export async function userSpendToday(db: Database, now: Date = new Date()): Prom
     select coalesce(sum(cost_usd), 0)::float as total
     from llm_calls
     where profile_id is not null
-      and task in (${sql.join(
-        INTERACTIVE_TASKS.map((t) => sql`${t}`),
+      and task not in (${sql.join(
+        SCHEDULED_PROFILE_TASKS.map((t) => sql`${t}`),
         sql`, `,
       )})
       and at >= ${dayStart}`);
