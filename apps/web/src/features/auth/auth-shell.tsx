@@ -38,18 +38,22 @@ export function AuthInput({ label, help, type, ...rest }: InputProps) {
   return (
     <div className="auth-input">
       <label htmlFor={id}>{label}</label>
-      <span className="auth-field">
-        <Field {...rest} id={id} type={secret && shown ? "text" : type} />
-        {secret ? (
-          <IconButton
-            quiet
-            label={shown ? strings.login.hidePassword : strings.login.showPassword}
-            onClick={() => setShown((v) => !v)}
-          >
-            {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          </IconButton>
-        ) : null}
-      </span>
+      <Field
+        {...rest}
+        id={id}
+        type={secret && shown ? "text" : type}
+        trailing={
+          secret ? (
+            <IconButton
+              quiet
+              label={shown ? strings.login.hidePassword : strings.login.showPassword}
+              onClick={() => setShown((v) => !v)}
+            >
+              {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            </IconButton>
+          ) : null
+        }
+      />
       {help ? <small>{help}</small> : null}
     </div>
   );
