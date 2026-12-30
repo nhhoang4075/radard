@@ -10,7 +10,7 @@
  */
 import { createLogger } from "@radard/core";
 import { type Database, invites, user } from "@radard/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Auth } from "../auth.ts";
@@ -26,6 +26,7 @@ import { revokeInvite } from "../invites.ts";
 import { readJsonBody } from "../lib/body.ts";
 import { ownerOnly } from "../middleware/owner-only.ts";
 import type { SessionEnv } from "../middleware/session.ts";
+import { dropResetLinks } from "../reset-links.ts";
 
 const log = createLogger("web:admin-invites");
 
@@ -115,10 +116,16 @@ export function adminInvitesRoute(deps: {
       const token = newInviteToken();
       const expiresAt = new Date(now().getTime() + RESET_LINK_TTL_MS);
       const ctx = await deps.auth.$context;
-      await ctx.internalAdapter.createVerificationValue({
-        identifier: `reset-password:${token}`,
-        value: account.id,
-        expiresAt,
+      // One live link per user: under a per-user lock, drop earlier links, then store the new one, so parallel requests
+      // cannot leave two behind.
+      await deps.db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`reset:${account.id}`}))`);
+        await dropResetLinks(tx, account.id);
+        await ctx.internalAdapter.createVerificationValue({
+          identifier: `reset-password:${token}`,
+          value: account.id,
+          expiresAt,
+        });
       });
       log.info("đã tạo đường dẫn đặt lại mật khẩu", { inviteId: id, by: c.get("profileId") });
       return c.json({ url: `${deps.baseUrl}/reset/${token}`, expiresAt });

@@ -29,6 +29,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { AuthConfig } from "./auth-config.ts";
 import { normalizeEmail } from "./email.ts";
 import { PROFILE_LOCK_KEY } from "./profile-lock.ts";
+import { dropResetLinks } from "./reset-links.ts";
 
 const log = createLogger("web:auth");
 
@@ -209,6 +210,10 @@ export function createAuth({ db, config, plugins }: CreateAuthOptions) {
       maxPasswordLength: 128,
       // A reset link is made by an owner (`routes/admin-invites.ts`); once used, every session of that user ends.
       revokeSessionsOnPasswordReset: true,
+      // A finished reset kills any other link still open for the same user.
+      onPasswordReset: async ({ user }) => {
+        await dropResetLinks(db, user.id);
+      },
     },
     // No implicit linking of a GitHub/Google sign-in onto an existing account with the same email: an account made through an
     // invite link trusts the typed email, so a social login must not be able to take it over (or be taken over by it).

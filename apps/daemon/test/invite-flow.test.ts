@@ -347,6 +347,28 @@ describe("đặt lại mật khẩu", () => {
     expect((await resetWith(token, "mot-mat-khau-khac-3")).status).toBeGreaterThanOrEqual(400);
   });
 
+  test("mỗi người chỉ có một đường dẫn đặt lại còn sống: tạo mới thì cái cũ chết; đặt xong thì cái còn lại chết", async () => {
+    const { id } = await enrolled();
+    const make = async () =>
+      (
+        await (await call("POST", `/api/admin/invites/${id}/reset`, { headers: hOwner })).json()
+      ).url.split("/reset/")[1] as string;
+    const first = await make();
+    const second = await make();
+    expect((await resetWith(first, NEW_PASSWORD)).status).toBeGreaterThanOrEqual(400);
+    const third = await make();
+    const [{ n }] = (await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from verification where identifier like 'reset-password:%'`,
+    )) as [{ n: number }];
+    expect(n).toBe(1); // only `third`: `second` was replaced by it
+    expect((await resetWith(second, NEW_PASSWORD)).status).toBeGreaterThanOrEqual(400);
+    expect((await resetWith(third, NEW_PASSWORD)).status).toBe(200);
+    const [{ left }] = (await db.execute<{ left: number }>(
+      sql`select count(*)::int as left from verification where identifier like 'reset-password:%'`,
+    )) as [{ left: number }];
+    expect(left).toBe(0);
+  });
+
   test("hết hạn sau 1 giờ; mật khẩu mới quá ngắn bị từ chối mà không tiêu thụ đường dẫn", async () => {
     const { id } = await enrolled();
     const token = (
