@@ -34,7 +34,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "entities", to: "/entities", Icon: Shapes, group: "main" },
   { id: "search", to: "/search", Icon: Search, group: "main" },
   { id: "profile", to: "/profile", Icon: UserRound, group: "main" },
-  { id: "sources", to: "/sources", Icon: Rss, group: "owner", ownerOnly: true },
   { id: "dashboard", to: "/dashboard", Icon: ChartLine, group: "owner", ownerOnly: true },
+  { id: "sources", to: "/sources", Icon: Rss, group: "owner", ownerOnly: true },
   { id: "engine", to: "/engine", Icon: GitBranch, group: "owner", ownerOnly: true },
 ];
