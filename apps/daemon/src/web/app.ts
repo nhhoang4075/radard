@@ -29,7 +29,7 @@ import { type ChatConfig, chatRoute } from "./routes/chat.ts";
 import { engineRoute } from "./routes/engine.ts";
 import { entitiesRoute } from "./routes/entities.ts";
 import { eventsRoute } from "./routes/events.ts";
-import { feedRoute } from "./routes/feed.ts";
+import { type EnqueueFeedBuild, feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
 import { impressionsRoute } from "./routes/impressions.ts";
 import { meRoute } from "./routes/me.ts";
@@ -67,6 +67,7 @@ export interface WebOptions {
   knowledgeEnabled?: boolean;
   /** Queues a fetch job; without it POST /api/sources/:id/run returns 503. */
   enqueueFetch?: EnqueueFetch;
+  enqueueFeedBuild?: EnqueueFeedBuild;
   /** Q&A chatbot (model, embedder, daily budget, fake mode); without a model POST /api/chat returns 503. */
   chat?: ChatConfig;
 }
@@ -167,6 +168,7 @@ export function buildApi(deps: {
   forMeDailyLimit?: number;
   knowledgeEnabled?: boolean;
   enqueueFetch?: EnqueueFetch;
+  enqueueFeedBuild?: EnqueueFeedBuild;
   now?: () => Date;
   onFeedbackRecorded?: (e: { profileId: number; feedItemId: number; state: FeedbackState }) => void;
   chat?: ChatConfig;
@@ -188,7 +190,14 @@ export function buildApi(deps: {
           ...(deps.now ? { now: deps.now } : {}),
         }),
       )
-      .route("/feed", feedRoute({ db: deps.db }))
+      .route(
+        "/feed",
+        feedRoute({
+          db: deps.db,
+          ...(deps.enqueueFeedBuild ? { enqueueFeedBuild: deps.enqueueFeedBuild } : {}),
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
       .route(
         "/feedback",
         feedbackRoute({
@@ -327,6 +336,7 @@ export function createWebApp(opts: WebOptions) {
         ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
         now,
         ...(opts.enqueueFetch ? { enqueueFetch: opts.enqueueFetch } : {}),
+        ...(opts.enqueueFeedBuild ? { enqueueFeedBuild: opts.enqueueFeedBuild } : {}),
         ...(opts.chat ? { chat: opts.chat } : {}),
       }),
     );

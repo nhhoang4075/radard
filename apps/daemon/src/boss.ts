@@ -10,6 +10,7 @@ export const QUEUE = {
   process: "process",
   baselines: "baselines",
   digest: "digest",
+  feed: "feed_build",
   pages: "pages",
   repoStats: "repo_stats",
   chatPurge: "chat_purge",
@@ -38,8 +39,43 @@ export const VN_TZ = "Asia/Ho_Chi_Minh";
 /** Chat retention purge at 03:40 Vietnam time, away from the morning jobs. */
 export const CHAT_PURGE_CRON = "40 3 * * *";
 
-/** Digest at 07:00 Vietnam time (matches `DIGEST_HOUR_VN` in jobs/digest.ts). */
-export const DIGEST_CRON = "0 7 * * *";
+/**
+ * Feed snapshots at 07:00 Vietnam time, for every profile with a topic (no channel needed). When it ends, the worker
+ * queues the digest, so notifications only announce a feed that already exists.
+ */
+export const FEED_CRON = "0 7 * * *";
+
+/**
+ * Safety net for the digest: the normal path is the worker queueing it right after the feed job (07:00). This run at 07:30
+ * only matters if that hand-over was lost; the digest is idempotent, so a recipient already sent to is not sent again.
+ * The slot is still the 07:00 one (`DIGEST_HOUR_VN` in jobs/digest.ts).
+ */
+export const DIGEST_CRON = "30 7 * * *";
+
+/** `profileId` absent = every eligible profile (the daily run); present = one profile (first visit to the web feed). */
+export interface FeedJob {
+  profileId?: number;
+  /** ISO time of the slot; absent = the latest 07:00 slot. */
+  slot?: string;
+}
+
+/** Re-sending the same on-demand build is ignored for this long, so a failing build is not retried on every page load. */
+export const FEED_BUILD_THROTTLE_SECONDS = 900;
+
+/**
+ * Queues the build of one profile's feed snapshot for `slot` (first visit with no snapshot yet). Returns `null` when the
+ * same build was queued recently (waiting, running, or inside the throttle window).
+ */
+export async function enqueueFeedBuild(
+  boss: Pick<PgBoss, "send">,
+  profileId: number,
+  slot: Date,
+): Promise<string | null> {
+  return boss.send(QUEUE.feed, { profileId, slot: slot.toISOString() } satisfies FeedJob, {
+    singletonKey: `p${profileId}:${slot.toISOString()}`,
+    singletonSeconds: FEED_BUILD_THROTTLE_SECONDS,
+  });
+}
 
 export interface FetchJob {
   sourceId: number;
@@ -90,6 +126,15 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryLimit: 1,
     retryDelay: 60,
     expireInSeconds: 1200,
+  });
+  await boss.createQueue(QUEUE.feed, {
+    // One feed run at a time (the LLM summaries of two parallel runs would be paid twice). A retry rebuilds only the
+    // profiles that have no `ready` snapshot yet.
+    policy: "stately",
+    retryLimit: 3,
+    retryDelay: 120,
+    retryBackoff: true,
+    expireInSeconds: 1800,
   });
   await boss.createQueue(QUEUE.digest, {
     // One digest run at a time: two parallel runs would send the same position.

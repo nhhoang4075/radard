@@ -9,7 +9,7 @@
  */
 import { createLogger } from "@radard/core";
 import { runMigrations } from "@radard/db";
-import { createBoss, enqueueFetch, ensureQueues } from "./boss.ts";
+import { createBoss, enqueueFeedBuild, enqueueFetch, ensureQueues } from "./boss.ts";
 import { env } from "./env.ts";
 import { seedLibrary } from "./jobs/topics.ts";
 import { startBot } from "./roles/bot.ts";
@@ -23,6 +23,7 @@ import {
   createDeps,
   createDigestDeps,
   createEmbedder,
+  createFeedDeps,
   createKnowledgeDeps,
   createLlm,
   createNotifier,
@@ -57,6 +58,7 @@ async function main(): Promise<void> {
       concurrency: env.fetchConcurrency,
       process: createProcessDeps(deps),
       digest: createDigestDeps(deps),
+      feed: createFeedDeps(deps),
       pages: createPagesDeps(deps),
       knowledge: env.knowledgeExtract ? createKnowledgeDeps(deps) : null,
     });
@@ -87,6 +89,7 @@ async function main(): Promise<void> {
       knowledgeEnabled: env.knowledgeExtract,
       notifier: createNotifier(),
       enqueueFetch: (sourceId) => enqueueFetch(boss, sourceId),
+      enqueueFeedBuild: (profileId, slot) => enqueueFeedBuild(boss, profileId, slot),
       chat: {
         model: createChatModel(deps.db),
         embedder: createEmbedder(deps.db),

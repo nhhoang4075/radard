@@ -2,7 +2,7 @@
  * Daily feed snapshot (decision 10/11/2026, mo-hinh-de-xuat.html: "the web feed is the main source,
  * Telegram is only the notification channel"):
  *
- *    1. At 07:00 VN, ONE snapshot per (profile, slot): `select` runs once with cap K =
+ *    1. At 07:00 VN (queue `feed`, independent of any channel), ONE snapshot per (profile, slot): `select` runs once with cap K =
  *       `feedMaxItems`, per-source cap `feedMaxPerSource`, feed floor; slot reservation, MMR and Gumbel top-k unchanged.
  *    2. The crypto seed is saved to the `feed_snapshots` row RIGHT when the row is created, before selecting; if the process
  *       crashes midway, the next run reselects with exactly that seed. If already `ready`, reuse it, do not rebuild.
@@ -20,6 +20,7 @@ import {
   type Database,
   type FeedItem,
   type FeedSnapshot,
+  feedEligibleProfiles,
   feedItems,
   feedSnapshots,
   profile,
@@ -352,4 +353,51 @@ export async function ensureFeedSnapshot(deps: FeedDeps, slot: Date): Promise<Fe
     notify: notifiedItems(items).length,
   });
   return { snapshot: saved, items, built };
+}
+
+/** Dependencies of the feed job before a profile is attached. */
+export type FeedAllDeps = Omit<FeedDeps, "profileId">;
+
+export interface FeedAllResult {
+  /** Profiles whose snapshot was just built. */
+  built: number[];
+  /** Profiles that already had a `ready` snapshot for the slot. */
+  reused: number[];
+  failed: number[];
+}
+
+/**
+ * Builds the snapshot of `slot` for ONE profile, or for every eligible profile (`feedEligibleProfiles`) when
+ * `profileId` is absent. Independent of any notification channel: a profile with no Telegram still gets its feed.
+ * Idempotent (a `ready` snapshot is reused). One failing profile does not block the others; the error is thrown only after
+ * all are done, so pg-boss re-runs the job and only the missing snapshots are rebuilt.
+ */
+export async function runFeedAll(
+  deps: FeedAllDeps,
+  slot: Date,
+  profileId?: number,
+): Promise<FeedAllResult> {
+  const ids = profileId === undefined ? await feedEligibleProfiles(deps.db) : [profileId];
+  const out: FeedAllResult = { built: [], reused: [], failed: [] };
+  const errors: unknown[] = [];
+  for (const id of ids) {
+    try {
+      const res = await ensureFeedSnapshot({ ...deps, profileId: id }, slot);
+      (res.built ? out.built : out.reused).push(id);
+    } catch (err) {
+      log.error("bản chụp feed lỗi cho một hồ sơ", {
+        profileId: id,
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 300),
+      });
+      out.failed.push(id);
+      errors.push(err);
+    }
+  }
+  log.info("job feed xong", { slot: slot.toISOString(), ...out });
+  if (errors.length > 0) {
+    throw errors.length === 1
+      ? errors[0]
+      : new AggregateError(errors, `${errors.length} hồ sơ dựng feed lỗi`);
+  }
+  return out;
 }

@@ -85,6 +85,15 @@ Chủ dự án yêu cầu "suy nghĩ kỹ và điều chỉnh nếu tốt hơn".
 - **Ràng buộc trọng số.** Mỗi hệ số ≥ ε = 0,02 và tổng = 1 (giữ thang S để sàn, T và MMR còn đúng). Bật IPW với trần 1/p̂ = 20. Lệnh `weights fit` chọn λ (độ neo về bộ cũ) bằng bỏ-một-ngày.
 - **Dùng bộ đã học.** Trọng số mặc định đổi thành R 0,354 / P 0,195 / C 0,154 / A 0,118 / F 0,02 / U 0,159 (λ = 2), dù chưa hơn bộ cũ trên ngày bỏ ra; dữ liệu mới có 47 👍 và khoảng 14 👎. Chủ dự án chọn dùng. Commit 948a253, đã deploy. Bị thay bằng bộ ngày 10/12 ở trên khi L được deploy.
 
+## Feed không phụ thuộc kênh thông báo (30/12/2026)
+
+Thực hiện đúng quyết định 10/11/2026 ("feed web là nguồn chính, Telegram chỉ là kênh thông báo"). Trước đó bản chụp feed chỉ được dựng trong job digest, cho hồ sơ có người nhận Telegram, nên người dùng chỉ có web thấy feed trống.
+
+- **Job `feed` riêng** (hàng đợi `feed_build`, 07:00 VN): dựng bản chụp cho mọi hồ sơ có ít nhất một chủ đề `include` đang bật. Hồ sơ không có chủ đề bị bỏ qua. Mã: `runFeedAll` trong `jobs/feed.ts`, `feedEligibleProfiles` trong `@radard/db`.
+- **Digest chạy sau feed**: worker xếp job digest ngay khi job feed kết thúc (kể cả khi vài hồ sơ lỗi). Digest vẫn có lịch 07:30 làm lưới an toàn; nó idempotent nên không gửi trùng. Digest vẫn tự dựng bản chụp nếu thiếu (chạy tay bằng CLI).
+- **Lần đầu vào web chưa có bản chụp**: `GET /api/feed` xếp việc dựng cho đúng hồ sơ đó (khoá theo hồ sơ và khung giờ, chặn lặp 15 phút) và trả 404 `no_snapshot` kèm `state`: `building`, `no_topics` hoặc `unavailable`. Giao diện cần hỏi lại sau vài giây khi `building`.
+- **Chưa làm**: nút "Nối Telegram", giới hạn tốc độ cho `search`, cột hồ sơ trong `llm_calls`.
+
 ## Các quyết định cũ (ghi lại từ comment trong code, chưa đối chiếu với tài liệu gốc)
 
 | Ngày | Quyết định | Nơi áp dụng |

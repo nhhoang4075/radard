@@ -42,7 +42,7 @@ import {
 import { asc, eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { runDigest, runDigestAll } from "../src/jobs/digest.ts";
-import { ensureFeedSnapshot } from "../src/jobs/feed.ts";
+import { ensureFeedSnapshot, runFeedAll } from "../src/jobs/feed.ts";
 import { recordFeedback } from "../src/jobs/feedback.ts";
 import { backfillLearning, type LearningReplay } from "../src/jobs/learning-backfill.ts";
 import { periodEndingAt, rankPeriod } from "../src/jobs/rank.ts";
@@ -586,6 +586,70 @@ describe("một sàn cho feed và Telegram", () => {
     await pool(20);
     const r2 = await rankPeriod(db, periodEndingAt(SLOT), { profileId: 1 });
     expect(r2.feedFloor).toMatchObject({ source: "percentile", q: 0, value: 0 });
+  });
+});
+
+describe("job feed không phụ thuộc kênh thông báo", () => {
+  async function profileWithTopic(id: number, active = true) {
+    await db.insert(profile).values({ id, promptContext: "y" });
+    await db.insert(profileTopics).values({ profileId: id, topicId: topic, active });
+  }
+
+  test("mọi hồ sơ có chủ đề đang bật đều được dựng bản chụp, kể cả khi không có kênh nào; không tạo digest hay lượt gửi", async () => {
+    const hn = await addSource("HN");
+    for (let i = 0; i < 3; i++) await addEvent(hn);
+    await profileWithTopic(2);
+    expect(await db.select().from(profileChannels)).toHaveLength(0);
+
+    const out = await runFeedAll({ db }, SLOT);
+    expect(out.built.sort()).toEqual([1, 2]);
+    expect(out.failed).toEqual([]);
+    const snaps = await snapshotRows();
+    expect(snaps.map((x) => [x.profileId, x.status])).toEqual([
+      [1, "ready"],
+      [2, "ready"],
+    ]);
+    expect((await itemsOf(snaps[0]?.id ?? 0)).length).toBeGreaterThan(0);
+    expect(await db.select().from(digests)).toHaveLength(0);
+    expect(await db.select().from(deliveries)).toHaveLength(0);
+  });
+
+  test("hồ sơ không có chủ đề, hoặc chỉ có chủ đề đã tắt, bị bỏ qua", async () => {
+    const hn = await addSource("HN");
+    await addEvent(hn);
+    await db.insert(profile).values({ id: 2, promptContext: "không chủ đề" });
+    await profileWithTopic(3, false);
+
+    const out = await runFeedAll({ db }, SLOT);
+    expect([...out.built, ...out.reused]).toEqual([1]);
+    expect((await snapshotRows()).map((x) => x.profileId)).toEqual([1]);
+  });
+
+  test("chạy lại cùng khung giờ dùng lại bản chụp đã có, không dựng lại", async () => {
+    const hn = await addSource("HN");
+    await addEvent(hn);
+    await runFeedAll({ db }, SLOT);
+    const before = await snapshotRows();
+    const again = await runFeedAll({ db }, SLOT);
+    expect(again).toEqual({ built: [], reused: [1], failed: [] });
+    expect((await snapshotRows()).map((x) => [x.id, x.builtAt])).toEqual(
+      before.map((x) => [x.id, x.builtAt]),
+    );
+  });
+
+  test("có profileId thì chỉ dựng cho hồ sơ đó, kể cả khi hồ sơ khác cũng đủ điều kiện", async () => {
+    const hn = await addSource("HN");
+    await addEvent(hn);
+    await profileWithTopic(2);
+    const out = await runFeedAll({ db }, SLOT, 2);
+    expect(out.built).toEqual([2]);
+    expect((await snapshotRows()).map((x) => x.profileId)).toEqual([2]);
+  });
+
+  test("hồ sơ lỗi thì ném lỗi sau khi đã thử xong và không để lại bản chụp dở", async () => {
+    // Profile 999 does not exist: inserting its snapshot row breaks the foreign key, which is a build failure.
+    await expect(runFeedAll({ db }, SLOT, 999)).rejects.toThrow();
+    expect(await snapshotRows()).toHaveLength(0);
   });
 });
 

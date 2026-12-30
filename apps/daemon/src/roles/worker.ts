@@ -4,10 +4,11 @@
 import { createLogger } from "@radard/core";
 import type { PgBoss } from "pg-boss";
 import { purgeOldThreads } from "../agent/threads.ts";
-import { type FetchJob, QUEUE } from "../boss.ts";
+import { type FeedJob, type FetchJob, QUEUE } from "../boss.ts";
 import { env } from "../env.ts";
 import { runBaselines } from "../jobs/baselines.ts";
-import { type DigestJobDeps, runDigestAll } from "../jobs/digest.ts";
+import { type DigestJobDeps, digestSlot, runDigestAll } from "../jobs/digest.ts";
+import { type FeedAllDeps, runFeedAll } from "../jobs/feed.ts";
 import { type FetchDeps, rateLimitDelaySeconds, runFetch } from "../jobs/fetch.ts";
 import { type ExtractionDeps, runExtraction } from "../jobs/knowledge-extract.ts";
 import { fetchPages, type PagesDeps } from "../jobs/pages.ts";
@@ -24,6 +25,7 @@ export async function startWorker(
     concurrency: number;
     process: ProcessDeps | null;
     digest: DigestJobDeps | null;
+    feed: FeedAllDeps;
     pages: PagesDeps;
     /** Null unless KNOWLEDGE_EXTRACT=1. */
     knowledge: ExtractionDeps | null;
@@ -100,6 +102,27 @@ export async function startWorker(
   }
 
   const digestDeps = opts.digest;
+  const feedDeps = opts.feed;
+  await boss.work<FeedJob>(QUEUE.feed, { localConcurrency: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      const slot = job.data.slot ? new Date(job.data.slot) : digestSlot(new Date());
+      if (Number.isNaN(slot.getTime())) throw new Error("job feed có slot không hợp lệ");
+      if (job.data.profileId !== undefined) {
+        // On demand (first visit to the web feed): one profile, no notification.
+        await runFeedAll(feedDeps, slot, job.data.profileId);
+        continue;
+      }
+      try {
+        await runFeedAll(feedDeps, slot);
+      } finally {
+        // The digest only announces feeds that exist, so it follows the feed job; also when some profiles failed (it
+        // retries those itself). Without a bot token there is no digest job and nothing to queue.
+        if (digestDeps) await boss.send(QUEUE.digest, {});
+      }
+    }
+  });
+  log.info("đang nhận job", { queue: QUEUE.feed, summaries: Boolean(feedDeps.llm) });
+
   if (digestDeps) {
     await boss.work(QUEUE.digest, { localConcurrency: 1 }, async () => {
       await runDigestAll(digestDeps);

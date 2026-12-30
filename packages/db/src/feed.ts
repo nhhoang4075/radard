@@ -10,11 +10,42 @@ import type { Database } from "./client.ts";
 import { documents, sources } from "./schema/collected.ts";
 import { deliveries, feedback } from "./schema/delivery.ts";
 import { feedImpressions, feedItems, feedSnapshots } from "./schema/feed.ts";
-import { topics } from "./schema/profile.ts";
+import { profile, profileTopics, topics } from "./schema/profile.ts";
 import { eventSummaries } from "./schema/summaries.ts";
 
 export type FeedSnapshot = typeof feedSnapshots.$inferSelect;
 export type FeedItem = typeof feedItems.$inferSelect;
+
+/**
+ * Profiles that get a daily feed snapshot: those with at least one enabled "include" topic. A feed does not depend on any
+ * notification channel (decision 10/11/2026: the web feed is the main product, Telegram only notifies). A profile with no
+ * topic has nothing to rank, so it is skipped until it picks one. Stable order by id.
+ */
+export async function feedEligibleProfiles(db: Database): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({ id: profile.id })
+    .from(profile)
+    .innerJoin(profileTopics, eq(profileTopics.profileId, profile.id))
+    .where(and(eq(profileTopics.active, true), eq(profileTopics.kind, "include")))
+    .orderBy(asc(profile.id));
+  return rows.map((r) => r.id);
+}
+
+/** Whether this one profile is eligible for a feed (same rule as `feedEligibleProfiles`). */
+export async function isFeedEligible(db: Database, profileId: number): Promise<boolean> {
+  const [row] = await db
+    .select({ id: profileTopics.id })
+    .from(profileTopics)
+    .where(
+      and(
+        eq(profileTopics.profileId, profileId),
+        eq(profileTopics.active, true),
+        eq(profileTopics.kind, "include"),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
 
 /** The latest `ready` snapshot of the profile (or of the exact `periodEnd` window), `null` if none. */
 export async function latestFeedSnapshot(

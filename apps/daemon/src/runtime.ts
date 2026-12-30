@@ -28,6 +28,7 @@ import {
 import { createDatabase, type Database, dbUsageSink, EMBED_DIMENSIONS } from "@radard/db";
 import { env } from "./env.ts";
 import type { DigestJobDeps } from "./jobs/digest.ts";
+import type { FeedAllDeps } from "./jobs/feed.ts";
 import type { FetchDeps } from "./jobs/fetch.ts";
 import type { ExtractionDeps } from "./jobs/knowledge-extract.ts";
 import type { PagesDeps } from "./jobs/pages.ts";
@@ -153,6 +154,17 @@ export function createNotifier(): Notifier | null {
  * runs once for each enabled recipient of the channel, each with their own profile. Without an LLM it sends the
  * digest without summaries; without a decision model the topic gate uses the rule R ≥ gateR.
  */
+/** Feed snapshot deps: models and HTTP only. Needs no bot token or notifier, so the feed works without Telegram. */
+export function createFeedDeps(base: FetchDeps): FeedAllDeps {
+  return {
+    db: base.db,
+    http: base.http,
+    llm: createLlm(base.db),
+    tasteLlm: createTasteLlm(base.db),
+    decider: createDecider(base.db),
+  };
+}
+
 export function createDigestDeps(base: FetchDeps): DigestJobDeps | null {
   const notifier = createNotifier();
   if (!notifier) return null;

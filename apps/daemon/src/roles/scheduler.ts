@@ -11,6 +11,7 @@ import {
   BASELINES_CRON,
   CHAT_PURGE_CRON,
   DIGEST_CRON,
+  FEED_CRON,
   type FetchJob,
   PAGES_CRON,
   PROCESS_CRON,
@@ -95,6 +96,7 @@ export async function startScheduler(boss: PgBoss, db: Database): Promise<() => 
     {},
     { key: "repo_stats", singletonKey: "repo_stats", tz: VN_TZ },
   );
+  await boss.schedule(QUEUE.feed, FEED_CRON, {}, { key: "feed", singletonKey: "feed", tz: VN_TZ });
   await boss.schedule(
     QUEUE.digest,
     DIGEST_CRON,
