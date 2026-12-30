@@ -416,6 +416,19 @@ describe("stream", () => {
   });
 });
 
+/** The cost row and the stored answer are written just after the stream closes: wait for them before the next step. */
+async function settled(calls: number): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    const [row] = await db.execute<{ n: number }>(sql`select count(*)::int as n from llm_calls`);
+    const [msg] = await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from chat_messages where role = 'assistant'`,
+    );
+    if ((row?.n ?? 0) >= calls && (msg?.n ?? 0) >= calls) return;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error("the stream's cost row and answer were not stored in time");
+}
+
 describe("hạn mức theo người dùng", () => {
   test("thành viên chat được, trong ngân sách riêng nhỏ hơn của chủ", async () => {
     const { app, model } = chatApp([{ text: ["ok"] }], {
@@ -423,12 +436,14 @@ describe("hạn mức theo người dùng", () => {
       memberDailyBudgetUsd: 0.001,
     });
     await chunks(await post(app, hGuest, ask("một")));
+    await settled(1);
     const res = await post(app, hGuest, ask("hai"));
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ error: "budget_exceeded", limitUsd: 0.001 });
     expect(model.doStreamCalls).toHaveLength(1);
     // The owner has a separate, larger budget and is not affected by the member's spend.
-    expect((await post(app, hOwner, ask("ba"))).status).toBe(200);
+    await chunks(await post(app, hOwner, ask("ba")));
+    await settled(2);
     const usage = await app.request("/api/chat/usage", { headers: hGuest });
     expect(await usage.json()).toMatchObject({ limitUsd: 0.001 });
   });
@@ -436,6 +451,7 @@ describe("hạn mức theo người dùng", () => {
   test("chi phí được ghi theo hồ sơ của người hỏi", async () => {
     const { app } = chatApp([{ text: ["ok"] }]);
     await chunks(await post(app, hGuest, ask("một")));
+    await settled(1);
     const rows = await db.execute<{ n: number }>(
       sql`select count(*)::int as n from llm_calls where profile_id is not null`,
     );
@@ -449,6 +465,7 @@ describe("hạn mức theo người dùng", () => {
   test("trần chung của mọi hồ sơ: chạm trần thì không ai mở được lượt mới", async () => {
     const { app, model } = chatApp([{ text: ["ok"] }], { userDailyBudgetUsd: 0.001 });
     await chunks(await post(app, hOwner, ask("một")));
+    await settled(1);
     const res = await post(app, hGuest, ask("hai"));
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ error: "budget_exceeded", scope: "all" });

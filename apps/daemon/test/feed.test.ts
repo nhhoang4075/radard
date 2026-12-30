@@ -881,5 +881,6 @@ describe("migration 0026 trên dữ liệu có sẵn", () => {
       await admin.execute(sql.raw(`drop database if exists ${name}`));
       await admin.$bun.close();
     }
-  });
+    // Builds a fresh database and replays every migration, which outgrows the 5 s default as migrations accumulate.
+  }, 30_000);
 });
