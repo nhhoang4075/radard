@@ -39,9 +39,6 @@
 .auth-note b {
   color: var(--rd-color-text);
 }
-.auth-card > a {
-  text-align: center;
-}
 .auth-card > .rd-btn,
 .auth-form > .rd-btn {
   justify-content: center;

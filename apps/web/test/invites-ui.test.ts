@@ -12,6 +12,7 @@ import type { Invite } from "../src/features/users/types.ts";
 import { UsersError } from "../src/features/users/users-client.ts";
 import {
   actionsOf,
+  dateOf,
   spendText,
   statusOf,
   usersErrorText,
@@ -107,6 +108,14 @@ describe("trang người dùng", () => {
       reset: false,
       revoke: false,
     });
+  });
+
+  test("cột ngày: ngày vào, nếu chưa thì ngày mời kèm hạn liên kết", () => {
+    const joined = dateOf(invite({ status: "used", usedAt: "2026-12-29T08:30:00.000Z" }));
+    expect(joined).toEqual({ main: "Vào 15:30 · 29/12", sub: null });
+    const waiting = dateOf(invite({ linkExpiresAt: "2027-01-03T03:10:00.000Z" }));
+    expect(waiting.sub).toBe("Liên kết hết hạn 10:10 · 03/01");
+    expect(dateOf(invite({ status: "expired" })).sub).toBeNull();
   });
 
   test("mã lỗi ra câu tiếng Việt", () => {

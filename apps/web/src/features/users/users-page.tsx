@@ -1,13 +1,14 @@
 /** "Người dùng" (owners only): invites with their status and spend; create, renew or revoke a link. */
+import * as Popover from "@radix-ui/react-popover";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserPlus } from "lucide-react";
+import { Ellipsis, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { strings } from "../../lib/strings.vi.ts";
-import { Badge, Button, Skeleton, State, useToast } from "../../ui/index.ts";
+import { Badge, Button, IconButton, Skeleton, State, useToast } from "../../ui/index.ts";
 import type { Invite, ResetLink, Role } from "./types.ts";
 import { UsersError, usersClient } from "./users-client.ts";
 import { InviteDialog, LinkDialog, ResetDialog, RevokeDialog } from "./users-dialogs.tsx";
-import { actionsOf, datesText, spendText, statusOf, usersErrorText } from "./users-view.ts";
+import { actionsOf, dateOf, spendText, statusOf, usersErrorText } from "./users-view.ts";
 import "./users.css";
 
 const t = strings.users;
@@ -21,46 +22,106 @@ export type UsersDialog =
   | { kind: "revoke"; invite: Invite }
   | null;
 
-function Row({
-  invite,
-  onNewLink,
-  onReset,
-  onRevoke,
-}: {
-  invite: Invite;
-  onNewLink(): void;
-  onReset(): void;
-  onRevoke(): void;
-}) {
-  const [status, text] = statusOf(invite);
+type Actions = { onNewLink(): void; onReset(): void; onRevoke(): void };
+
+/** The "…" menu of a row; the destructive item is last, under a line. */
+function RowMenu({ invite, onNewLink, onReset, onRevoke }: { invite: Invite } & Actions) {
+  const [open, setOpen] = useState(false);
   const can = actionsOf(invite);
+  if (!can.newLink && !can.reset && !can.revoke) return null;
+  const item = (label: string, act: () => void, danger = false) => (
+    <button
+      type="button"
+      data-danger={danger ? "" : undefined}
+      onClick={() => {
+        setOpen(false);
+        act();
+      }}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <IconButton quiet label={t.actionsFor(invite.email)}>
+          <Ellipsis aria-hidden />
+        </IconButton>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="usr-menu" align="end" sideOffset={4}>
+          {can.newLink ? item(t.newLink, onNewLink) : null}
+          {can.reset ? item(t.reset, onReset) : null}
+          {can.revoke ? <hr /> : null}
+          {can.revoke ? item(t.revoke, onRevoke, true) : null}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+function Row({ invite, ...actions }: { invite: Invite } & Actions) {
+  const [status, text] = statusOf(invite);
+  const date = dateOf(invite);
   return (
     <tr>
-      <th scope="row">{invite.email}</th>
-      <td>{t.roles[invite.role]}</td>
-      <td>
+      <th scope="row" className="usr-who">
+        <span className="usr-email" title={invite.email}>
+          {invite.email}
+        </span>
+        <span className="usr-tag">{t.roles[invite.role]}</span>
+      </th>
+      <td className="usr-state">
         <Badge status={status}>{text}</Badge>
       </td>
-      <td className="usr-num">{spendText(invite)}</td>
-      <td>{datesText(invite)}</td>
-      <td>
-        {can.newLink ? (
-          <Button variant="ghost" size="sm" onClick={onNewLink}>
-            {t.newLink}
-          </Button>
-        ) : null}
-        {can.reset ? (
-          <Button variant="ghost" size="sm" onClick={onReset}>
-            {t.reset}
-          </Button>
-        ) : null}
-        {can.revoke ? (
-          <Button variant="ghost" size="sm" onClick={onRevoke}>
-            {t.revoke}
-          </Button>
-        ) : null}
+      <td className="usr-num" data-label={t.columns.spend}>
+        {spendText(invite)}
+      </td>
+      <td className="usr-date">
+        {date.main}
+        {date.sub ? <small>{date.sub}</small> : null}
+      </td>
+      <td className="usr-act">
+        <RowMenu invite={invite} {...actions} />
       </td>
     </tr>
+  );
+}
+
+function Table({
+  invites,
+  actionsFor,
+}: {
+  invites: Invite[];
+  actionsFor(invite: Invite): Actions;
+}) {
+  return (
+    <div className="usr-box">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t.columns.user}</th>
+            <th scope="col" className="usr-state">
+              {t.columns.status}
+            </th>
+            <th scope="col" className="usr-num">
+              {t.columns.spend}
+            </th>
+            <th scope="col" className="usr-date">
+              {t.columns.date}
+            </th>
+            <th scope="col" className="usr-act">
+              <span className="usr-hidden">{t.columns.actions}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {invites.map((i) => (
+            <Row key={i.id} invite={i} {...actionsFor(i)} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -123,54 +184,44 @@ export function UsersPage({ initialDialog = null }: { initialDialog?: UsersDialo
   return (
     <div className="usr-page">
       <div className="usr-bar">
+        <span>{q.data ? t.count(q.data.invites.length) : null}</span>
         <Button icon={<UserPlus aria-hidden />} onClick={() => show({ kind: "invite" })}>
           {t.invite}
         </Button>
       </div>
       {q.isPending ? (
-        <div role="status" aria-label={t.loading}>
-          <Skeleton height="180px" />
+        <div className="usr-box usr-wait" role="status" aria-label={t.loading}>
+          {["a", "b", "c", "d"].map((k) => (
+            <Skeleton key={k} height="20px" />
+          ))}
         </div>
       ) : null}
       {q.isError ? (
-        <State>
-          {t.loadError}
-          <div>
-            <Button variant="secondary" size="sm" onClick={() => void q.refetch()}>
-              {t.retry}
-            </Button>
-          </div>
-        </State>
-      ) : null}
-      {q.data && q.data.invites.length === 0 ? <State>{t.empty}</State> : null}
-      {q.data && q.data.invites.length > 0 ? (
-        <div className="usr-table">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t.columns.email}</th>
-                <th scope="col">{t.columns.role}</th>
-                <th scope="col">{t.columns.status}</th>
-                <th scope="col" className="usr-num">
-                  {t.columns.spend}
-                </th>
-                <th scope="col">{t.columns.dates}</th>
-                <th scope="col">{t.columns.actions}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.invites.map((i) => (
-                <Row
-                  key={i.id}
-                  invite={i}
-                  onNewLink={() => void newLink(i)}
-                  onReset={() => show({ kind: "reset", invite: i })}
-                  onRevoke={() => show({ kind: "revoke", invite: i })}
-                />
-              ))}
-            </tbody>
-          </table>
+        <div className="usr-box">
+          <State>
+            {t.loadError}
+            <div>
+              <Button variant="secondary" size="sm" onClick={() => void q.refetch()}>
+                {t.retry}
+              </Button>
+            </div>
+          </State>
         </div>
+      ) : null}
+      {q.data && q.data.invites.length === 0 ? (
+        <div className="usr-box">
+          <State>{t.empty}</State>
+        </div>
+      ) : null}
+      {q.data && q.data.invites.length > 0 ? (
+        <Table
+          invites={q.data.invites}
+          actionsFor={(i) => ({
+            onNewLink: () => void newLink(i),
+            onReset: () => show({ kind: "reset", invite: i }),
+            onRevoke: () => show({ kind: "revoke", invite: i }),
+          })}
+        />
       ) : null}
       {dialog?.kind === "invite" ? (
         <InviteDialog busy={busy} error={error} onCreate={create} onClose={() => show(null)} />

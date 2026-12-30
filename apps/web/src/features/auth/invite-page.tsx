@@ -76,7 +76,11 @@ function InviteForm({
         onChange={(e) => setPassword(e.target.value)}
       />
       {error ? <AuthError>{error}</AuthError> : null}
-      {error === t.errors.account_exists ? <a href="/login">{t.toLogin}</a> : null}
+      {error === t.errors.account_exists ? (
+        <Button variant="secondary" onClick={() => authGateway().toLogin()}>
+          {strings.login.signIn}
+        </Button>
+      ) : null}
       <Button type="submit" disabled={busy}>
         {busy ? t.sending : t.submit}
       </Button>
@@ -110,7 +114,9 @@ export function InvitePage({ token, initial }: { token: string; initial?: Invite
           <br />
           {t.invalidHint}
         </p>
-        <a href="/login">{t.toLogin}</a>
+        <Button variant="secondary" onClick={() => authGateway().toLogin()}>
+          {strings.login.signIn}
+        </Button>
       </AuthShell>
     ) : (
       <AuthShell>

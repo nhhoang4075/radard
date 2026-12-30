@@ -22,10 +22,15 @@ export const spendText = (i: Invite): string =>
         maximumFractionDigits: 2,
       });
 
-export const datesText = (i: Invite): string =>
-  i.usedAt
-    ? t.invitedAndJoined(formatDateTime(i.createdAt), formatDateTime(i.usedAt))
-    : t.invited(formatDateTime(i.createdAt));
+/** The date column: when they joined, else when they were invited; a waiting link also says when it ends. */
+export const dateOf = (i: Invite): { main: string; sub: string | null } => {
+  if (i.usedAt) return { main: t.joined(formatDateTime(i.usedAt)), sub: null };
+  const waiting = i.status === "pending" && i.linkExpiresAt;
+  return {
+    main: t.invited(formatDateTime(i.createdAt)),
+    sub: waiting ? t.linkUntil(formatDateTime(waiting)) : null,
+  };
+};
 
 /**
  * An owner who has joined has no action. A joined member can only have the password reset or be revoked; an invite not
