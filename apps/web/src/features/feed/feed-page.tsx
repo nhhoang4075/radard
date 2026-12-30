@@ -196,7 +196,7 @@ export function FeedPage({
       {fullyLoaded && all.length > 0 ? <EndOfFeed date={date} count={visible.length} /> : null}
       <ShellPanel>
         {ask.current ? (
-          <AskPanel ask={ask.current} onClose={closeAsk} />
+          <AskPanel key={ask.current.nonce} ask={ask.current} onClose={closeAsk} />
         ) : (
           /* Remount per event so no DOM of the previously opened event can survive. */
           <EventDetailPanel

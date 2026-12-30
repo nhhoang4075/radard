@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Maximize2, X } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import { queryKeys } from "../../lib/query-keys.ts";
 import { strings } from "../../lib/strings.vi.ts";
-import { IconButton } from "../../ui/index.ts";
+import { IconButton, Tooltip } from "../../ui/index.ts";
 import { chatApi } from "../chat/chat-client.ts";
 import { ChatSession } from "../chat/chat-session.tsx";
 import "../chat/chat.css";
-import type { AskState } from "./ask-state.ts";
+import { type AskState, chatPageSearch } from "./ask-state.ts";
 
 /**
  * The chat docked in the right column of the Điểm tin page, in place of the item detail. It reuses `ChatSession`
@@ -23,8 +24,8 @@ export function AskPanel({
 }) {
   const t = strings.feed.ask;
   const usage = useQuery({ queryKey: queryKeys.chatUsage, queryFn: chatApi.usage, retry: false });
-  // Not in the URL: the page owns `?item=` / `?date=`; the thread id is only needed by the session itself.
-  const [, setThreadId] = useState<string | null>(null);
+  // Not in the URL: the page owns `?item=` / `?date=`. The thread id (known after the first answer) feeds the "open in full page" link.
+  const [threadId, setThreadId] = useState<string | null>(null);
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape" && !e.defaultPrevented && !e.nativeEvent.isComposing) onClose();
   };
@@ -35,9 +36,21 @@ export function AskPanel({
           <span className="rd-label">{t.title}</span>
           <p title={ask.title}>{t.about(ask.title)}</p>
         </div>
-        <IconButton label={t.close} onClick={onClose}>
-          <X aria-hidden />
-        </IconButton>
+        <div className="fd-ask-actions">
+          <Tooltip text={t.openFull}>
+            <Link
+              to="/chat"
+              search={chatPageSearch(threadId, ask.question)}
+              className="rd-icon-btn"
+              aria-label={t.openFull}
+            >
+              <Maximize2 aria-hidden />
+            </Link>
+          </Tooltip>
+          <IconButton label={t.close} onClick={onClose}>
+            <X aria-hidden />
+          </IconButton>
+        </div>
       </header>
       <div className="fd-ask-body">
         <ChatSession

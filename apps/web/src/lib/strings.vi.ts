@@ -155,6 +155,7 @@ export const strings = {
     ask: {
       title: "Hỏi Sonar",
       close: "Đóng hội thoại",
+      openFull: "Mở trong trang chat",
       about: (title: string) => `Về: ${title}`,
     },
     // Labels of the dev-only demo page /_design/feed-states.

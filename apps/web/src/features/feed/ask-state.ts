@@ -14,3 +14,14 @@ export function askReducer(state: AskState, action: AskAction): AskState {
   const nonce = state.nonce + 1;
   return { nonce, current: { ...action.request, nonce } };
 }
+
+/**
+ * Search params of the full chat page for the docked conversation: the saved thread once the server has created it,
+ * otherwise the drafted question (as before the dock existed), so the link is never dead.
+ */
+export function chatPageSearch(
+  threadId: string | null,
+  question: string,
+): { thread: string } | { ask: string } {
+  return threadId ? { thread: threadId } : { ask: question.slice(0, 400) };
+}

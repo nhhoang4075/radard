@@ -518,3 +518,11 @@
   overflow: auto;
   background: var(--rd-color-surface-panel);
 }
+.fd-ask-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+a.rd-icon-btn {
+  text-decoration: none;
+}

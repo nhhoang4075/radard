@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { type AskAction, askReducer, initialAsk } from "../src/features/feed/ask-state.ts";
+import {
+  type AskAction,
+  askReducer,
+  chatPageSearch,
+  initialAsk,
+} from "../src/features/feed/ask-state.ts";
 
 const open = (eventId: number): AskAction => ({
   type: "open",
@@ -37,5 +42,18 @@ describe("askReducer (chat docked beside the list)", () => {
     const a = askReducer(initialAsk, open(1));
     // Item selection lives in the URL (`?item=`), never reaches this reducer; state stays identical.
     expect(a.current?.nonce).toBe(1);
+  });
+});
+
+describe("chatPageSearch (open in the full chat page)", () => {
+  test("opens the same thread once it has an id", () => {
+    expect(chatPageSearch("th-1", "Câu hỏi")).toEqual({ thread: "th-1" });
+  });
+  test("without a thread id yet it falls back to the drafted question", () => {
+    expect(chatPageSearch(null, "Câu hỏi")).toEqual({ ask: "Câu hỏi" });
+  });
+  test("the fallback question respects the 400 character limit of /chat", () => {
+    const r = chatPageSearch(null, "a".repeat(500));
+    expect("ask" in r && r.ask.length).toBe(400);
   });
 });
