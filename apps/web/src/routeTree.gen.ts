@@ -19,6 +19,7 @@ import { Route as AppEngineRouteImport } from './routes/_app/engine'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as AppSourcesRouteImport } from './routes/_app/sources'
+import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as DesignIndexRouteImport } from './routes/[_]design/index'
 import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboard'
@@ -30,6 +31,8 @@ import { Route as DesignMapRouteImport } from './routes/[_]design/map'
 import { Route as DesignProfileRouteImport } from './routes/[_]design/profile'
 import { Route as DesignSearchRouteImport } from './routes/[_]design/search'
 import { Route as DesignSourcesRouteImport } from './routes/[_]design/sources'
+import { Route as DesignUsersRouteImport } from './routes/[_]design/users'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AppEntitiesIndexRouteImport } from './routes/_app/entities.index'
 import { Route as AppEntitiesRefRouteImport } from './routes/_app/entities.$ref'
 
@@ -80,6 +83,11 @@ const AppSearchRoute = AppSearchRouteImport.update({
 const AppSourcesRoute = AppSourcesRouteImport.update({
   id: '/sources',
   path: '/sources',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsersRoute = AppUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AppRoute,
 } as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
@@ -137,6 +145,16 @@ const DesignSourcesRoute = DesignSourcesRouteImport.update({
   path: '/sources',
   getParentRoute: () => DesignRoute,
 } as any)
+const DesignUsersRoute = DesignUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => DesignRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppEntitiesIndexRoute = AppEntitiesIndexRouteImport.update({
   id: '/entities/',
   path: '/entities/',
@@ -158,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
   '/sources': typeof AppSourcesRoute
+  '/users': typeof AppUsersRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/engine': typeof DesignEngineRoute
@@ -168,6 +187,8 @@ export interface FileRoutesByFullPath {
   '/_design/profile': typeof DesignProfileRoute
   '/_design/search': typeof DesignSearchRoute
   '/_design/sources': typeof DesignSourcesRoute
+  '/_design/users': typeof DesignUsersRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/_design/': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
   '/entities/': typeof AppEntitiesIndexRoute
@@ -180,6 +201,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
   '/sources': typeof AppSourcesRoute
+  '/users': typeof AppUsersRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/engine': typeof DesignEngineRoute
@@ -190,6 +212,8 @@ export interface FileRoutesByTo {
   '/_design/profile': typeof DesignProfileRoute
   '/_design/search': typeof DesignSearchRoute
   '/_design/sources': typeof DesignSourcesRoute
+  '/_design/users': typeof DesignUsersRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/_design': typeof DesignIndexRoute
   '/entities/$ref': typeof AppEntitiesRefRoute
@@ -206,6 +230,7 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/search': typeof AppSearchRoute
   '/_app/sources': typeof AppSourcesRoute
+  '/_app/users': typeof AppUsersRoute
   '/_design/chat': typeof DesignChatRoute
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/engine': typeof DesignEngineRoute
@@ -216,6 +241,8 @@ export interface FileRoutesById {
   '/_design/profile': typeof DesignProfileRoute
   '/_design/search': typeof DesignSearchRoute
   '/_design/sources': typeof DesignSourcesRoute
+  '/_design/users': typeof DesignUsersRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_design/': typeof DesignIndexRoute
   '/_app/entities/$ref': typeof AppEntitiesRefRoute
@@ -233,6 +260,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/search'
     | '/sources'
+    | '/users'
     | '/_design/chat'
     | '/_design/dashboard'
     | '/_design/engine'
@@ -243,6 +271,8 @@ export interface FileRouteTypes {
     | '/_design/profile'
     | '/_design/search'
     | '/_design/sources'
+    | '/_design/users'
+    | '/invite/$token'
     | '/_design/'
     | '/entities/$ref'
     | '/entities/'
@@ -255,6 +285,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/search'
     | '/sources'
+    | '/users'
     | '/_design/chat'
     | '/_design/dashboard'
     | '/_design/engine'
@@ -265,6 +296,8 @@ export interface FileRouteTypes {
     | '/_design/profile'
     | '/_design/search'
     | '/_design/sources'
+    | '/_design/users'
+    | '/invite/$token'
     | '/'
     | '/_design'
     | '/entities/$ref'
@@ -280,6 +313,7 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/search'
     | '/_app/sources'
+    | '/_app/users'
     | '/_design/chat'
     | '/_design/dashboard'
     | '/_design/engine'
@@ -290,6 +324,8 @@ export interface FileRouteTypes {
     | '/_design/profile'
     | '/_design/search'
     | '/_design/sources'
+    | '/_design/users'
+    | '/invite/$token'
     | '/_app/'
     | '/_design/'
     | '/_app/entities/$ref'
@@ -300,6 +336,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DesignRoute: typeof DesignRouteWithChildren
   LoginRoute: typeof LoginRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -372,6 +409,13 @@ declare module '@tanstack/react-router' {
       path: '/sources'
       fullPath: '/sources'
       preLoaderRoute: typeof AppSourcesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/users': {
+      id: '/_app/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRoute
     }
     '/_design/': {
@@ -451,6 +495,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignSourcesRouteImport
       parentRoute: typeof DesignRoute
     }
+    '/_design/users': {
+      id: '/_design/users'
+      path: '/users'
+      fullPath: '/_design/users'
+      preLoaderRoute: typeof DesignUsersRouteImport
+      parentRoute: typeof DesignRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/entities/': {
       id: '/_app/entities/'
       path: '/entities'
@@ -475,6 +533,7 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppSearchRoute: typeof AppSearchRoute
   AppSourcesRoute: typeof AppSourcesRoute
+  AppUsersRoute: typeof AppUsersRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEntitiesRefRoute: typeof AppEntitiesRefRoute
   AppEntitiesIndexRoute: typeof AppEntitiesIndexRoute
@@ -487,6 +546,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppSearchRoute: AppSearchRoute,
   AppSourcesRoute: AppSourcesRoute,
+  AppUsersRoute: AppUsersRoute,
   AppIndexRoute: AppIndexRoute,
   AppEntitiesRefRoute: AppEntitiesRefRoute,
   AppEntitiesIndexRoute: AppEntitiesIndexRoute,
@@ -505,6 +565,7 @@ interface DesignRouteChildren {
   DesignProfileRoute: typeof DesignProfileRoute
   DesignSearchRoute: typeof DesignSearchRoute
   DesignSourcesRoute: typeof DesignSourcesRoute
+  DesignUsersRoute: typeof DesignUsersRoute
   DesignIndexRoute: typeof DesignIndexRoute
 }
 
@@ -519,6 +580,7 @@ const DesignRouteChildren: DesignRouteChildren = {
   DesignProfileRoute: DesignProfileRoute,
   DesignSearchRoute: DesignSearchRoute,
   DesignSourcesRoute: DesignSourcesRoute,
+  DesignUsersRoute: DesignUsersRoute,
   DesignIndexRoute: DesignIndexRoute,
 }
 
@@ -529,6 +591,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DesignRoute: DesignRouteWithChildren,
   LoginRoute: LoginRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -7,11 +7,21 @@ import {
   Search,
   Shapes,
   UserRound,
+  Users,
 } from "lucide-react";
 import type { ComponentType } from "react";
 
 export type NavItem = {
-  id: "feed" | "chat" | "entities" | "search" | "profile" | "sources" | "dashboard" | "engine";
+  id:
+    | "feed"
+    | "chat"
+    | "entities"
+    | "search"
+    | "profile"
+    | "sources"
+    | "dashboard"
+    | "engine"
+    | "users";
   to:
     | "/"
     | "/chat"
@@ -21,6 +31,7 @@ export type NavItem = {
     | "/sources"
     | "/engine"
     | "/dashboard"
+    | "/users"
     | null; // null = no page yet
   Icon: ComponentType<{ "aria-hidden"?: boolean }>;
   group: "main" | "owner";
@@ -37,4 +48,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "dashboard", to: "/dashboard", Icon: ChartLine, group: "owner", ownerOnly: true },
   { id: "sources", to: "/sources", Icon: Rss, group: "owner", ownerOnly: true },
   { id: "engine", to: "/engine", Icon: GitBranch, group: "owner", ownerOnly: true },
+  { id: "users", to: "/users", Icon: Users, group: "owner", ownerOnly: true },
 ];

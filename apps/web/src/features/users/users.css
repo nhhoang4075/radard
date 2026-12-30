@@ -1,0 +1,95 @@
+/* Users page: the same page and table shape as the sources page. */
+.usr-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 18px 22px 28px;
+}
+.usr-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.usr-table {
+  overflow-x: auto;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+}
+.usr-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.usr-table th,
+.usr-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rd-color-hairline);
+  text-align: left;
+  white-space: nowrap;
+}
+.usr-table tr:last-child > * {
+  border-bottom: 0;
+}
+.usr-table thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rd-color-text-subtle);
+}
+.usr-table tbody th {
+  font-weight: 500;
+}
+.usr-table .usr-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.usr-overlay {
+  z-index: var(--rd-z-overlay);
+  position: fixed;
+  inset: 0;
+  background: var(--rd-color-scrim);
+}
+.usr-dialog {
+  z-index: var(--rd-z-overlay);
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  gap: 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+  background: var(--rd-color-surface-panel);
+}
+.usr-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.usr-dialog p {
+  margin: 0;
+}
+.usr-dialog form {
+  display: grid;
+  gap: 10px;
+}
+.usr-role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.usr-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.usr-muted {
+  font-size: 13px;
+  color: var(--rd-color-text-muted);
+}
+.usr-error {
+  font-size: 13.5px;
+  color: var(--rd-color-danger);
+}

@@ -17,6 +17,7 @@ const SECTIONS = [
   "sources",
   "engine",
   "dashboard",
+  "users",
 ] as const;
 
 // Signed-in frame: app shell + sidebar footer (name, sign out). Child pages render inside <Outlet/>.
