@@ -267,6 +267,13 @@
       "when": 1798665868081,
       "tag": "0037_whole_arachne",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798668097303,
+      "tag": "0038_small_captain_universe",
+      "breakpoints": true
     }
   ]
 }

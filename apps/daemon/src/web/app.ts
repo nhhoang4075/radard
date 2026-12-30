@@ -25,6 +25,7 @@ import type { Auth } from "./auth.ts";
 import type { SocialProviderId } from "./auth-config.ts";
 import { originGuard } from "./middleware/origin.ts";
 import { type SessionEnv, sessionMiddleware } from "./middleware/session.ts";
+import { adminInvitesRoute } from "./routes/admin-invites.ts";
 import { type ChatConfig, chatRoute } from "./routes/chat.ts";
 import { engineRoute } from "./routes/engine.ts";
 import { entitiesRoute } from "./routes/entities.ts";
@@ -32,6 +33,7 @@ import { eventsRoute } from "./routes/events.ts";
 import { type EnqueueFeedBuild, feedRoute } from "./routes/feed.ts";
 import { feedbackRoute } from "./routes/feedback.ts";
 import { impressionsRoute } from "./routes/impressions.ts";
+import { inviteRoute } from "./routes/invite.ts";
 import { meRoute } from "./routes/me.ts";
 import { profileRoute } from "./routes/profile.ts";
 import { searchRoute } from "./routes/search.ts";
@@ -60,6 +62,8 @@ export interface WebOptions {
   search?: { dailyLimit?: number; burstPerMinute?: number };
   /** Ceiling of user-triggered model spend per day, all profiles together. */
   userDailyBudgetUsd?: number;
+  /** Hours an invite link stays valid (default 168). */
+  inviteTtlHours?: number;
   /** Embedder and decision model of the Profile page; without them, suggestions return 503. */
   embedder?: EmbeddingProvider | null;
   decider?: DecisionProvider | null;
@@ -174,6 +178,8 @@ export function buildApi(deps: {
   search?: { dailyLimit?: number; burstPerMinute?: number };
   /** Ceiling of user-triggered model spend per day, all profiles together. */
   userDailyBudgetUsd?: number;
+  /** Hours an invite link stays valid (default 168). */
+  inviteTtlHours?: number;
   knowledgeEnabled?: boolean;
   enqueueFetch?: EnqueueFetch;
   enqueueFeedBuild?: EnqueueFeedBuild;
@@ -186,6 +192,11 @@ export function buildApi(deps: {
       .get("/providers", (c) => c.json({ providers: deps.providers }))
       // CSRF: an unknown Origin on POST/PUT… returns 403 (even without a session).
       .use("*", originGuard(deps.auth.options.baseURL ?? ""))
+      // Public: the invite link is the credential (see routes/invite.ts). Everything after this line needs a session.
+      .route(
+        "/invite",
+        inviteRoute({ db: deps.db, auth: deps.auth, ...(deps.now ? { now: deps.now } : {}) }),
+      )
       .use("*", sessionMiddleware(deps))
       .route("/me", meRoute)
       .route(
@@ -227,6 +238,15 @@ export function buildApi(deps: {
           ...(deps.search?.burstPerMinute !== undefined
             ? { burstPerMinute: deps.search.burstPerMinute }
             : {}),
+          ...(deps.now ? { now: deps.now } : {}),
+        }),
+      )
+      .route(
+        "/admin/invites",
+        adminInvitesRoute({
+          db: deps.db,
+          baseUrl: (deps.auth.options.baseURL ?? "").replace(/\/+$/, ""),
+          ...(deps.inviteTtlHours === undefined ? {} : { ttlHours: deps.inviteTtlHours }),
           ...(deps.now ? { now: deps.now } : {}),
         }),
       )
@@ -353,6 +373,7 @@ export function createWebApp(opts: WebOptions) {
           : {}),
         ...(opts.forMeDailyLimit === undefined ? {} : { forMeDailyLimit: opts.forMeDailyLimit }),
         ...(opts.search ? { search: opts.search } : {}),
+        ...(opts.inviteTtlHours === undefined ? {} : { inviteTtlHours: opts.inviteTtlHours }),
         ...(opts.userDailyBudgetUsd === undefined
           ? {}
           : { userDailyBudgetUsd: opts.userDailyBudgetUsd }),

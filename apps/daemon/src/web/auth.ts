@@ -32,6 +32,11 @@ import { PROFILE_LOCK_KEY } from "./profile-lock.ts";
 
 const log = createLogger("web:auth");
 
+/** Shortest password accepted when an invitee sets one (`routes/invite.ts` checks the same number). */
+const MIN_PASSWORD_LENGTH = 10;
+/** A session is renewed on use, so a regular user is not asked to sign in again; an idle one ends after this many days. */
+const SESSION_DAYS = 30;
+
 /** Short error code for the log (the driver message includes query parameters, including the email). */
 function errCode(err: unknown): string {
   const cause = (err as { cause?: { code?: unknown } } | null)?.cause;
@@ -195,6 +200,18 @@ export function createAuth({ db, config, plugins }: CreateAuthOptions) {
       schema: { user: userTable, session, account, verification },
     }),
     socialProviders,
+    // Email + password sign-in only for accounts made through an invite link (`routes/invite.ts` creates them with the
+    // internal adapter). Public sign-up stays off: nobody can open an account by calling the sign-up endpoint.
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: 128,
+    },
+    // No implicit linking of a GitHub/Google sign-in onto an existing account with the same email: an account made through an
+    // invite link trusts the typed email, so a social login must not be able to take it over (or be taken over by it).
+    account: { accountLinking: { disableImplicitLinking: true } },
+    session: { expiresIn: SESSION_DAYS * 86_400, updateAge: 86_400 },
     // Sign-in errors (e.g. not invited) redirect to the sign-in page with `?error=…`.
     onAPIError: { errorURL: `${config.baseURL}/login` },
     advanced: {

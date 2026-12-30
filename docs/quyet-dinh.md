@@ -104,6 +104,20 @@ Trước đó chỉ chủ dự án được tìm kiếm ngữ nghĩa và dùng c
 - **Trần chung cho mọi hồ sơ cộng lại**: 5 USD mỗi ngày (`USER_DAILY_BUDGET_USD`) cho việc người dùng tự kích hoạt (chat, "Với tôi?", tìm ngữ nghĩa), tính từ `llm_calls` có `profile_id` trừ việc chạy theo lịch cho từng hồ sơ (`taste_score`, `digest_labels` lúc dựng điểm tin 07:00), nên việc mới tính vào trần theo mặc định, để chi phí của một hồ sơ không chặn chat của người khác. Chạm trần thì chat và "Với tôi?" từ chối, tìm kiếm chuyển sang từ khoá. Việc dùng chung không tính vào trần này.
 - **Còn lại**: chặn một lượt chat đang chạy theo hồ sơ vẫn nằm trong bộ nhớ (một tiến trình web); nút "Nối Telegram"; cách đăng nhập cho người được mời (chưa chọn).
 
+## Lời mời bằng đường dẫn và mật khẩu (31/12/2026)
+
+Người được mời không cần tài khoản GitHub hay Google. Chủ dự án tạo lời mời trên trang "Người dùng" (hoặc bằng API), gửi đường dẫn `/invite/<token>` cho họ; họ đặt mật khẩu ở lần đầu vào, các lần sau đăng nhập bằng email và mật khẩu.
+
+- **Đường dẫn**: token ngẫu nhiên 256 bit, chỉ lưu SHA-256 (`invites.token_hash`), hiện đúng một lần lúc tạo hoặc tạo lại. Hạn 7 ngày (`INVITE_TTL_HOURS`), dùng một lần. Hết hạn chỉ làm đường dẫn chết; lời mời (quyền đăng ký bằng GitHub/Google) và tài khoản không hết hạn. Mọi lý do hỏng (sai mã, hết hạn, đã dùng, thu hồi) trả cùng một 404.
+- **Ràng buộc email**: người nhận phải gõ lại đúng email được mời; trang xem trước chỉ hiện email đã che (`t***@gmail.com`). Gõ sai thì trả 404 như đường dẫn hỏng và không tiêu thụ đường dẫn, nhưng mỗi lần gõ sai được đếm trong DB (`invites.failed_attempts`): sau 5 lần đường dẫn chết cho tới khi chủ dự án tạo lại, nên người có đường dẫn không đoán được email. Có email đúng thì coi email là đã xác minh (chủ dự án đã gõ nó và gửi đường dẫn cho đúng người).
+- **Không tự đăng ký**: `emailAndPassword.disableSignUp = true`; tài khoản mật khẩu chỉ được tạo bởi route nhận lời mời, qua adapter nội bộ của Better Auth, nên các hook đăng ký vẫn chạy (lời mời phải còn chưa dùng, tạo hồ sơ trống, đánh dấu đã dùng). Phiên lấy từ chính `signInEmail`. Mật khẩu 10–128 ký tự. Route công khai giới hạn 20 yêu cầu mỗi phút mỗi địa chỉ.
+- **Không liên kết ngầm**: `account.accountLinking.disableImplicitLinking = true`, để đăng nhập GitHub/Google không chiếm được (hay bị chiếm bởi) tài khoản đã tạo qua đường dẫn mời có cùng email. Nếu việc dựng tài khoản lỗi giữa chừng, tài khoản dở dang bị xoá và lời mời chỉ được trả về trạng thái chưa dùng khi tài khoản đó còn tồn tại (chủ dự án thu hồi giữa chừng thì không hồi sinh).
+- **Phiên đăng nhập 30 ngày**, tự gia hạn mỗi ngày khi dùng (trước đó mặc định 7 ngày), áp dụng cho mọi cách đăng nhập.
+- **Thu hồi**: lời mời chưa dùng bị xoá (đường dẫn chết); với người đã vào thì xoá tài khoản (hồ sơ và dữ liệu được giữ, hồ sơ mất liên kết người dùng) và lời mời đã dùng vẫn nằm đó nên họ không đăng ký lại được. Không thu hồi được chủ dự án (`owner_protected`).
+- **Quản lý**: `GET/POST /admin/invites`, `POST /admin/invites/:id/link`, `DELETE /admin/invites/:id`, chỉ chủ dự án; mỗi thao tác ghi một dòng log (không có token, không có email).
+- **Route công khai thứ hai** (sau `/o/:token`): `/invite/*`, đứng sau `originGuard` và trước middleware phiên; quy tắc `web-routes-rule.test.ts` được sửa để chấp nhận đúng một ngoại lệ này.
+- **Chưa làm**: Google/magic link; quên mật khẩu (chủ dự án tạo lại đường dẫn, nhưng đường dẫn chỉ dùng được cho email chưa có tài khoản, nên hiện chưa có cách đặt lại mật khẩu cho người đã vào); thông báo cho người được mời về việc chủ dự án đọc được dữ liệu (chủ dự án quyết định bỏ qua).
+
 ## Các quyết định cũ (ghi lại từ comment trong code, chưa đối chiếu với tài liệu gốc)
 
 | Ngày | Quyết định | Nơi áp dụng |

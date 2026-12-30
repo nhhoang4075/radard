@@ -109,6 +109,8 @@ export const env = {
    * Ceiling for the model spend that users trigger (chat, "For me?", semantic search), ALL profiles together, per Vietnam
    * day. Past it those actions refuse (search falls back to keywords) until the next day. Shared pipeline work is not counted.
    */
+  /** Hours an invite link stays valid. */
+  inviteTtlHours: num(process.env.INVITE_TTL_HOURS, 168),
   userDailyBudgetUsd: budget(process.env.USER_DAILY_BUDGET_USD, 5),
   /** `CHAT_FAKE=1`: POST /api/chat streams a fixed answer without any model call, for building the UI. */
   chatFake: process.env.CHAT_FAKE === "1",

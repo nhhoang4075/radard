@@ -28,7 +28,13 @@ const auth = createAuth({
     providers: {},
   },
 });
-const PUBLIC = [/^\/healthz$/, /^\/o\/:token$/, /^\/api\/auth\//, /^\/api\/providers$/];
+const PUBLIC = [
+  /^\/healthz$/,
+  /^\/o\/:token$/,
+  /^\/api\/auth\//,
+  /^\/api\/providers$/,
+  /^\/api\/invite\//,
+];
 
 describe("luật: route /api đi qua middleware phiên", () => {
   const { app } = createWebApp({ db, secret: undefined, auth: { auth, providers: [] } });
@@ -51,9 +57,11 @@ describe("luật: route /api đi qua middleware phiên", () => {
     }
   });
 
-  test("quét mã: file trong routes/ (trừ link.ts) không tự đăng ký đường dẫn tuyệt đối /api hay bỏ qua middleware", () => {
+  test("quét mã: file trong routes/ (trừ link.ts và invite.ts, hai route công khai có chủ ý) không tự đăng ký đường dẫn tuyệt đối /api hay bỏ qua middleware", () => {
     const dir = join(import.meta.dir, "../src/web/routes");
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".ts") && n !== "link.ts")) {
+    for (const f of readdirSync(dir).filter(
+      (n) => n.endsWith(".ts") && n !== "link.ts" && n !== "invite.ts",
+    )) {
       const src = readFileSync(join(dir, f), "utf8");
       expect(src).not.toMatch(/["'`]\/api\//); // relative paths, mounted by app.ts
       expect(src).not.toMatch(/\.on\(\s*\[/); // no free-form multi-method registration
@@ -62,8 +70,15 @@ describe("luật: route /api đi qua middleware phiên", () => {
     const appSrc = readFileSync(join(import.meta.dir, "../src/web/app.ts"), "utf8");
     const use = appSrc.indexOf('.use("*", sessionMiddleware(');
     expect(use).toBeGreaterThan(0);
-    for (const m of appSrc.matchAll(/\.route\("\/(?!api)[^"]*",/g)) {
-      expect(m.index).toBeGreaterThan(use);
+    // `/invite` is the one public route: the link is its credential. It must still sit behind the origin guard.
+    const guard = appSrc.indexOf('.use("*", originGuard(');
+    for (const m of appSrc.matchAll(/\.route\(\s*"\/(?!api)[^"]*",/g)) {
+      if (m[0].replace(/\s/g, "") === '.route("/invite",') {
+        expect(m.index).toBeGreaterThan(guard);
+        expect(m.index).toBeLessThan(use);
+      } else {
+        expect(m.index).toBeGreaterThan(use);
+      }
     }
   });
 });

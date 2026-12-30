@@ -88,6 +88,7 @@ async function main(): Promise<void> {
       decider: createDecider(deps.db),
       forMeDailyLimit: env.forMeDailyLimit,
       userDailyBudgetUsd: env.userDailyBudgetUsd,
+      inviteTtlHours: env.inviteTtlHours,
       search: { dailyLimit: env.searchDailyLimit, burstPerMinute: env.searchBurstPerMinute },
       knowledgeEnabled: env.knowledgeExtract,
       notifier: createNotifier(),
