@@ -207,6 +207,8 @@ export function createAuth({ db, config, plugins }: CreateAuthOptions) {
       disableSignUp: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: 128,
+      // A reset link is made by an owner (`routes/admin-invites.ts`); once used, every session of that user ends.
+      revokeSessionsOnPasswordReset: true,
     },
     // No implicit linking of a GitHub/Google sign-in onto an existing account with the same email: an account made through an
     // invite link trusts the typed email, so a social login must not be able to take it over (or be taken over by it).

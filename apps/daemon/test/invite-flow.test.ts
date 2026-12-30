@@ -228,6 +228,20 @@ describe("nhận lời mời", () => {
     );
   });
 
+  test("đoán song song cũng không vượt quá 5 lần", async () => {
+    const { body } = await invite();
+    const t = tokenOf(body.url);
+    const results = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        accept(t, { email: `doan${i}@example.com`, password: PASSWORD }),
+      ),
+    );
+    expect(results.map((r) => r.status)).toEqual(Array(8).fill(404));
+    const [row] = await db.select().from(invites).where(eq(invites.email, GUEST));
+    expect(row?.failedAttempts).toBe(5);
+    expect((await accept(t, { email: GUEST, password: PASSWORD })).status).toBe(404);
+  });
+
   test("mật khẩu ngắn hoặc body thừa trường: 400 và không tiêu thụ liên kết", async () => {
     const { body } = await invite();
     const t = tokenOf(body.url);
@@ -296,6 +310,86 @@ describe("đăng nhập bằng email và mật khẩu", () => {
     expect((await db.select().from(user).where(eq(user.email, "ke-la@example.com"))).length).toBe(
       0,
     );
+  });
+});
+
+describe("đặt lại mật khẩu", () => {
+  const NEW_PASSWORD = "mat-khau-moi-cua-thay-2";
+  const resetWith = (token: string, newPassword: string) =>
+    call("POST", "/api/auth/reset-password", { body: { newPassword, token } });
+  const signIn = (password: string) =>
+    call("POST", "/api/auth/sign-in/email", { body: { email: GUEST, password } });
+
+  async function enrolled() {
+    const made = await invite();
+    const res = await accept(tokenOf(made.body.url), { email: GUEST, password: PASSWORD });
+    const cookie = res.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    return { id: made.body.id as number, cookie };
+  }
+
+  test("chủ dự án tạo đường dẫn; đặt mật khẩu mới thì mật khẩu cũ và các phiên cũ vô hiệu", async () => {
+    const { id, cookie } = await enrolled();
+    const res = await call("POST", `/api/admin/invites/${id}/reset`, { headers: hOwner });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.url).toStartWith(`${BASE}/reset/`);
+    const token = body.url.split("/reset/")[1];
+
+    expect((await resetWith(token, NEW_PASSWORD)).status).toBe(200);
+    expect((await signIn(PASSWORD)).status).toBeGreaterThanOrEqual(400);
+    expect((await signIn(NEW_PASSWORD)).status).toBe(200);
+    // The session opened before the reset no longer works.
+    expect((await call("GET", "/api/me", { headers: new Headers({ cookie }) })).status).toBe(401);
+    // One use only.
+    expect((await resetWith(token, "mot-mat-khau-khac-3")).status).toBeGreaterThanOrEqual(400);
+  });
+
+  test("hết hạn sau 1 giờ; mật khẩu mới quá ngắn bị từ chối mà không tiêu thụ đường dẫn", async () => {
+    const { id } = await enrolled();
+    const token = (
+      await (await call("POST", `/api/admin/invites/${id}/reset`, { headers: hOwner })).json()
+    ).url.split("/reset/")[1];
+    expect((await resetWith(token, "ngan")).status).toBeGreaterThanOrEqual(400);
+    expect((await resetWith(token, NEW_PASSWORD)).status).toBe(200);
+
+    const again = await (
+      await call("POST", `/api/admin/invites/${id}/reset`, { headers: hOwner })
+    ).json();
+    // Better Auth checks expiry against the real clock, so age the stored entry instead of moving the injected one.
+    const [entry] = await db.execute<{ expires_at: Date }>(
+      sql`select expires_at from verification where identifier = ${`reset-password:${again.url.split("/reset/")[1]}`}`,
+    );
+    expect(new Date(entry?.expires_at ?? 0).getTime()).toBe(NOW.getTime() + 3_600_000);
+    await db.execute(sql`update verification set expires_at = now() - interval '1 second'`);
+    expect(
+      (await resetWith(again.url.split("/reset/")[1], NEW_PASSWORD)).status,
+    ).toBeGreaterThanOrEqual(400);
+  });
+
+  test("không tạo được cho người chưa vào, chủ dự án, id lạ; người không phải chủ bị 403", async () => {
+    const pending = await invite("chua-vao@example.com");
+    expect(
+      (await call("POST", `/api/admin/invites/${pending.body.id}/reset`, { headers: hOwner }))
+        .status,
+    ).toBe(409);
+    expect((await call("POST", "/api/admin/invites/9999/reset", { headers: hOwner })).status).toBe(
+      404,
+    );
+    await db.insert(invites).values({ email: OWNER, role: "owner", usedAt: NOW });
+    const [row] = await db.select().from(invites).where(eq(invites.email, OWNER));
+    const res = await call("POST", `/api/admin/invites/${row?.id}/reset`, { headers: hOwner });
+    expect(await res.json()).toEqual({ error: "owner_protected" });
+    const { cookie } = await enrolled();
+    expect(
+      (
+        await call("POST", `/api/admin/invites/${pending.body.id}/reset`, {
+          headers: new Headers({ cookie }),
+        })
+      ).status,
+    ).toBe(403);
   });
 });
 

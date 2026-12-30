@@ -18,7 +18,12 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Auth } from "../auth.ts";
 import { normalizeEmail } from "../email.ts";
-import { findInviteByToken, recordFailedAttempt } from "../invite-links.ts";
+import {
+  findInviteByToken,
+  hashInviteToken,
+  refundAttempt,
+  reserveInviteAttempt,
+} from "../invite-links.ts";
 import { readJsonBody } from "../lib/body.ts";
 import { createRateLimiter, type RateLimiter } from "../rate-limit.ts";
 
@@ -53,6 +58,7 @@ export function inviteRoute(deps: {
   const now = deps.now ?? (() => new Date());
   // Per address: guessing a 256-bit token is hopeless, this only keeps the endpoint from being used as a free hasher or probe.
   const limiter = deps.limiter ?? createRateLimiter({ max: 20, windowMs: 60_000 });
+  const tokenLimiter = createRateLimiter({ max: 10, windowMs: 60_000 });
 
   return new Hono()
     .get("/:token", async (c) => {
@@ -73,14 +79,24 @@ export function inviteRoute(deps: {
       if (!raw.ok) return c.json({ error: "bad_request" }, raw.status);
       const body = acceptBody.safeParse(raw.value);
       if (!body.success) return c.json({ error: "bad_request" }, 400);
-      const found = await findInviteByToken(deps.db, c.req.param("token"), now());
+      // Per link, whatever the client address says (that header can be spoofed): a burst on one token is cut at once.
+      const tokenBurst = tokenLimiter.hit(hashInviteToken(c.req.param("token")));
+      if (!tokenBurst.ok) {
+        c.header("Retry-After", String(tokenBurst.retryAfterSeconds));
+        return c.json({ error: "rate_limited" }, 429);
+      }
+      // One statement both checks the link and uses up an attempt, so parallel guesses cannot overshoot the cap.
+      const found = await reserveInviteAttempt(deps.db, c.req.param("token"), now());
       if (!found) return c.json({ error: "invalid_invite" }, 404);
-      // Wrong address: same answer as a bad link, and the token stays usable for the right person.
+      // Wrong address: same answer as a bad link, the attempt stays used, and the token keeps working for the right person.
       if (normalizeEmail(body.data.email) !== found.email) {
-        const left = await recordFailedAttempt(deps.db, found.id);
-        log.info("lời mời bị từ chối: sai email", { inviteId: found.id, attemptsLeft: left });
+        log.info("lời mời bị từ chối: sai email", {
+          inviteId: found.id,
+          attemptsLeft: found.attemptsLeft,
+        });
         return c.json({ error: "invalid_invite" }, 404);
       }
+      await refundAttempt(deps.db, found.id);
 
       const ctx = await deps.auth.$context;
       let userId: string | null = null;

@@ -178,14 +178,48 @@ export async function listInvitesWithStatus(db: Database, now: Date): Promise<In
   }));
 }
 
-/** Counts one wrong-email attempt on the invite; returns how many are left before the link dies. */
-export async function recordFailedAttempt(db: Database, id: number): Promise<number> {
+/**
+ * Reserves one attempt on the invite behind a token in a single statement, so parallel guesses cannot overshoot the cap:
+ * the row is returned only while attempts are below `MAX_INVITE_ATTEMPTS`, and each call that gets it has used one up.
+ * Give the attempt back with `refundAttempt` once the email turns out to be right.
+ */
+export async function reserveInviteAttempt(
+  db: Database,
+  token: string,
+  now: Date,
+): Promise<{ id: number; email: string; role: InviteRole; attemptsLeft: number } | null> {
+  if (token.length < 20 || token.length > 100) return null;
   const [row] = await db
     .update(invites)
     .set({ failedAttempts: sql`${invites.failedAttempts} + 1` })
-    .where(eq(invites.id, id))
-    .returning({ n: invites.failedAttempts });
-  return Math.max(0, MAX_INVITE_ATTEMPTS - (row?.n ?? MAX_INVITE_ATTEMPTS));
+    .where(
+      and(
+        eq(invites.tokenHash, hashInviteToken(token)),
+        isNull(invites.usedAt),
+        gt(invites.tokenExpiresAt, now),
+        lt(invites.failedAttempts, MAX_INVITE_ATTEMPTS),
+      ),
+    )
+    .returning({
+      id: invites.id,
+      email: invites.email,
+      role: invites.role,
+      n: invites.failedAttempts,
+    });
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role === "owner" ? "owner" : "member",
+    attemptsLeft: Math.max(0, MAX_INVITE_ATTEMPTS - row.n),
+  };
+}
+
+export async function refundAttempt(db: Database, id: number): Promise<void> {
+  await db
+    .update(invites)
+    .set({ failedAttempts: sql`greatest(${invites.failedAttempts} - 1, 0)` })
+    .where(eq(invites.id, id));
 }
 
 /** Whether the email belongs to an owner (the UI must not offer revoke for them). */

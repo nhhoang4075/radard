@@ -116,7 +116,8 @@ Người được mời không cần tài khoản GitHub hay Google. Chủ dự 
 - **Thu hồi**: lời mời chưa dùng bị xoá (đường dẫn chết); với người đã vào thì xoá tài khoản (hồ sơ và dữ liệu được giữ, hồ sơ mất liên kết người dùng) và lời mời đã dùng vẫn nằm đó nên họ không đăng ký lại được. Không thu hồi được chủ dự án (`owner_protected`).
 - **Quản lý**: `GET/POST /admin/invites`, `POST /admin/invites/:id/link`, `DELETE /admin/invites/:id`, chỉ chủ dự án; mỗi thao tác ghi một dòng log (không có token, không có email).
 - **Route công khai thứ hai** (sau `/o/:token`): `/invite/*`, đứng sau `originGuard` và trước middleware phiên; quy tắc `web-routes-rule.test.ts` được sửa để chấp nhận đúng một ngoại lệ này.
-- **Chưa làm**: Google/magic link; quên mật khẩu (chủ dự án tạo lại đường dẫn, nhưng đường dẫn chỉ dùng được cho email chưa có tài khoản, nên hiện chưa có cách đặt lại mật khẩu cho người đã vào); thông báo cho người được mời về việc chủ dự án đọc được dữ liệu (chủ dự án quyết định bỏ qua).
+- **Đặt lại mật khẩu**: chủ dự án bấm "Đặt lại mật khẩu" ở dòng của thành viên đã vào (`POST /admin/invites/:id/reset`), nhận đường dẫn `/reset/<token>` hiện một lần, hạn 1 giờ. Trang đó gọi endpoint có sẵn của Better Auth (`/auth/reset-password`), dùng một lần; đặt xong thì mọi phiên cũ của người đó bị đăng xuất (`revokeSessionsOnPasswordReset`). Không áp dụng cho chủ dự án (`owner_protected`) và người chưa vào (`not_used`). Bản ghi token nằm trong bảng `verification` của Better Auth.
+- **Chưa làm**: Google/magic link; người dùng tự bấm "Quên mật khẩu" (cần gửi email); thông báo cho người được mời về việc chủ dự án đọc được dữ liệu (chủ dự án quyết định bỏ qua).
 
 ## Các quyết định cũ (ghi lại từ comment trong code, chưa đối chiếu với tài liệu gốc)
 

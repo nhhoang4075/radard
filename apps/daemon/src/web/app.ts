@@ -245,6 +245,7 @@ export function buildApi(deps: {
         "/admin/invites",
         adminInvitesRoute({
           db: deps.db,
+          auth: deps.auth,
           baseUrl: (deps.auth.options.baseURL ?? "").replace(/\/+$/, ""),
           ...(deps.inviteTtlHours === undefined ? {} : { ttlHours: deps.inviteTtlHours }),
           ...(deps.now ? { now: deps.now } : {}),
