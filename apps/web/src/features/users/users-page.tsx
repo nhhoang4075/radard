@@ -69,7 +69,9 @@ function Row({ invite, ...actions }: { invite: Invite } & Actions) {
         <span className="usr-email" title={invite.email}>
           {invite.email}
         </span>
-        <span className="usr-tag">{t.roles[invite.role]}</span>
+        <span className="usr-tag" data-role={invite.role}>
+          {t.roles[invite.role]}
+        </span>
       </th>
       <td className="usr-state">
         <Badge status={status}>{text}</Badge>

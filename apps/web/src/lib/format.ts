@@ -37,6 +37,10 @@ export function formatDateTime(iso: string): string {
   return `${g("hour")}:${g("minute")} · ${g("day")}/${g("month")}`;
 }
 
+/** "08:30 ngày 16/10": the same moment written out, for pages that use no "·" separator. */
+export const formatDateAt = (iso: string): string =>
+  formatDateTime(iso).replace(" · ", ` ${strings.format.onDay} `);
+
 /** "23:58" in Vietnam time (the merged-articles list shows only the time of day). */
 export function formatTime(iso: string): string {
   return new Intl.DateTimeFormat("vi-VN", {

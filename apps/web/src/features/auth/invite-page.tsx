@@ -6,6 +6,7 @@ import { Button, Skeleton } from "../../ui/index.ts";
 import { authGateway } from "./auth-gateway.ts";
 import { AuthError, AuthInput, AuthShell } from "./auth-shell.tsx";
 import { acceptErrorText, isDeadInvite, PASSWORD_MAX, passwordOk } from "./auth-text.ts";
+import { EmailText } from "./email-text.tsx";
 
 const t = strings.invite;
 
@@ -49,7 +50,9 @@ function InviteForm({
   };
   return (
     <form className="auth-form" onSubmit={(e) => void submit(e)}>
-      <p className="auth-note">{t.sentTo(emailHint)}</p>
+      <p className="auth-note">
+        <EmailText text={t.sentTo(emailHint)} email={emailHint} />
+      </p>
       <AuthInput
         label={t.email}
         type="email"

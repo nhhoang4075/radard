@@ -1,5 +1,5 @@
 /** Pure rules of the users table: badge, spend, dates, allowed actions and error texts. */
-import { formatDateTime } from "../../lib/format.ts";
+import { formatDateAt } from "../../lib/format.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import type { BadgeStatus } from "../../ui/badge/index.ts";
 import type { Invite } from "./types.ts";
@@ -24,11 +24,11 @@ export const spendText = (i: Invite): string =>
 
 /** The date column: when they joined, else when they were invited; a waiting link also says when it ends. */
 export const dateOf = (i: Invite): { main: string; sub: string | null } => {
-  if (i.usedAt) return { main: t.joined(formatDateTime(i.usedAt)), sub: null };
+  if (i.usedAt) return { main: t.joined(formatDateAt(i.usedAt)), sub: null };
   const waiting = i.status === "pending" && i.linkExpiresAt;
   return {
-    main: t.invited(formatDateTime(i.createdAt)),
-    sub: waiting ? t.linkUntil(formatDateTime(waiting)) : null,
+    main: t.invited(formatDateAt(i.createdAt)),
+    sub: waiting ? t.linkUntil(formatDateAt(waiting)) : null,
   };
 };
 

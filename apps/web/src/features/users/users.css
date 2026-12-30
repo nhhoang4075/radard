@@ -59,7 +59,7 @@
   font-variant-numeric: tabular-nums;
 }
 .usr-box .usr-date {
-  width: 210px;
+  width: 250px;
   font-variant-numeric: tabular-nums;
 }
 .usr-box .usr-act {
@@ -82,11 +82,16 @@
   display: inline-block;
   margin-top: 3px;
   padding: 0 7px;
-  border: 1px solid var(--rd-color-border);
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 400;
-  color: var(--rd-color-text-muted);
+  font-weight: 500;
+  /* Roles use cool tones with no dot, so they do not read as a status. */
+  background: var(--rd-color-info-soft);
+  color: var(--rd-color-info);
+}
+.usr-tag[data-role="owner"] {
+  background: var(--rd-color-about-soft);
+  color: var(--rd-color-about);
 }
 .usr-date small {
   display: block;

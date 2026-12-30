@@ -1,9 +1,10 @@
 /** The three dialogs of the users page: invite, the one-time link, and confirming a revoke. */
 import * as Dialog from "@radix-ui/react-dialog";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
-import { formatDateTime } from "../../lib/format.ts";
+import { formatDateAt } from "../../lib/format.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { Button, Field, Select } from "../../ui/index.ts";
+import { EmailText } from "../auth/email-text.tsx";
 import type { Invite, ResetLink, Role } from "./types.ts";
 
 const t = strings.users;
@@ -115,9 +116,11 @@ export function LinkDialog({
     );
   return (
     <Modal title={title} onClose={onClose}>
-      <p>{t.linkFor(email)}</p>
+      <p>
+        <EmailText text={t.linkFor(email)} email={email} />
+      </p>
       <Field readOnly aria-label={title} value={link.url} onFocus={(e) => e.target.select()} />
-      <p className="usr-muted">{once(formatDateTime(link.expiresAt))}</p>
+      <p className="usr-muted">{once(formatDateAt(link.expiresAt))}</p>
       {copied === "failed" ? (
         <p role="alert" className="usr-error">
           {t.copyFailed}
@@ -146,7 +149,14 @@ export function RevokeDialog({
 }) {
   return (
     <Modal title={t.revokeTitle} onClose={onClose}>
-      <p>{invite.status === "used" ? t.revokeUsed(invite.email) : t.revokePending(invite.email)}</p>
+      <p>
+        <EmailText
+          text={
+            invite.status === "used" ? t.revokeUsed(invite.email) : t.revokePending(invite.email)
+          }
+          email={invite.email}
+        />
+      </p>
       <div className="usr-buttons">
         <Button variant="secondary" onClick={onClose}>
           {t.cancel}
@@ -172,7 +182,9 @@ export function ResetDialog({
 }) {
   return (
     <Modal title={t.resetTitle} onClose={onClose}>
-      <p>{t.resetConfirm(invite.email)}</p>
+      <p>
+        <EmailText text={t.resetConfirm(invite.email)} email={invite.email} />
+      </p>
       <div className="usr-buttons">
         <Button variant="secondary" onClick={onClose}>
           {t.cancel}
