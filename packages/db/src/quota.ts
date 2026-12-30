@@ -38,15 +38,15 @@ export async function takeQuota(
 }
 
 /**
- * Tasks a user starts by hand (chat, "For me?", the search query embedding). Only these count toward the ceiling below:
- * scheduled work done per profile (the 07:00 feed build: taste score, labels) also carries a `profile_id`, and one
- * profile's scheduled spend must never block the others' chat.
+ * Tasks done per profile on a schedule (the 07:00 feed build: taste score, labels). They carry a `profile_id` too, but
+ * one profile's scheduled spend must never block the others' chat, so the ceiling below leaves them out. This is a
+ * deny-list on purpose: a new task counts toward the ceiling by default, so a paid user action can't slip past it.
  */
-export const INTERACTIVE_TASKS = ["agent_chat", "for_me", "chat_query"] as const;
+export const SCHEDULED_PROFILE_TASKS = ["taste_score", "digest_labels"] as const;
 
 /**
- * Model spend today (Vietnam day) of the interactive tasks above, all profiles together. Shared work (summaries,
- * document processing) and scheduled per-profile work are not counted.
+ * Model spend today (Vietnam day) that users trigger: every `llm_calls` row with a profile except the scheduled
+ * tasks above, all profiles together. Shared work (summaries, document processing) is not counted.
  */
 export async function userSpendToday(db: Database, now: Date = new Date()): Promise<number> {
   const dayStart = new Date(`${vnDate(now)}T00:00:00+07:00`);
