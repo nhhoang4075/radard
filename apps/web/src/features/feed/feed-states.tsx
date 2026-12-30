@@ -63,7 +63,9 @@ export function UnavailableState({ onRetry }: { onRetry(): void }) {
           {strings.feed.retry}
         </Button>
       }
-    />
+    >
+      {t.unavailable.body}
+    </StatePanel>
   );
 }
 

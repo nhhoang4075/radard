@@ -81,16 +81,16 @@ export function FeedStatesPreview() {
         />
         {view === "all" ? (
           <div className="fsd-grid">
-            <Card label="building">
+            <Card label={demo.cardBuilding}>
               <FeedEmpty kind="building" onRetry={noop} />
             </Card>
             <Card label={demo.afterThreeMinutes}>
               <FeedEmpty kind="building_timeout" onRetry={noop} />
             </Card>
-            <Card label="no_topics">
+            <Card label={demo.cardNoTopics}>
               <FeedEmpty kind="no_topics" onRetry={noop} />
             </Card>
-            <Card label="unavailable">
+            <Card label={demo.cardUnavailable}>
               <FeedEmpty kind="unavailable" onRetry={noop} />
             </Card>
           </div>
