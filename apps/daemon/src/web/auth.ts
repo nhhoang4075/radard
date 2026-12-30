@@ -211,8 +211,14 @@ export function createAuth({ db, config, plugins }: CreateAuthOptions) {
       // A reset link is made by an owner (`routes/admin-invites.ts`); once used, every session of that user ends.
       revokeSessionsOnPasswordReset: true,
       // A finished reset kills any other link still open for the same user.
+      // Better Auth runs this BEFORE it revokes the user's sessions, so it must never throw: a cleanup failure would
+      // leave the old sessions alive. The remaining links still expire on their own within the hour.
       onPasswordReset: async ({ user }) => {
-        await dropResetLinks(db, user.id);
+        try {
+          await dropResetLinks(db, user.id);
+        } catch (err) {
+          log.error("xoá đường dẫn đặt lại còn lại lỗi", { code: errCode(err) });
+        }
       },
     },
     // No implicit linking of a GitHub/Google sign-in onto an existing account with the same email: an account made through an
