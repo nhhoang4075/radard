@@ -32,25 +32,28 @@ export function AskPanel({
   return (
     <section className="fd-ask" aria-label={t.title} onKeyDown={onKeyDown}>
       <header className="fd-ask-head">
-        <div className="fd-ask-title">
+        <div className="fd-ask-row">
           <span className="rd-label">{t.title}</span>
-          <p title={ask.title}>{t.about(ask.title)}</p>
+          <div className="fd-ask-actions">
+            <Tooltip text={t.openFull}>
+              <Link
+                to="/chat"
+                search={chatPageSearch(threadId, ask.question)}
+                className="rd-icon-btn"
+                data-quiet=""
+                aria-label={t.openFull}
+              >
+                <Maximize2 aria-hidden />
+              </Link>
+            </Tooltip>
+            <IconButton quiet label={t.close} onClick={onClose}>
+              <X aria-hidden />
+            </IconButton>
+          </div>
         </div>
-        <div className="fd-ask-actions">
-          <Tooltip text={t.openFull}>
-            <Link
-              to="/chat"
-              search={chatPageSearch(threadId, ask.question)}
-              className="rd-icon-btn"
-              aria-label={t.openFull}
-            >
-              <Maximize2 aria-hidden />
-            </Link>
-          </Tooltip>
-          <IconButton label={t.close} onClick={onClose}>
-            <X aria-hidden />
-          </IconButton>
-        </div>
+        <p className="fd-ask-about" title={ask.title}>
+          {t.about(ask.title)}
+        </p>
       </header>
       <div className="fd-ask-body">
         <ChatSession
