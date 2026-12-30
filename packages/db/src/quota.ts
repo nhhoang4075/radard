@@ -38,15 +38,27 @@ export async function takeQuota(
 }
 
 /**
- * Model spend today (Vietnam day) of work done FOR profiles: every `llm_calls` row with a profile. Shared work
- * (summaries, document processing) is not counted, so the ceiling below only limits what users can trigger.
+ * Tasks a user starts by hand (chat, "For me?", the search query embedding). Only these count toward the ceiling below:
+ * scheduled work done per profile (the 07:00 feed build: taste score, labels) also carries a `profile_id`, and one
+ * profile's scheduled spend must never block the others' chat.
+ */
+export const INTERACTIVE_TASKS = ["agent_chat", "for_me", "chat_query"] as const;
+
+/**
+ * Model spend today (Vietnam day) of the interactive tasks above, all profiles together. Shared work (summaries,
+ * document processing) and scheduled per-profile work are not counted.
  */
 export async function userSpendToday(db: Database, now: Date = new Date()): Promise<number> {
   const dayStart = new Date(`${vnDate(now)}T00:00:00+07:00`);
   const rows = await db.execute<{ total: number | null }>(sql`
     select coalesce(sum(cost_usd), 0)::float as total
     from llm_calls
-    where profile_id is not null and at >= ${dayStart}`);
+    where profile_id is not null
+      and task in (${sql.join(
+        INTERACTIVE_TASKS.map((t) => sql`${t}`),
+        sql`, `,
+      )})
+      and at >= ${dayStart}`);
   return Number(rows[0]?.total ?? 0);
 }
 

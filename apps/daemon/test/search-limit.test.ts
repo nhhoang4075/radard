@@ -167,7 +167,7 @@ describe("GET /api/search", () => {
 
   test("when all profiles together reached the spend ceiling, search is keyword-only", async () => {
     await db.insert(llmCalls).values({
-      task: "chat",
+      task: "agent_chat",
       provider: "p",
       model: "m",
       inputTokens: 1,
@@ -187,7 +187,7 @@ describe("GET /api/search", () => {
 
 describe("llm_calls.profile_id", () => {
   const event = {
-    task: "chat",
+    task: "agent_chat",
     provider: "p",
     model: "m",
     inputTokens: 1,
@@ -209,13 +209,14 @@ describe("llm_calls.profile_id", () => {
     expect(rows.map((r) => r.profile_id)).toEqual([2, null, null]);
   });
 
-  test("the user spend ceiling counts only work done for profiles, on the Vietnam day", async () => {
+  test("the user spend ceiling counts only interactive work done for profiles, on the Vietnam day", async () => {
     const at = (d: string) => new Date(d);
     const base = { ...event, latencyMs: 1 };
     await db.insert(llmCalls).values([
       { ...base, profileId: 1, costUsd: 1, at: at("2026-12-10T03:00:00Z") },
       { ...base, profileId: 2, costUsd: 1.5, at: at("2026-12-10T04:00:00Z") },
       { ...base, profileId: null, costUsd: 9, at: at("2026-12-10T04:00:00Z") }, // shared work
+      { ...base, task: "taste_score", profileId: 1, costUsd: 9, at: at("2026-12-10T04:00:00Z") }, // scheduled per-profile work
       { ...base, profileId: 1, costUsd: 7, at: at("2026-12-09T10:00:00Z") }, // the day before (17:00 in Vietnam)
     ]);
     expect(await userSpendToday(db, NOW)).toBeCloseTo(2.5, 6);
