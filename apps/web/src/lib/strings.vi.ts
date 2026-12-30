@@ -135,6 +135,39 @@ export const strings = {
       title: "Không có bản chụp ngày này",
       body: "Chọn một ngày khác trong ô chọn ngày.",
     },
+    states: {
+      building: {
+        title: "Đang dựng feed cho bạn",
+        body: "Lần đầu thường mất vài phút. Trang tự kiểm tra lại và sẽ hiện tin ngay khi xong, bạn không cần tải lại.",
+        progress: "Đang dựng feed",
+      },
+      buildingTimeout: {
+        title: "Feed vẫn chưa dựng xong",
+        body: "Việc này lâu hơn dự kiến. Bạn có thể quay lại sau ít phút, hoặc thử lại ngay bây giờ.",
+      },
+      noTopics: {
+        title: "Feed được dựng từ các chủ đề bạn chọn",
+        body: "Bạn chưa theo dõi chủ đề nào nên chưa có gì để dựng. Chọn vài chủ đề, feed sẽ được dựng ngay sau đó.",
+        action: "Chọn chủ đề",
+      },
+      unavailable: {
+        title: "Chưa dựng được feed lúc này",
+        body: "Hệ thống dựng feed đang bận hoặc chưa sẵn sàng. Không có gì hỏng ở phía bạn, hãy thử lại sau ít phút.",
+      },
+    },
+    // Labels of the dev-only demo page /_design/feed-states.
+    statesDemo: {
+      crumb: "Trạng thái feed trống",
+      group: "Trạng thái",
+      all: "Cả bốn trạng thái",
+      building: "Đang dựng",
+      timeout: "Quá thời gian",
+      no_topics: "Chưa chọn chủ đề",
+      unavailable: "Chưa dựng được",
+      feed: "Feed thường",
+      live: "Mô phỏng: dựng xong sau ~12 giây",
+      afterThreeMinutes: "building · sau 3 phút",
+    },
     noMatch: "Chưa có tin phù hợp bộ lọc này.",
     loadError: "Không tải được Feed. Hãy thử lại.",
     retry: "Thử lại",

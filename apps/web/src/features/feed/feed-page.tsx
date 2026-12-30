@@ -11,6 +11,7 @@ import { EndOfFeed } from "./end-of-feed.tsx";
 import { EventCard } from "./event-card.tsx";
 import { EventDetailPanel } from "./event-detail.tsx";
 import { FeedFilters, type FeedScope } from "./feed-filters.tsx";
+import { FeedEmpty } from "./feed-states.tsx";
 import "./feed.css";
 import { TodayBanner } from "./today-banner.tsx";
 import type { EventDetail, FeedItem } from "./types.ts";
@@ -99,7 +100,8 @@ export function FeedPage({
 
   const observe = useImpressions(first?.snapshotId);
   const dateList = dates.data?.dates.map((d) => d.date) ?? [];
-  const noSnapshot = feed.isError && feed.error instanceof HttpError && feed.error.status === 404;
+  const noSnapshot =
+    feed.isError && feed.error instanceof HttpError && feed.error.status === 404 && !feed.emptyKind;
   // Today's snapshot just became available (the day list polls every 5 seconds and sees it): reload the Feed that was showing 404.
   const hasToday = dateList.includes(today);
   useEffect(() => {
@@ -112,24 +114,30 @@ export function FeedPage({
 
   return (
     <div className="fd-page">
-      <TodayBanner
-        date={date}
-        total={first?.total ?? 0}
-        intro={first?.intro ?? null}
-        eventCount={first?.eventCount ?? null}
-        digestCount={fullyLoaded ? all.filter((i) => i.inDigest).length : null}
-        topicCount={fullyLoaded ? topics.length : null}
-      />
-      <FeedFilters
-        dates={dateList}
-        date={date}
-        onDate={(d) => setSearch({ date: d === today ? undefined : d })}
-        scope={scope}
-        onScope={(s) => setSearch({ scope: s === "all" ? undefined : s })}
-        topics={topics}
-        selected={selectedTopics}
-        onSelected={(next) => setSearch({ topics: next.size ? [...next] : undefined })}
-      />
+      {feed.emptyKind ? (
+        <FeedEmpty kind={feed.emptyKind} onRetry={feed.retryFeed} />
+      ) : (
+        <>
+          <TodayBanner
+            date={date}
+            total={first?.total ?? 0}
+            intro={first?.intro ?? null}
+            eventCount={first?.eventCount ?? null}
+            digestCount={fullyLoaded ? all.filter((i) => i.inDigest).length : null}
+            topicCount={fullyLoaded ? topics.length : null}
+          />
+          <FeedFilters
+            dates={dateList}
+            date={date}
+            onDate={(d) => setSearch({ date: d === today ? undefined : d })}
+            scope={scope}
+            onScope={(s) => setSearch({ scope: s === "all" ? undefined : s })}
+            topics={topics}
+            selected={selectedTopics}
+            onSelected={(next) => setSearch({ topics: next.size ? [...next] : undefined })}
+          />
+        </>
+      )}
 
       {feed.isPending ? (
         <div className="fd-list" aria-busy="true">
@@ -143,7 +151,7 @@ export function FeedPage({
         </div>
       ) : null}
 
-      {feed.isError && !noSnapshot ? (
+      {feed.isError && !noSnapshot && !feed.emptyKind ? (
         <State title={strings.feed.loadError}>
           <Button variant="secondary" size="sm" onClick={() => void feed.refetch()}>
             {strings.feed.retry}

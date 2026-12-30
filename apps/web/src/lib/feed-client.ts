@@ -29,7 +29,10 @@ export const fetchClient: FeedClient = {
     const res = await api.feed.$get({
       query: { limit: "50", ...(date ? { date } : {}), ...(cursor ? { cursor } : {}) },
     });
-    if (!res.ok) throw new HttpError(res.status);
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { state?: unknown } | null;
+      throw new HttpError(res.status, typeof body?.state === "string" ? body.state : undefined);
+    }
     return res.json();
   },
   async getDates() {

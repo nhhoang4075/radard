@@ -24,6 +24,7 @@ import { Route as DesignChatRouteImport } from './routes/[_]design/chat'
 import { Route as DesignDashboardRouteImport } from './routes/[_]design/dashboard'
 import { Route as DesignEngineRouteImport } from './routes/[_]design/engine'
 import { Route as DesignFeedRouteImport } from './routes/[_]design/feed'
+import { Route as DesignFeedStatesRouteImport } from './routes/[_]design/feed-states'
 import { Route as DesignKnowledgeRouteImport } from './routes/[_]design/knowledge'
 import { Route as DesignMapRouteImport } from './routes/[_]design/map'
 import { Route as DesignProfileRouteImport } from './routes/[_]design/profile'
@@ -106,6 +107,11 @@ const DesignFeedRoute = DesignFeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => DesignRoute,
 } as any)
+const DesignFeedStatesRoute = DesignFeedStatesRouteImport.update({
+  id: '/feed-states',
+  path: '/feed-states',
+  getParentRoute: () => DesignRoute,
+} as any)
 const DesignKnowledgeRoute = DesignKnowledgeRouteImport.update({
   id: '/knowledge',
   path: '/knowledge',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
+  '/_design/feed-states': typeof DesignFeedStatesRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/map': typeof DesignMapRoute
   '/_design/profile': typeof DesignProfileRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
+  '/_design/feed-states': typeof DesignFeedStatesRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/map': typeof DesignMapRoute
   '/_design/profile': typeof DesignProfileRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/_design/dashboard': typeof DesignDashboardRoute
   '/_design/engine': typeof DesignEngineRoute
   '/_design/feed': typeof DesignFeedRoute
+  '/_design/feed-states': typeof DesignFeedStatesRoute
   '/_design/knowledge': typeof DesignKnowledgeRoute
   '/_design/map': typeof DesignMapRoute
   '/_design/profile': typeof DesignProfileRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/_design/dashboard'
     | '/_design/engine'
     | '/_design/feed'
+    | '/_design/feed-states'
     | '/_design/knowledge'
     | '/_design/map'
     | '/_design/profile'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/_design/dashboard'
     | '/_design/engine'
     | '/_design/feed'
+    | '/_design/feed-states'
     | '/_design/knowledge'
     | '/_design/map'
     | '/_design/profile'
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/_design/dashboard'
     | '/_design/engine'
     | '/_design/feed'
+    | '/_design/feed-states'
     | '/_design/knowledge'
     | '/_design/map'
     | '/_design/profile'
@@ -397,6 +409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignFeedRouteImport
       parentRoute: typeof DesignRoute
     }
+    '/_design/feed-states': {
+      id: '/_design/feed-states'
+      path: '/feed-states'
+      fullPath: '/_design/feed-states'
+      preLoaderRoute: typeof DesignFeedStatesRouteImport
+      parentRoute: typeof DesignRoute
+    }
     '/_design/knowledge': {
       id: '/_design/knowledge'
       path: '/knowledge'
@@ -480,6 +499,7 @@ interface DesignRouteChildren {
   DesignDashboardRoute: typeof DesignDashboardRoute
   DesignEngineRoute: typeof DesignEngineRoute
   DesignFeedRoute: typeof DesignFeedRoute
+  DesignFeedStatesRoute: typeof DesignFeedStatesRoute
   DesignKnowledgeRoute: typeof DesignKnowledgeRoute
   DesignMapRoute: typeof DesignMapRoute
   DesignProfileRoute: typeof DesignProfileRoute
@@ -493,6 +513,7 @@ const DesignRouteChildren: DesignRouteChildren = {
   DesignDashboardRoute: DesignDashboardRoute,
   DesignEngineRoute: DesignEngineRoute,
   DesignFeedRoute: DesignFeedRoute,
+  DesignFeedStatesRoute: DesignFeedStatesRoute,
   DesignKnowledgeRoute: DesignKnowledgeRoute,
   DesignMapRoute: DesignMapRoute,
   DesignProfileRoute: DesignProfileRoute,

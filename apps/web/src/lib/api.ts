@@ -11,7 +11,11 @@ export const authClient = createAuthClient();
 
 /** HTTP error with a status code, to tell not signed in (401) from no profile yet (403). */
 export class HttpError extends Error {
-  constructor(readonly status: number) {
+  /** `state` is the machine-readable reason some endpoints add to an error body (e.g. the empty-feed state). */
+  constructor(
+    readonly status: number,
+    readonly state?: string,
+  ) {
     super(`HTTP ${status}`);
   }
 }

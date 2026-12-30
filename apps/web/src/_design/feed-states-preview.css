@@ -1,0 +1,26 @@
+.fsd {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+.fsd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.fsd-card {
+  background: var(--rd-color-surface-panel);
+  border: 1px solid var(--rd-color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.fsd-card h3 {
+  margin: 0;
+  padding: 10px 16px;
+  font-family: var(--rd-font-mono, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rd-color-text-subtle);
+  border-bottom: 1px solid var(--rd-color-border);
+}

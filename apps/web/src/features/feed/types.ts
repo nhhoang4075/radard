@@ -6,6 +6,8 @@ import type { InferResponseType } from "hono/client";
 import type { api } from "../../lib/api.ts";
 
 export type FeedPage = InferResponseType<typeof api.feed.$get, 200>;
+/** Why `GET /api/feed` has no snapshot at all (404 `state`), as the daemon reports it. */
+export type FeedEmptyState = "building" | "no_topics" | "unavailable";
 export type FeedItem = FeedPage["items"][number];
 export type FeedDates = InferResponseType<(typeof api.feed.dates)["$get"], 200>;
 export type EventDetail = InferResponseType<(typeof api.events)[":id"]["$get"], 200>;
