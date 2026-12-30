@@ -37,3 +37,10 @@
   font-size: 13px;
   color: var(--rd-color-text-muted);
 }
+/* A button inside the field: smaller than the box, close to its right edge; the input takes the remaining width. */
+.rd-field .rd-icon-btn {
+  width: 24px;
+  height: 24px;
+  margin-right: -8px;
+  border-radius: 6px;
+}

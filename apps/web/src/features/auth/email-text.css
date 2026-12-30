@@ -1,0 +1,5 @@
+.email-text {
+  font-weight: 600;
+  color: var(--rd-color-text);
+  overflow-wrap: anywhere;
+}

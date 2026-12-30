@@ -1,15 +1,17 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 import "./field.css";
 
-/** Single-line input. `icon` comes first (e.g. a magnifier). */
+/** Single-line input. `icon` comes first (e.g. a magnifier); `trailing` is a small control at the right, inside the box. */
 export function Field({
   icon,
+  trailing,
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode }) {
+}: InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode; trailing?: ReactNode }) {
   return (
     <span className="rd-field">
       {icon}
       <input {...rest} />
+      {trailing}
     </span>
   );
 }

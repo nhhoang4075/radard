@@ -1,0 +1,245 @@
+/* Users page: the look of the sources table, with fixed columns; rows become cards on narrow screens. */
+.usr-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 18px 22px 28px;
+}
+.usr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--rd-color-text-muted);
+}
+.usr-box {
+  overflow-x: auto;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+}
+.usr-wait {
+  display: grid;
+  gap: 18px;
+  padding: 16px 12px;
+}
+.usr-box table {
+  width: 100%;
+  min-width: 640px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.usr-box th,
+.usr-box td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rd-color-hairline);
+  text-align: left;
+  vertical-align: middle;
+}
+.usr-box tr:last-child > * {
+  border-bottom: 0;
+}
+.usr-box thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rd-color-text-subtle);
+}
+.usr-box tbody tr:hover {
+  background: var(--rd-color-surface-sunken);
+}
+.usr-box .usr-state {
+  width: 116px;
+}
+.usr-box .usr-num {
+  width: 156px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.usr-box .usr-date {
+  width: 250px;
+  font-variant-numeric: tabular-nums;
+}
+.usr-box .usr-act {
+  width: 56px;
+  text-align: right;
+}
+.usr-act .rd-icon-btn {
+  margin-left: auto;
+}
+.usr-box tbody th {
+  font-weight: 500;
+}
+.usr-email {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usr-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  /* Roles use cool tones with no dot, so they do not read as a status. */
+  background: var(--rd-color-info-soft);
+  color: var(--rd-color-info);
+}
+.usr-tag[data-role="owner"] {
+  background: var(--rd-color-about-soft);
+  color: var(--rd-color-about);
+}
+.usr-date small {
+  display: block;
+  font-size: 12px;
+  color: var(--rd-color-text-subtle);
+}
+.usr-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.usr-menu {
+  z-index: var(--rd-z-menu);
+  display: grid;
+  min-width: 180px;
+  padding: 5px;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-control-radius);
+  background: var(--rd-color-surface-panel);
+}
+.usr-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.usr-menu button:hover {
+  background: var(--rd-color-surface-hover);
+}
+.usr-menu button[data-danger] {
+  color: var(--rd-color-danger);
+}
+.usr-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--rd-color-hairline);
+}
+@media (max-width: 700px) {
+  .usr-page {
+    padding: 14px 12px 24px;
+  }
+  .usr-box table {
+    display: block;
+    min-width: 0;
+  }
+  .usr-box tbody {
+    display: block;
+  }
+  .usr-box thead {
+    display: none;
+  }
+  .usr-box tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who act"
+      "state state"
+      "spend spend"
+      "date date";
+    gap: 6px 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--rd-color-hairline);
+  }
+  .usr-box tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .usr-box tbody th,
+  .usr-box tbody td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .usr-box .usr-who {
+    grid-area: who;
+    min-width: 0;
+  }
+  .usr-box .usr-act {
+    grid-area: act;
+  }
+  .usr-box .usr-state {
+    grid-area: state;
+  }
+  .usr-box .usr-num {
+    grid-area: spend;
+    display: flex;
+    gap: 8px;
+    width: auto;
+  }
+  .usr-num::before {
+    content: attr(data-label);
+    color: var(--rd-color-text-subtle);
+  }
+  .usr-box .usr-date {
+    grid-area: date;
+  }
+}
+.usr-overlay {
+  z-index: var(--rd-z-overlay);
+  position: fixed;
+  inset: 0;
+  background: var(--rd-color-scrim);
+}
+.usr-dialog {
+  z-index: var(--rd-z-overlay);
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  gap: 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--rd-color-border);
+  border-radius: var(--rd-radius-lg);
+  background: var(--rd-color-surface-panel);
+}
+.usr-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.usr-dialog p {
+  margin: 0;
+}
+.usr-dialog form {
+  display: grid;
+  gap: 10px;
+}
+.usr-role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.usr-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.usr-muted {
+  font-size: 13px;
+  color: var(--rd-color-text-muted);
+}
+.usr-error {
+  font-size: 13.5px;
+  color: var(--rd-color-danger);
+}
