@@ -27,15 +27,24 @@ export function emptyStateOf(error: unknown): FeedEmptyState | undefined {
     : undefined;
 }
 
+/** Timings of the "building" wait; the defaults are the product values, tests pass short ones. */
+export type FeedWait = { pollMs?: number; giveUpMs?: number };
+
 /** `elapsedMs` = time since the first `building` answer of this wait. */
-export function feedEmptyKind(error: unknown, elapsedMs: number): FeedEmptyKind | null {
+export function feedEmptyKind(
+  error: unknown,
+  elapsedMs: number,
+  { giveUpMs = BUILD_GIVE_UP_MS }: FeedWait = {},
+): FeedEmptyKind | null {
   const state = emptyStateOf(error);
   if (state === undefined) return null;
-  if (state === "building") return elapsedMs >= BUILD_GIVE_UP_MS ? "building_timeout" : "building";
+  if (state === "building") return elapsedMs >= giveUpMs ? "building_timeout" : "building";
   return state;
 }
 
 /** Refetch interval for the feed query: poll only while building and inside the time budget. */
-export function feedPollMs(error: unknown, elapsedMs: number): number | false {
-  return feedEmptyKind(error, elapsedMs) === "building" ? BUILD_POLL_MS : false;
+export function feedPollMs(error: unknown, elapsedMs: number, wait: FeedWait = {}): number | false {
+  return feedEmptyKind(error, elapsedMs, wait) === "building"
+    ? (wait.pollMs ?? BUILD_POLL_MS)
+    : false;
 }

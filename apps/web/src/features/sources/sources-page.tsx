@@ -4,6 +4,7 @@ import { PanelRightClose } from "lucide-react";
 import { useState } from "react";
 import { formatDateTime } from "../../lib/format.ts";
 import { queryKeys } from "../../lib/query-keys.ts";
+import { useStickyError } from "../../lib/sticky-error.ts";
 import { strings } from "../../lib/strings.vi.ts";
 import { ShellPanel, useShellPanel } from "../../shell/app-shell.tsx";
 import { Badge, Button, IconButton, Skeleton, State, useToast } from "../../ui/index.ts";
@@ -180,6 +181,8 @@ export function SourcesPage() {
     retry: false,
     refetchInterval: 15_000,
   });
+  // The poll refetches a query that may hold only an error: keep that error instead of flashing the skeleton.
+  const shown = useStickyError("sources", q.status, q.error);
   const reload = () => void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
   const run = useMutation({
     mutationFn: (s: Source) => sourcesClient().run(s.id),
@@ -199,15 +202,15 @@ export function SourcesPage() {
     panel.setOpen(next !== null);
   };
 
-  if (q.isPending) {
+  if (shown.isPending) {
     return (
       <div className="src-page" aria-busy="true">
         <Skeleton height="260px" />
       </div>
     );
   }
-  if (q.isError) {
-    const forbidden = q.error instanceof SourcesError && q.error.status === 403;
+  if (shown.isError || !q.data) {
+    const forbidden = shown.error instanceof SourcesError && shown.error.status === 403;
     return (
       <div className="src-page">
         <State title={forbidden ? t.forbidden : t.error}>

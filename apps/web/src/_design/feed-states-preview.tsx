@@ -35,6 +35,8 @@ function slowBuildClient(failures: number): FeedClient {
     ...fetchClient,
     ...fixtureClient,
     async getFeed(q) {
+      // Like a real round trip, so a refetch spends visible time in flight.
+      await new Promise((r) => setTimeout(r, 400));
       if (calls++ < failures) throw new HttpError(404, "building");
       return fixtureClient.getFeed(q);
     },
@@ -58,7 +60,7 @@ export function FeedStatesPreview() {
   const view: FeedStateView = s ?? "all";
   const navigate = useNavigate();
   const [search, setSearch] = useState<FeedSearch>({});
-  const live = useMemo(() => slowBuildClient(3), []);
+  const live = useMemo(() => slowBuildClient(4), []);
   const needsFeed = view === "feed" || view === "live" || view === "ask";
   const client = view === "live" ? live : { ...fetchClient, ...fixtureClient };
 
